@@ -36,9 +36,13 @@ install_fixture cc.moggcord.mobile.discord 'Moggcord Discord preview' moggcord.a
 adb -e install "$apk"
 adb -e shell wm size 1080x1920
 adb -e shell wm density 420
-# A freshly booted emulator can still be busy or cover the launcher at first, so the check tries a few times
+# A freshly booted emulator can still be busy or cover the launcher with a system dialog, so the check closes
+# dialogs and tries a few times. Each miss logs the focused window and the packages the dump saw.
 missing=""
 for attempt in 1 2 3 4 5; do
+  if [[ $attempt -gt 1 ]]; then
+    adb -e shell am broadcast -a android.intent.action.CLOSE_SYSTEM_DIALOGS >/dev/null 2>&1 || true
+  fi
   adb -e shell input keyevent 82
   adb -e shell am start -W -n cc.moggcord.mobile.launcher.debug/cc.moggcord.mobile.loader.LauncherActivity
   ui=""
@@ -53,7 +57,9 @@ for attempt in 1 2 3 4 5; do
     fi
   done
   [[ -z "$missing" ]] && break
-  echo "Attempt $attempt: the launcher preview is missing $missing." >&2
+  focus="$(adb -e shell dumpsys window 2>/dev/null | grep -m1 -E 'mCurrentFocus' | tr -d '\r' || true)"
+  packages="$(grep -o 'package="[^"]*"' <<< "$ui" | sort -u | tr '\n' ' ' || true)"
+  echo "Attempt $attempt: the launcher preview is missing $missing.${focus:+ Focus:$focus.} Dump: ${packages:-empty}" >&2
   sleep 5
 done
 if [[ -n "$missing" ]]; then

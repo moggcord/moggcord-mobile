@@ -64,6 +64,8 @@ async function host(persisted, settings = {}, appearance = { theme: "darker" }) 
   const label = { darker: { raw: "WHITE_500", opacity: 1 } };
   const button = { darker: { raw: "BRAND_500", opacity: 1 } };
   const unknown = {};
+  // Each search for Discord's ThemeStore, with whether the theme was still being checked at that moment
+  const lookups = [];
   // Discord's own colors: white button labels on its dark blurple buttons, everything else one gray
   const resolver = { resolveSemanticColor: (_, token) => token === label ? "#ffffff" : token === button ? "#4752c4" : "#223344" };
   const tokens = {
@@ -86,12 +88,26 @@ async function host(persisted, settings = {}, appearance = { theme: "darker" }) 
       return () => { target[name] = original; };
     } },
     "@lib/api/settings": { settings },
-    "@metro": { findByProps: () => tokens, findByStoreNameLazy: () => appearance },
+    "@metro": { findByProps: () => tokens, findByStoreName: name => {
+      lookups.push({ name, checking: JSON.parse(persisted.value ?? "null")?.checking });
+      if (appearance instanceof Error) throw appearance;
+      return appearance;
+    } },
     "./contrast": contrastModule,
     "./legacy": { legacyRawColor: () => undefined, legacySemanticColor: () => undefined },
     "./mobile-manifest": { mobileColorManifest }
   });
-  return { module, resolver, tokens, text, icon, unknown, label };
+  return { module, resolver, tokens, text, icon, unknown, label, lookups };
+}
+
+async function quietly(level, run) {
+  const original = console[level];
+  console[level] = () => {};
+  try {
+    return await run();
+  } finally {
+    console[level] = original;
+  }
 }
 
 test("the theme library lists installed themes first, the one in use on top", async () => {
@@ -137,15 +153,17 @@ test("themes stay readable on light profiles, washed-out text and pastel buttons
   const selected = () => ({ value: '{"id":"chosen","checking":false}' });
   const night = { name: "Night", semanticColors: { TEXT_DEFAULT: ["#eeeeee"], BACKGROUND_BASE_LOW: ["#101010"] } };
 
-  // A profile with its own white colors is drawn light: a dark-only theme keeps out of it
+  // A profile with its own white colors is drawn light: once Discord is up, a dark-only theme keeps out of it
   let app = await host(selected());
   let setup = await app.module.initMobileColors(() => night);
+  await app.module.confirmMobileTheme();
   assert.equal(app.resolver.resolveSemanticColor("darker", app.text), "#eeeeee");
   assert.equal(app.resolver.resolveSemanticColor("light", app.text), "#223344", "Discord's own light colors");
   setup.dispose();
   // Unless Discord itself is set to light: then the theme is what the user picked for the whole app
   app = await host(selected(), {}, { theme: "light" });
   setup = await app.module.initMobileColors(() => night);
+  await app.module.confirmMobileTheme();
   assert.equal(app.resolver.resolveSemanticColor("light", app.text), "#eeeeee");
   setup.dispose();
 
@@ -171,6 +189,49 @@ test("themes stay readable on light profiles, washed-out text and pastel buttons
 
   assert.equal(contrastModule.readableOn("#ffffff", "#000000"), "#ffffff", "readable colors are left alone");
   assert.equal(contrastModule.readableOn("#ffffff80", "#ffffff"), "#ffffff80", "translucent colors are left alone");
+});
+
+test("a theme never searches Discord's modules while Discord starts, and a failing color falls back", async () => {
+  const night = { name: "Night", semanticColors: { TEXT_DEFAULT: ["#eeeeee"], BACKGROUND_BASE_LOW: ["#101010"] } };
+  const persisted = { value: '{"id":"chosen","checking":false}' };
+  const app = await host(persisted);
+  const setup = await app.module.initMobileColors(() => night);
+  // Discord's first render resolves colors before the theme is confirmed: the theme applies and nothing is searched,
+  // since a Metro search there loads Discord's modules out of order and crashed Discord when it restarted
+  assert.equal(app.resolver.resolveSemanticColor("darker", app.text), "#eeeeee");
+  assert.equal(app.resolver.resolveSemanticColor("light", app.text), "#eeeeee");
+  assert.deepEqual(app.lookups, []);
+  // Once Discord is up, its appearance setting is looked up while the startup check could still turn the theme off
+  await app.module.confirmMobileTheme();
+  assert.deepEqual(app.lookups, [{ name: "ThemeStore", checking: true }]);
+  assert.equal(JSON.parse(persisted.value).checking, false);
+  assert.equal(app.resolver.resolveSemanticColor("light", app.text), "#223344");
+  setup.dispose();
+
+  // Without a theme nothing is looked up at all
+  const plain = await host({ value: "null" });
+  const plainSetup = await plain.module.initMobileColors(() => night);
+  await plain.module.confirmMobileTheme();
+  assert.deepEqual(plain.lookups, []);
+  plainSetup.dispose();
+
+  // When the lookup fails, the theme stays on everywhere and is still confirmed
+  const missing = { value: '{"id":"chosen","checking":false}' };
+  const lost = await host(missing, {}, new Error("ThemeStore is undefined"));
+  const lostSetup = await lost.module.initMobileColors(() => night);
+  await quietly("warn", () => lost.module.confirmMobileTheme());
+  assert.equal(JSON.parse(missing.value).checking, false);
+  assert.equal(lost.resolver.resolveSemanticColor("light", lost.text), "#eeeeee");
+  lostSetup.dispose();
+
+  // A theme color that fails while Discord renders falls back to Discord's own instead of failing the render
+  const broken = await host({ value: '{"id":"chosen","checking":false}' });
+  const token = { get darker() { throw new Error("unreadable token"); } };
+  broken.tokens.SemanticColor.BROKEN = token;
+  const brokenSetup = await broken.module.initMobileColors(() => night);
+  assert.equal(await quietly("error", () => broken.resolver.resolveSemanticColor("darker", token)), "#223344");
+  assert.equal(broken.resolver.resolveSemanticColor("darker", broken.text), "#eeeeee");
+  brokenSetup.dispose();
 });
 
 test("a saved theme changes only recognized colors and preserves native theme values", async () => {

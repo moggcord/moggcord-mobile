@@ -1,6 +1,7 @@
 // Renders the real Moggcord Mobile panel (shared/screen.js) through the test host into an HTML page that CI
 // screenshots for the Discord development updates. It approximates React Native layout with CSS: close, not exact.
-//   node scripts/render-panel-preview.mjs dist/panel-preview.html
+// When the push changed themes (or with --themes), the last frame shows Discord with the bundled themes instead.
+//   node scripts/render-panel-preview.mjs dist/panel-preview.html [--themes]
 import { mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import path from "node:path";
 import { fileURLToPath, pathToFileURL } from "node:url";
@@ -134,11 +135,40 @@ async function frame(title, prepare) {
         + `<div class="root">${app.tree.map(node => html(node)).join("")}</div></div></figure>`;
 }
 
+/** Whether the push this preview is for changed theme code, from the GitHub event CI runs in */
+function pushChangedThemes() {
+    let event;
+    try {
+        event = JSON.parse(readFileSync(process.env.GITHUB_EVENT_PATH ?? "", "utf8"));
+    } catch {
+        return false;
+    }
+    return (event?.commits ?? []).flatMap(commit => [...commit.added ?? [], ...commit.modified ?? [], ...commit.removed ?? []])
+        .some(file => typeof file === "string" && /(^|\/)(themes|themeLibrary)\//i.test(file));
+}
+
+// Theme Library's bundled themes, each as its author's screenshot of Discord with the theme on
+const favorites = ["purple-serenity", "ukiyo", "cutie-rikka", "glorious-sunset", "ataraxia", "rosiedark", "pyontheme", "dos-terminal"];
+function themesFrame() {
+    const source = read("runtime/src/plugins/themeLibrary/bundled-previews.ts");
+    const files = new Map([...source.matchAll(/import (preview\d+) from "\.\/previews\/([\w-]+)\.jpg"/g)].map(match => [match[1], match[2]]));
+    const byUrl = new Map([...source.matchAll(/\["([^"]+)", \{ image: (preview\d+) \}\]/g)].map(match => [match[1], files.get(match[2])]));
+    const named = new Map(JSON.parse(read("runtime/src/plugins/themeLibrary/bundled-catalog.json"))
+        .filter(theme => byUrl.has(theme.installUrl)).map(theme => [byUrl.get(theme.installUrl), theme.name]));
+    const tiles = favorites.filter(file => named.has(file)).map((file, index) => {
+        const image = "data:image/jpeg;base64," + readFileSync(path.join(root, "runtime/src/plugins/themeLibrary/previews", file + ".jpg")).toString("base64");
+        return `<div class="tile${index ? "" : " on"}"><img src="${image}" alt=""><span>${escape(named.get(file))}</span></div>`;
+    });
+    return `<figure><figcaption>Themes</figcaption><div class="phone"><div class="bar">‹&nbsp; Theme Library</div>`
+        + `<div class="gallery"><p class="lead"><b>Themes for Discord</b><span>From the Theme Library. Pick one and restart Discord.</span></p>`
+        + `<div class="grid">${tiles.join("")}</div></div></div></figure>`;
+}
+
 mkdirSync(path.dirname(output), { recursive: true });
 const frames = [
     await frame("Home"),
     await frame("Plugins", app => app.press(byTestID("nav-plugins"))),
-    await frame("Plugin details", async app => {
+    process.argv.includes("--themes") || pushChangedThemes() ? themesFrame() : await frame("Plugin details", async app => {
         await app.press(byTestID("nav-plugins"));
         await app.press(byTestID("plugin-row-moggcord.message-logger"));
     }),
@@ -153,5 +183,11 @@ figure{margin:0}figcaption{margin:0 0 10px 6px}
 .root div{display:flex;flex-direction:column;position:relative;box-sizing:border-box;flex-shrink:0;min-width:0;min-height:0;border:0 solid transparent}
 .root div.t{display:block}
 .root img{display:block;flex-shrink:0}
+.gallery{padding:16px 14px 0;color:#f5f7fb}.lead{margin:0}.lead b{display:block;font-size:24px;font-weight:800;letter-spacing:-.04em}
+.lead span{display:block;margin-top:4px;color:#9aa2b6;font-weight:500;font-size:13px}
+.grid{display:grid;grid-template-columns:1fr 1fr;gap:12px 10px;margin-top:16px}
+.tile img{display:block;width:100%;aspect-ratio:16/9;object-fit:cover;border-radius:12px;border:1px solid #ffffff1f}
+.tile.on img{border-color:#83a3ff;box-shadow:0 0 0 2px #83a3ff66,0 8px 24px -8px #8ea4ff}
+.tile span{display:block;margin:6px 2px 0;font-size:12px;color:#e3e8fd;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 </style>${frames.join("")}`);
 console.log("Wrote " + path.relative(root, output) + " for Moggcord Mobile " + version);

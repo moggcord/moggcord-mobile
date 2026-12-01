@@ -5,16 +5,40 @@
 import { NativeCacheModule } from "@lib/api/native/modules";
 import { instead } from "@lib/api/patcher";
 import { settings } from "@lib/api/settings";
-import { findByProps } from "@metro";
+import { findByProps, findByStoreNameLazy } from "@metro";
 import chroma from "chroma-js";
 
+import { readableOn, tone, type Tone } from "./contrast";
 import { legacyRawColor, legacySemanticColor } from "./legacy";
 import { mobileColorManifest } from "./mobile-manifest";
 import type { InternalColorDefinition } from "./types";
 
 const activeKey = "cc.moggcord.mobile.theme.v1";
 type Selection = { id: string; checking: boolean; } | null;
-type PalettePair = { dark: InternalColorDefinition; light: InternalColorDefinition; };
+/** `tone` is the look the theme made the palette for, from its main background or else its text */
+type Palette = InternalColorDefinition & { tone?: Tone; };
+type PalettePair = { dark: Palette; light: Palette; };
+
+/** The theme's main background, under its current or older names */
+const BACKGROUNDS = ["BACKGROUND_BASE_LOW", "BACKGROUND_PRIMARY", "BG_BASE_PRIMARY", "CHAT_BACKGROUND", "BACKGROUND_MOBILE_PRIMARY"];
+/** Text the theme puts on that background, with the contrast it is lifted to when a theme makes it hard to read */
+const MAIN_TEXT: Record<string, number> = {
+    TEXT_DEFAULT: 4.5, TEXT_NORMAL: 4.5, TEXT_STRONG: 4.5, HEADER_PRIMARY: 4.5, INTERACTIVE_ACTIVE: 4.5, INTERACTIVE_TEXT_ACTIVE: 4.5,
+    TEXT_MUTED: 3, TEXT_SUBTLE: 3, HEADER_SECONDARY: 3, INTERACTIVE_NORMAL: 3, INTERACTIVE_TEXT_DEFAULT: 3, CHANNELS_DEFAULT: 3,
+};
+/** Text and icons on filled, colored controls such as buttons, next to the name of the control's own color */
+const ON_CONTROL = /^(CONTROL_[A-Z_]+?)_TEXT_DEFAULT$/;
+const ThemeStore = findByStoreNameLazy("ThemeStore");
+
+/** The look Discord's appearance setting picked for the whole app */
+function appTheme() {
+    try {
+        const theme = ThemeStore?.theme;
+        return typeof theme === "string" ? theme : undefined;
+    } catch {
+        return undefined;
+    }
+}
 
 let selection: Selection = null;
 let active: PalettePair | null = null;
@@ -70,16 +94,44 @@ export async function initMobileColors(findTheme: (id: string) => unknown) {
     if (saved && !theme) await persist(null);
     if (saved && theme && settings.safeMode?.enabled) selection = saved;
     if (saved && theme && !settings.safeMode?.enabled) {
-        const buildPalette = (light: boolean): InternalColorDefinition => {
+        const buildPalette = (light: boolean): Palette => {
             const semantic: InternalColorDefinition["semantic"] = {};
             for (const [name, colors] of Object.entries(theme.semanticColors ?? {})) {
                 const color = colors[light ? 1 : 0];
                 if (color) semantic[name] = { value: color, opacity: 1 };
             }
-            return { spec: 2, reference: light ? "light" : "darker", raw: theme.rawColors ?? {}, semantic };
+            // Text a theme made nearly invisible on its own background is lifted until it reads again
+            const background = BACKGROUNDS.map(name => semantic[name]?.value).find(Boolean);
+            if (background) {
+                for (const [name, target] of Object.entries(MAIN_TEXT)) {
+                    if (semantic[name]) semantic[name].value = readableOn(semantic[name].value, background, 2.5, target);
+                }
+            }
+            const text = ["TEXT_DEFAULT", "TEXT_NORMAL", "HEADER_PRIMARY"].map(name => semantic[name]?.value).find(Boolean);
+            const textTone = text ? tone(text) : undefined;
+            return {
+                spec: 2, reference: light ? "light" : "darker", raw: theme.rawColors ?? {}, semantic,
+                tone: background ? tone(background) : textTone && (textTone === "light" ? "dark" : "light"),
+            };
         };
         await persist({ id: saved.id, checking: true });
         active = { dark: buildPalette(false), light: buildPalette(true) };
+    }
+
+    /** The theme's color for a semantic color, or undefined where Discord's own applies */
+    function themed(palette: Palette, themeName: string, name: string): string | undefined {
+        const definition = tokens.SemanticColor[name]?.[themeName];
+        const color = palette.semantic[name] ?? legacySemanticColor(palette, name, definition, raw);
+        if (color?.value) return color.opacity === 1 ? color.value : chroma(color.value).alpha(color.opacity).hex();
+        if (typeof definition?.raw === "string") {
+            const replacement = palette.raw[definition.raw] ?? legacyRawColor(palette, definition.raw, raw);
+            const opacity = definition.opacity;
+            if (replacement) {
+                return typeof opacity === "number" && opacity >= 0 && opacity < 1
+                    ? chroma(replacement).alpha(opacity).hex() : replacement;
+            }
+        }
+        return undefined;
     }
 
     const unpatch = instead("resolveSemanticColor", resolver, (args: unknown[], original: (...args: unknown[]) => unknown) => {
@@ -93,18 +145,24 @@ export async function initMobileColors(findTheme: (id: string) => unknown) {
         if (typeof name !== "string") return original(...args);
 
         const palette = themeName === "light" ? active.light : active.dark;
-        const definition = tokens.SemanticColor[name]?.[themeName];
-        const color = palette.semantic[name] ?? legacySemanticColor(palette, name, definition, raw);
-        if (color?.value) return color.opacity === 1 ? color.value : chroma(color.value).alpha(color.opacity).hex();
-        if (typeof definition?.raw === "string") {
-            const replacement = palette.raw[definition.raw] ?? legacyRawColor(palette, definition.raw, raw);
-            const opacity = definition.opacity;
-            if (replacement) {
-                return typeof opacity === "number" && opacity >= 0 && opacity < 1
-                    ? chroma(replacement).alpha(opacity).hex() : replacement;
-            }
+        // Discord draws some areas in a fixed light or dark look apart from the app's, such as profiles with their own
+        // colors. Where that look is the opposite of the one the theme was made for, its text would land on the wrong
+        // background, so those areas keep Discord's colors.
+        const app = appTheme();
+        if (palette.tone && palette.tone !== (themeName === "light" ? "light" : "dark") && app !== undefined && themeName !== app) {
+            return original(...args);
         }
-        return original(...args);
+
+        const color = themed(palette, themeName, name);
+        const control = ON_CONTROL.exec(name);
+        const backgroundToken = control && tokens.SemanticColor[control[1] + "_BACKGROUND_DEFAULT"];
+        if (backgroundToken) {
+            // A button's label stays readable on the button's color, such as white on a pastel accent
+            const label = color ?? original(...args);
+            const background = themed(palette, themeName, control[1] + "_BACKGROUND_DEFAULT") ?? original(themeName, backgroundToken);
+            if (typeof label === "string" && typeof background === "string") return readableOn(label, background, 3, 4.5);
+        }
+        return color ?? original(...args);
     });
     return { selected: selection?.id ?? null, dispose: () => {
         active = null;

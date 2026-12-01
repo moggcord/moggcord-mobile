@@ -36,16 +36,30 @@ install_fixture cc.moggcord.mobile.discord 'Moggcord Discord preview' moggcord.a
 adb -e install "$apk"
 adb -e shell wm size 1080x1920
 adb -e shell wm density 420
-adb -e shell input keyevent 82
-adb -e shell am start -W -n cc.moggcord.mobile.launcher.debug/cc.moggcord.mobile.loader.LauncherActivity
-adb -e shell uiautomator dump /sdcard/moggcord-preview.xml
-ui="$(adb -e shell cat /sdcard/moggcord-preview.xml)"
-for label in 'Emulator preview' 'Open Moggcord' 'Reinstall Moggcord' 'Uninstall Moggcord'; do
-  if [[ "$ui" != *"$label"* ]]; then
-    echo "The launcher preview is missing $label." >&2
-    exit 1
+# A freshly booted emulator can still be busy or cover the launcher at first, so the check tries a few times
+missing=""
+for attempt in 1 2 3 4 5; do
+  adb -e shell input keyevent 82
+  adb -e shell am start -W -n cc.moggcord.mobile.launcher.debug/cc.moggcord.mobile.loader.LauncherActivity
+  ui=""
+  if adb -e shell uiautomator dump /sdcard/moggcord-preview.xml >/dev/null; then
+    ui="$(adb -e shell cat /sdcard/moggcord-preview.xml || true)"
   fi
+  missing=""
+  for label in 'Emulator preview' 'Open Moggcord' 'Reinstall Moggcord' 'Uninstall Moggcord'; do
+    if [[ "$ui" != *"$label"* ]]; then
+      missing="$label"
+      break
+    fi
+  done
+  [[ -z "$missing" ]] && break
+  echo "Attempt $attempt: the launcher preview is missing $missing." >&2
+  sleep 5
 done
+if [[ -n "$missing" ]]; then
+  echo "The launcher preview is missing $missing." >&2
+  exit 1
+fi
 mkdir -p "$(dirname "$output")"
 adb -e exec-out screencap -p > "$output"
 test -s "$output"

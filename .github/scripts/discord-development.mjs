@@ -99,10 +99,14 @@ function changedFiles() {
     }
 }
 
+/** Outside android/, the files that change what the launcher screenshot looks like */
+const launcherFiles = new Set(["scripts/capture-android-launcher.sh", "docs/assets/android-launcher.png"]);
+
 /** The launcher's screenshot when the push changed the Android app, otherwise the panel's; the other one if that is missing */
 function pickPreview() {
     const changed = changedFiles();
-    const order = changed.some(file => typeof file === "string" && file.startsWith("android/")) ? ["launcher", "panel"] : ["panel", "launcher"];
+    const launcher = file => typeof file === "string" && (file.startsWith("android/") || launcherFiles.has(file));
+    const order = changed.some(launcher) ? ["launcher", "panel"] : ["panel", "launcher"];
     for (const kind of order) {
         const image = readPreview(previews[kind].name);
         if (image) return { ...previews[kind], image };

@@ -51,6 +51,7 @@ test("every bundled plugin ID resolves to its own implementation", async () => {
 
 test("the shipped Message Logger keeps deleted messages and sends red native rows", async () => {
   const actions = new Map();
+  const subscribers = new Map();
   const removals = [];
   const entries = new Map();
   const scheduled = [];
@@ -79,8 +80,9 @@ test("the shipped Message Logger keeps deleted messages and sends red native row
     "@lib/ui/toasts": { showToast() {} },
     "@metro": { findByName: name => name === "RowManager" ? RowManager : null },
     "@metro/common": { tokens: {} },
-    "@metro/common/components": { Button() {} },
-    "react-native": { processColor: () => 0xfff23f43 },
+    "@metro/common/components": { Button() {}, Text() {} },
+    "react": { useState: value => [value, () => {}], useEffect() {} },
+    "react-native": { processColor: () => 0xfff23f43, View: "View" },
     "../api": { definePlugin(definition) {
       definition.store = Object.fromEntries(Object.entries(definition.settings).map(([key, setting]) => [key, setting.default]));
       return definition;
@@ -91,10 +93,27 @@ test("the shipped Message Logger keeps deleted messages and sends red native row
         actions.set(type, callback);
         return () => actions.delete(type);
       },
+      subscribe(type, callback) {
+        subscribers.set(type, callback);
+        return () => subscribers.delete(type);
+      },
       dispatchSoon(action) { scheduled.push(action); }
     },
-    "../hooks": { addMessageAction() { return () => {}; } }
+    "../hooks": {
+      addMessageAction() { return () => {}; },
+      displayName: user => user?.globalName ?? user?.global_name ?? user?.username ?? user?.id,
+      getChannel: id => id === "60" ? { id, name: "general", guild_id: "70" } : undefined,
+      getGuild: id => id === "70" ? { name: "Moggcord" } : undefined,
+      jumpTo() {}
+    },
+    "../shared/messages": { preview: text => text },
+    "../ui/LogList": { default: function LogList() { return null; } }
   });
+  const logged = () => {
+    const children = [].concat(plugin.SettingsComponent().props.children);
+    const list = children.find(child => child?.type?.name === "LoggedMessages");
+    return list.type().props.entries;
+  };
   const item = { id: "1", channel_id: "2", author: { id: "987654321" }, content: "Keep this text", state: "SENT", flags: 0 };
   entries.set(item.id, item);
   plugin.start({ store: plugin.store, cleanup: (...fns) => cleanups.push(...fns.filter(fn => typeof fn === "function")) });
@@ -115,9 +134,23 @@ test("the shipped Message Logger keeps deleted messages and sends red native row
 
   const bulk = actions.get("MESSAGE_DELETE_BULK")({ ids: ["1", "999"], channelId: "2" });
   assert.deepEqual([...bulk.ids], ["999"]);
+
+  // Chats that were never opened aren't in Discord's store: the copy kept on delivery is logged instead
+  subscribers.get("MESSAGE_CREATE")({ message: { id: "50", channel_id: "60", content: "Unopened chat", author: { id: "42", username: "nyx" } } });
+  subscribers.get("MESSAGE_CREATE")({ message: { id: "51", channel_id: "60", content: "Before", author: { id: "42", username: "nyx" } } });
+  assert.equal(actions.get("MESSAGE_DELETE")({ id: "50", channelId: "60" }), undefined, "the delete still reaches Discord");
+  actions.get("MESSAGE_UPDATE")({ message: { id: "51", channel_id: "60", content: "After" } });
+  actions.get("MESSAGE_UPDATE")({ message: { id: "51", channel_id: "60", content: "After" } });
+  const list = logged();
+  assert.equal(list[0].label, "nyx: Before → After");
+  assert.equal(list.filter(entry => entry.label === "nyx: Before → After").length, 1, "an unchanged update isn't another edit");
+  assert(list.some(entry => entry.label === "nyx: Unopened chat" && entry.icon === "TrashIcon" && entry.subLabel.includes("#general · Moggcord")));
+  assert(list.some(entry => entry.label === "987654321: Keep this text" && entry.subLabel.startsWith("Deleted")));
+
   for (const cleanup of cleanups.reverse()) cleanup();
   assert.equal(RowManager.prototype.generate, original);
   assert(scheduled.some(action => action.type === "MESSAGE_DELETE" && action.id === "1"));
+  assert.equal(logged().length, 0, "turning the plugin off forgets what it logged");
 });
 
 test("the mobile screen opens the real list without desktop catalog selectors", async () => {

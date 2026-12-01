@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <dimen name="launcher_horizon_height">290dp</dimen>
+    <dimen name="launcher_glow">12dp</dimen>
+    <dimen name="launcher_glow_pressed">5dp</dimen>
+</resources>

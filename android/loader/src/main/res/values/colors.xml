@@ -1,0 +1,27 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Midnight, the default Moggcord Mobile palette in shared/preferences.js. -->
+    <color name="launcher_background">#030407</color>
+    <color name="launcher_panel">#0C0E17</color>
+    <color name="launcher_panel_top">#0F111B</color>
+    <color name="launcher_panel_bottom">#0B0D15</color>
+    <color name="launcher_well">#05060B</color>
+    <color name="launcher_line">#14FFFFFF</color>
+    <color name="launcher_line_strong">#1FFFFFFF</color>
+    <color name="launcher_text">#F5F7FB</color>
+    <color name="launcher_muted">#9AA2B6</color>
+    <color name="launcher_faint">#666F87</color>
+    <color name="launcher_accent">#83A3FF</color>
+    <color name="launcher_accent_soft">#2183A3FF</color>
+    <color name="launcher_glow">#8EA4FF</color>
+    <color name="launcher_lavender">#BCBBFB</color>
+    <color name="launcher_lavender_light">#E6EDFF</color>
+    <color name="launcher_lavender_edge">#EEF2FF</color>
+    <color name="launcher_ink">#15192D</color>
+    <color name="launcher_ghost">#10141F</color>
+    <color name="launcher_ghost_border">#3CB7C1F3</color>
+    <color name="launcher_ghost_text">#E3E8FD</color>
+    <color name="launcher_live">#61DCA3</color>
+    <color name="launcher_hot">#F28BB7</color>
+    <color name="launcher_hot_border">#4DF28BB7</color>
+</resources>

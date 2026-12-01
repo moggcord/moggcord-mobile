@@ -36,7 +36,7 @@ test("every bundled plugin ID resolves to its own implementation", async () => {
   const ids = JSON.parse(await readFile("shared/mobile-plugin-ids.json", "utf8"));
   const loaders = new Map([...manifest.matchAll(/"(moggcord\.[a-z0-9-]+)": \(\) => require\("\.\/([^"]+)"\)/g)]
     .map(match => [match[1], match[2]]));
-  assert.equal(ids.length, 304);
+  assert.equal(ids.length, 305);
   assert.equal(loaders.size, ids.length);
   for (const id of ids) {
     const directory = loaders.get(id);
@@ -151,6 +151,58 @@ test("the shipped Message Logger keeps deleted messages and sends red native row
   assert.equal(RowManager.prototype.generate, original);
   assert(scheduled.some(action => action.type === "MESSAGE_DELETE" && action.id === "1"));
   assert.equal(logged().length, 0, "turning the plugin off forgets what it logged");
+});
+
+test("NoCamera hides the camera control and keeps the camera off", async () => {
+  const actions = new Map();
+  const scheduled = [];
+  const toasts = [];
+  const cleanups = [];
+  let fakeDeafen = false;
+  const hooks = {
+    useControlsButtons: () => [{ key: "connected-mute" }, { key: "connected-video", render() {} }, { key: "connected-disconnect" }]
+  };
+  const original = hooks.useControlsButtons;
+  const plugin = await port("noCamera", {
+    "@core/i18n": { t: text => text, tx: text => text },
+    "@lib/addons/plugins": { isPluginEnabled: id => id === "moggcord.fake-mute" && fakeDeafen },
+    "@lib/api/assets": { findAssetId: () => 1 },
+    "@lib/api/patcher": {
+      after(key, target, callback) {
+        const fn = target[key];
+        target[key] = (...args) => callback(args, fn(...args));
+        return () => { target[key] = fn; };
+      }
+    },
+    "@lib/ui/toasts": { showToast: text => toasts.push(text) },
+    "../api": { definePlugin: definition => definition },
+    "../common": {
+      moduleAt: path => path === "modules/voice_panel/native/controls/useControlsButtons.tsx" ? hooks : undefined,
+      getStore: name => name === "MediaEngineStore" ? { isVideoEnabled: () => true } : undefined,
+      onAction(type, callback) {
+        actions.set(type, callback);
+        return () => actions.delete(type);
+      },
+      dispatchSoon: action => scheduled.push(action)
+    }
+  });
+  plugin.start({ cleanup: (...fns) => cleanups.push(...fns.filter(fn => typeof fn === "function")) });
+  assert.equal(scheduled.length, 1, "a camera that is on is turned off");
+  assert.equal(scheduled[0].type, "MEDIA_ENGINE_SET_VIDEO_ENABLED");
+  assert.equal(scheduled[0].enabled, false);
+
+  assert.deepEqual([...hooks.useControlsButtons().map(button => button.key)], ["connected-mute", "connected-disconnect"]);
+  fakeDeafen = true;
+  assert(hooks.useControlsButtons().some(button => button.key === "connected-video"), "Fake Deafen keeps its button in that place");
+
+  const camera = actions.get("MEDIA_ENGINE_SET_VIDEO_ENABLED");
+  assert.equal(camera({ enabled: true }), false, "turning the camera on is blocked");
+  assert.deepEqual(toasts, ["NoCamera kept your camera off"]);
+  assert.equal(camera({ enabled: false }), undefined, "turning it off still works");
+
+  for (const cleanup of cleanups.reverse()) cleanup();
+  assert.equal(hooks.useControlsButtons, original);
+  assert(!actions.has("MEDIA_ENGINE_SET_VIDEO_ENABLED"));
 });
 
 test("the mobile screen opens the real list without desktop catalog selectors", async () => {

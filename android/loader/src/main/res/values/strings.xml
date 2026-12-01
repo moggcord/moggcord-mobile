@@ -1,11 +1,23 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="app_name">Moggcord for Android</string>
-    <string name="launcher_masthead_title">Moggcord\nfor Android</string>
+    <string name="launcher_title">Moggcord</string>
+    <string name="launcher_title_accent">for Android</string>
+    <string name="launcher_subtitle">Installs Moggcord as its own Discord app, right next to the original.</string>
+    <string name="launcher_version">v%1$s</string>
+    <string name="launcher_version_description">Version %1$s</string>
+    <string name="launcher_footer">The Moggcord copy has its own sign-in and settings. Your original Discord app and its data stay untouched.</string>
     <string name="discord">Discord</string>
-    <string name="discord_found">Installed</string>
-    <string name="discord_version">%1$s · Installed</string>
+    <string name="moggcord_discord">Moggcord Discord</string>
+    <string name="app_found">Installed on this device</string>
+    <string name="app_version">Version %1$s</string>
     <string name="discord_missing">Install Discord to get started.</string>
+    <string name="moggcord_missing">Not installed yet</string>
+    <string name="badge_found">Found</string>
+    <string name="badge_installed">Installed</string>
+    <string name="badge_installing">Installing</string>
+    <string name="badge_missing">Missing</string>
+    <string name="badge_not_installed">Not installed</string>
     <string name="get_discord">Get Discord</string>
     <string name="install_in_discord">Install in Discord</string>
     <string name="reinstall_moggcord">Reinstall Moggcord</string>

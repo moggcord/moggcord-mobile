@@ -4,6 +4,7 @@
  */
 package cc.moggcord.mobile.loader;
 
+import android.animation.AnimatorInflater;
 import android.app.Activity;
 import android.content.ActivityNotFoundException;
 import android.content.BroadcastReceiver;
@@ -12,6 +13,7 @@ import android.content.Intent;
 import android.content.pm.PackageInfo;
 import android.content.pm.PackageInstaller;
 import android.content.pm.PackageManager;
+import android.content.res.ColorStateList;
 import android.graphics.Insets;
 import android.net.Uri;
 import android.os.Build;
@@ -36,6 +38,9 @@ public final class LauncherActivity extends Activity {
     private static String detail;
     private static Intent confirmation;
     private boolean requestedPermission;
+    private boolean primaryAction = true;
+    private ShineDrawable actionShine;
+    private LauncherMotion motion;
 
     @Override
     protected void onCreate(Bundle state) {
@@ -51,12 +56,35 @@ public final class LauncherActivity extends Activity {
             });
             launcher.requestApplyInsets();
         }
+        TextView version = findViewById(R.id.launcher_version);
+        version.setText(getString(R.string.launcher_version, BuildConfig.RUNTIME_VERSION));
+        version.setContentDescription(getString(R.string.launcher_version_description, BuildConfig.RUNTIME_VERSION));
+        TextView digits = findViewById(R.id.launcher_digits);
+        digits.setText(HeroDigits.create(getColor(R.color.launcher_accent)));
+        float band = 140 * getResources().getDisplayMetrics().density;
+        ShineDrawable openShine = new ShineDrawable(band, -1f, 0x99FFFFFF);
+        actionShine = new ShineDrawable(band, -1f, 0x99FFFFFF);
+        findViewById(R.id.open_moggcord).setForeground(openShine);
+        findViewById(R.id.discord_action).setForeground(actionShine);
+        motion = new LauncherMotion(findViewById(R.id.launcher_title_accent), findViewById(R.id.launcher_halo),
+            openShine, actionShine);
+        if (state == null) {
+            LauncherMotion.rise(findViewById(R.id.launcher_logo), findViewById(R.id.launcher_title),
+                findViewById(R.id.launcher_subtitle), findViewById(R.id.launcher_content));
+        }
+    }
+
+    @Override
+    protected void onDestroy() {
+        motion.stop();
+        super.onDestroy();
     }
 
     @Override
     protected void onResume() {
         super.onResume();
         foreground = this;
+        motion.resume();
         if (requestedPermission) {
             requestedPermission = false;
             if (getPackageManager().canRequestPackageInstalls()) {
@@ -71,6 +99,7 @@ public final class LauncherActivity extends Activity {
     @Override
     protected void onPause() {
         if (foreground == this) foreground = null;
+        motion.pause();
         super.onPause();
     }
 
@@ -88,14 +117,19 @@ public final class LauncherActivity extends Activity {
             detail = null;
         }
         TextView status = findViewById(R.id.discord_status);
-        status.setText(discord == null ? getString(R.string.discord_missing) :
-            discord.versionName == null || discord.versionName.isBlank() ? getString(R.string.discord_found) :
-                getString(R.string.discord_version, discord.versionName));
+        status.setText(describe(discord, R.string.discord_missing));
+        badge(findViewById(R.id.discord_badge), discord == null ? R.string.badge_missing : R.string.badge_found,
+            discord == null ? R.color.launcher_hot : R.color.launcher_live);
+        TextView copy = findViewById(R.id.moggcord_status);
+        copy.setText(describe(moggcord, R.string.moggcord_missing));
+        badge(findViewById(R.id.moggcord_badge),
+            installing ? R.string.badge_installing : moggcord == null ? R.string.badge_not_installed : R.string.badge_installed,
+            installing ? R.color.launcher_accent : moggcord == null ? R.color.launcher_muted : R.color.launcher_live);
 
         Button install = findViewById(R.id.discord_action);
         install.setEnabled(!installing);
-        install.setBackgroundTintList(getColorStateList(discord == null
-            ? R.color.launcher_action_open : R.color.launcher_action_install));
+        // Once the copy is installed, Open Moggcord leads and reinstalling becomes the quieter action.
+        emphasize(install, discord == null || moggcord == null);
         install.setVisibility(discord == null && moggcord != null ? View.GONE : View.VISIBLE);
         install.setText(installing ? R.string.installing : discord == null ? R.string.get_discord :
             moggcord == null ? R.string.install_in_discord : R.string.reinstall_moggcord);
@@ -119,6 +153,9 @@ public final class LauncherActivity extends Activity {
         if (message != 0) {
             installStatus.setText(detail == null || detail.isBlank() ? getString(message) :
                 getString(message) + "\n" + detail);
+            installStatus.setTextColor(getColor(message == R.string.install_success ? R.color.launcher_live
+                : message == R.string.install_failed || message == R.string.install_permission_required
+                    ? R.color.launcher_hot : R.color.launcher_muted));
         }
         Button uninstall = findViewById(R.id.uninstall_moggcord);
         uninstall.setVisibility(moggcord == null ? View.GONE : View.VISIBLE);
@@ -136,6 +173,30 @@ public final class LauncherActivity extends Activity {
                 finishInstall(R.string.install_failed, getString(R.string.confirmation_unavailable));
             }
         }
+    }
+
+    private String describe(PackageInfo app, int missing) {
+        if (app == null) return getString(missing);
+        return app.versionName == null || app.versionName.isBlank() ? getString(R.string.app_found)
+            : getString(R.string.app_version, app.versionName);
+    }
+
+    private void badge(TextView badge, int text, int color) {
+        int tone = getColor(color);
+        badge.setText(text);
+        badge.setTextColor(tone);
+        badge.setCompoundDrawableTintList(ColorStateList.valueOf(tone));
+        badge.setBackgroundTintList(ColorStateList.valueOf((tone & 0x00FFFFFF) | 0x1F000000));
+    }
+
+    private void emphasize(Button button, boolean primary) {
+        if (primary == primaryAction) return;
+        primaryAction = primary;
+        button.setBackgroundResource(primary ? R.drawable.launcher_button_primary : R.drawable.launcher_button_ghost);
+        button.setForeground(primary ? actionShine : null);
+        button.setTextColor(getColorStateList(primary ? R.color.launcher_primary_text : R.color.launcher_ghost_text));
+        button.setStateListAnimator(AnimatorInflater.loadStateListAnimator(this,
+            primary ? R.animator.launcher_glow : R.animator.launcher_press));
     }
 
     private PackageInfo installedPackage(String name) {

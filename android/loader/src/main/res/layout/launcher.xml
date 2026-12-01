@@ -13,78 +13,160 @@
         android:orientation="vertical"
         android:paddingBottom="28dp">
 
-        <LinearLayout
+        <FrameLayout
             android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:background="@drawable/launcher_masthead"
-            android:gravity="center_vertical"
-            android:minHeight="242dp"
-            android:orientation="horizontal"
-            android:paddingHorizontal="22dp"
-            android:paddingVertical="32dp">
+            android:layout_height="wrap_content">
 
+            <!-- The digit field from the Moggcord Mobile hero. The planet covers it below the rim. -->
             <TextView
-                style="@style/LauncherMastheadTitle"
-                android:layout_width="0dp"
-                android:layout_weight="2"
-                android:accessibilityHeading="true"
-                android:text="@string/launcher_masthead_title" />
+                android:id="@+id/launcher_digits"
+                style="@style/LauncherDigits" />
 
             <ImageView
-                android:layout_width="0dp"
-                android:layout_height="96dp"
-                android:layout_marginStart="12dp"
-                android:layout_weight="1"
+                android:id="@+id/launcher_halo"
+                android:layout_width="280dp"
+                android:layout_height="210dp"
+                android:layout_gravity="top|center_horizontal"
+                android:layout_marginTop="-29dp"
                 android:importantForAccessibility="no"
-                android:scaleType="fitCenter"
-                android:src="@drawable/moggcord_icon" />
-        </LinearLayout>
+                android:scaleType="fitXY"
+                android:src="@drawable/launcher_halo" />
 
-        <LinearLayout style="@style/LauncherContent">
-            <LinearLayout style="@style/LauncherDiscordCard">
+            <ImageView
+                android:layout_width="match_parent"
+                android:layout_height="@dimen/launcher_horizon_height"
+                android:importantForAccessibility="no"
+                android:scaleType="center"
+                android:src="@drawable/launcher_horizon" />
+
+            <TextView
+                android:id="@+id/launcher_version"
+                style="@style/LauncherPill"
+                android:layout_gravity="top|end"
+                android:layout_marginTop="14dp"
+                android:layout_marginEnd="16dp"
+                android:backgroundTint="@color/launcher_version_pill"
+                android:textColor="@color/launcher_accent" />
+
+            <LinearLayout style="@style/LauncherHero">
                 <ImageView
-                    android:layout_width="44dp"
-                    android:layout_height="44dp"
+                    android:id="@+id/launcher_logo"
+                    android:layout_width="136dp"
+                    android:layout_height="136dp"
                     android:importantForAccessibility="no"
-                    android:src="@drawable/launcher_discord_icon" />
+                    android:scaleType="fitCenter"
+                    android:src="@drawable/moggcord_icon" />
 
                 <LinearLayout
-                    android:layout_width="0dp"
+                    android:id="@+id/launcher_title"
+                    android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
-                    android:layout_marginStart="13dp"
-                    android:layout_weight="1"
-                    android:orientation="vertical">
+                    android:layout_marginTop="-4dp"
+                    android:accessibilityHeading="true"
+                    android:gravity="center_horizontal"
+                    android:orientation="vertical"
+                    android:screenReaderFocusable="true">
 
-                    <TextView style="@style/LauncherHeading" android:text="@string/discord" />
                     <TextView
-                        android:id="@+id/discord_status"
-                        style="@style/LauncherCaption"
-                        android:layout_marginTop="2dp" />
+                        style="@style/LauncherTitle"
+                        android:text="@string/launcher_title" />
+                    <TextView
+                        android:id="@+id/launcher_title_accent"
+                        style="@style/LauncherTitle"
+                        android:layout_marginTop="-4dp"
+                        android:text="@string/launcher_title_accent" />
+                </LinearLayout>
+
+                <TextView
+                    android:id="@+id/launcher_subtitle"
+                    style="@style/LauncherSubtitle"
+                    android:text="@string/launcher_subtitle" />
+            </LinearLayout>
+        </FrameLayout>
+
+        <LinearLayout
+            android:id="@+id/launcher_content"
+            style="@style/LauncherContent">
+
+            <LinearLayout style="@style/LauncherCard">
+                <LinearLayout style="@style/LauncherRow">
+                    <ImageView
+                        style="@style/LauncherRowIcon"
+                        android:src="@drawable/launcher_discord_icon" />
+
+                    <LinearLayout style="@style/LauncherRowText">
+                        <TextView
+                            style="@style/LauncherRowTitle"
+                            android:text="@string/discord" />
+                        <TextView
+                            android:id="@+id/discord_status"
+                            style="@style/LauncherRowStatus" />
+                    </LinearLayout>
+
+                    <TextView
+                        android:id="@+id/discord_badge"
+                        style="@style/LauncherBadge" />
+                </LinearLayout>
+
+                <View style="@style/LauncherDivider" />
+
+                <LinearLayout style="@style/LauncherRow">
+                    <FrameLayout
+                        style="@style/LauncherRowIcon"
+                        android:background="@drawable/launcher_icon_tile"
+                        android:elevation="6dp"
+                        android:outlineAmbientShadowColor="@color/launcher_glow"
+                        android:outlineSpotShadowColor="@color/launcher_glow">
+
+                        <ImageView
+                            android:layout_width="32dp"
+                            android:layout_height="32dp"
+                            android:layout_gravity="center"
+                            android:importantForAccessibility="no"
+                            android:scaleType="fitCenter"
+                            android:src="@drawable/moggcord_icon" />
+                    </FrameLayout>
+
+                    <LinearLayout style="@style/LauncherRowText">
+                        <TextView
+                            style="@style/LauncherRowTitle"
+                            android:text="@string/moggcord_discord" />
+                        <TextView
+                            android:id="@+id/moggcord_status"
+                            style="@style/LauncherRowStatus" />
+                    </LinearLayout>
+
+                    <TextView
+                        android:id="@+id/moggcord_badge"
+                        style="@style/LauncherBadge" />
                 </LinearLayout>
             </LinearLayout>
+
             <Button
                 android:id="@+id/open_moggcord"
-                style="@style/LauncherButton"
+                style="@style/LauncherButton.Primary"
                 android:text="@string/open_moggcord"
                 android:visibility="gone" />
-            <Button android:id="@+id/discord_action" style="@style/LauncherButton" />
+            <Button
+                android:id="@+id/discord_action"
+                style="@style/LauncherButton.Primary" />
             <cc.moggcord.mobile.loader.InstallProgressView
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:layout_marginTop="16dp"
+                style="@style/LauncherProgressCard"
                 android:visibility="gone" />
             <TextView
                 android:id="@+id/install_status"
-                style="@style/LauncherCaption"
+                style="@style/LauncherNote"
                 android:accessibilityLiveRegion="polite"
-                android:layout_marginTop="12dp"
                 android:visibility="gone" />
             <Button
                 android:id="@+id/uninstall_moggcord"
-                style="@style/LauncherButton"
-                android:backgroundTint="@color/launcher_action_uninstall"
+                style="@style/LauncherButton.Danger"
                 android:text="@string/uninstall_moggcord"
                 android:visibility="gone" />
+
+            <TextView
+                style="@style/LauncherFooter"
+                android:text="@string/launcher_footer" />
         </LinearLayout>
     </LinearLayout>
 </ScrollView>

@@ -1,0 +1,36 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Midnight, the default Moggcord Mobile palette in shared/preferences.js. -->
+    <color name="launcher_background">#030407</color>
+    <color name="launcher_well">#05060B</color>
+    <color name="launcher_line">#14FFFFFF</color>
+    <color name="launcher_line_strong">#1FFFFFFF</color>
+    <color name="launcher_text">#F5F7FB</color>
+    <color name="launcher_muted">#9AA2B6</color>
+    <color name="launcher_faint">#666F87</color>
+    <color name="launcher_accent">#83A3FF</color>
+    <!-- The accent at 13% over the background, opaque so the digit field stays behind the version. -->
+    <color name="launcher_version_pill">#161C2F</color>
+    <color name="launcher_glow">#8EA4FF</color>
+    <color name="launcher_lavender">#BCBBFB</color>
+    <color name="launcher_lavender_light">#E6EDFF</color>
+    <color name="launcher_lavender_edge">#EEF2FF</color>
+    <color name="launcher_ink">#15192D</color>
+    <color name="launcher_ghost_text">#E3E8FD</color>
+    <color name="launcher_live">#61DCA3</color>
+    <color name="launcher_hot">#F28BB7</color>
+
+    <!-- Glass panels: an edge lit from the top over an opaque body with a soft accent light. -->
+    <color name="launcher_glass_edge_top">#2EFFFFFF</color>
+    <color name="launcher_glass_edge_bottom">#0DFFFFFF</color>
+    <color name="launcher_glass_top">#11131E</color>
+    <color name="launcher_glass_bottom">#0A0C14</color>
+    <color name="launcher_glass_light">#2483A3FF</color>
+    <color name="launcher_glass_light_end">#0083A3FF</color>
+    <color name="launcher_ghost_top">#141927</color>
+    <color name="launcher_ghost_bottom">#0E121C</color>
+    <color name="launcher_ghost_edge_top">#59C3CCF8</color>
+    <color name="launcher_ghost_edge_bottom">#1FB7C1F3</color>
+    <color name="launcher_hot_edge_top">#66F28BB7</color>
+    <color name="launcher_hot_edge_bottom">#26F28BB7</color>
+</resources>

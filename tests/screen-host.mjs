@@ -165,7 +165,7 @@ export function createRuntime(plugins, enabledIds = []) {
   return runtime;
 }
 
-export async function mountScreen(runtime, { palette = "midnight", uploads = [] } = {}) {
+export async function mountScreen(runtime, { palette = "midnight", uploads = [], version = "0.5.0" } = {}) {
   const { React, settle } = createReact();
   const RN = createNative(React);
   const community = {
@@ -183,7 +183,7 @@ export async function mountScreen(runtime, { palette = "midnight", uploads = [] 
     },
     "./community.js": community,
     "./preferences.js": preferences
-  }, { MOGGCORD_MOBILE_VERSION: "0.5.0", setTimeout: (callback, delay) => { if (delay <= 300) callback(); return 0; }, clearTimeout() {},
+  }, { MOGGCORD_MOBILE_VERSION: version, setTimeout: (callback, delay) => { if (delay <= 300) callback(); return 0; }, clearTimeout() {},
     setInterval: () => 0, clearInterval() {} });
   const store = { persistent: true, load: async () => ({ schema: 1, palette, saved: [], enabledPlugins: runtime.currentEnabled() }), save: async () => {} };
   const Screen = createMobileScreen(React, RN, store, runtime);

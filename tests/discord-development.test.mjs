@@ -46,7 +46,9 @@ const mockFetch = "data:text/javascript," + encodeURIComponent(String.raw`
             assert.equal(body.get("files[0]").name, filename);
             assert.equal(body.get("files[0]").type, "image/png");
             assert.equal(body.get("files[0]").size, 9);
-            return Response.json(oldMessage);
+            // Discord answers with the file it received
+            return Response.json({ ...oldMessage, attachments: [{ id: oldMessage.attachments[0].id, filename }],
+                embeds: [{ ...oldMessage.embeds[0], image: { url: "attachment://" + filename } }] });
         }
         const payload = JSON.parse(body);
         assert.equal(payload.embeds[0].image, undefined);
@@ -54,22 +56,25 @@ const mockFetch = "data:text/javascript," + encodeURIComponent(String.raw`
     };
 `);
 
-function run(t, mode) {
+const panel = "moggcord-mobile-panel.png";
+
+function run(t, mode, { files = mode === "preview" ? [filename] : [], changed, expected = files[0] } = {}) {
     const folder = mkdtempSync(join(tmpdir(), "moggcord-discord-preview-"));
     const releaseFolder = join(folder, "discord-release");
     const event = join(folder, "event.json");
     const message = join(folder, "discord-message.json");
-    const screenshot = join(folder, filename);
+    const screenshots = files.map(name => join(folder, name));
     const release = join(folder, "discord-release.json");
     const reference = join(releaseFolder, "discord-message.json");
     t.after(() => {
-        for (const path of [reference, event, message, screenshot, release]) rmSync(path, { force: true });
+        for (const path of [reference, event, message, ...screenshots, release]) rmSync(path, { force: true });
         if (mode === "edit") rmdirSync(releaseFolder);
         rmdirSync(folder);
     });
 
-    writeFileSync(event, JSON.stringify({ before: previous, after: revision, head_commit: { message: "Launcher update" } }));
-    if (mode === "preview") writeFileSync(screenshot, Buffer.from("89504e470d0a1a0a00", "hex"));
+    writeFileSync(event, JSON.stringify({ before: previous, after: revision, head_commit: { message: "Launcher update" },
+        ...(changed && { commits: [{ added: [], modified: changed, removed: [] }] }) }));
+    for (const screenshot of screenshots) writeFileSync(screenshot, Buffer.from("89504e470d0a1a0a00", "hex"));
     if (mode === "edit") {
         mkdirSync(releaseFolder);
         writeFileSync(reference, JSON.stringify({ id, before: previous, sha: revision }));
@@ -88,7 +93,7 @@ function run(t, mode) {
             GITHUB_SHA: revision,
             RUNNER_TEMP: folder,
             DISCORD_WEBHOOK_URL: "https://discord.com/api/webhooks/1234/test-webhook",
-            DISCORD_TEST: JSON.stringify({ mode, filename, oldMessage }),
+            DISCORD_TEST: JSON.stringify({ mode, filename: expected ?? filename, oldMessage }),
         },
     });
     assert.equal(result.status, 0, result.stderr);
@@ -98,6 +103,15 @@ function run(t, mode) {
 
 test("the Android screenshot is uploaded in the original development embed", t => {
     assert.match(run(t, "preview"), /with the Android screenshot/);
+});
+
+test("a change to the app shows a fresh panel screenshot instead of the launcher", t => {
+    assert.match(run(t, "preview", { files: [filename, panel], changed: ["shared/screen.js"], expected: panel }), /with the panel screenshot/);
+});
+
+test("a change to the Android launcher shows the launcher screenshot", t => {
+    assert.match(run(t, "preview", { files: [filename, panel], changed: ["android/loader/src/main/res/layout/launcher.xml"], expected: filename }),
+        /with the Android screenshot/);
 });
 
 test("development updates still post when no screenshot was produced", t => {

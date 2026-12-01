@@ -1,15 +1,32 @@
 import logo from "../runtime/src/assets/icons/moggcord.png";
-import { uiIcons } from "./icons.js";
+import { uiIcons, uiImages } from "./icons.js";
 import { bundledPluginId, libraryUrl, loadLibrary, origin } from "./community.js";
 import { normalizePreferences, palettes, readBackup, toggleSaved } from "./preferences.js";
 import { createAccountProfiles } from "./account-profiles.js";
 
-const success = "#83e5b3";
+const success = "#61dca3";
 const warning = "#ffcb84";
 const error = "#ff9aa6";
+const hot = "#f28bb7";
 const tabs = ["Home", "Plugins", "Community", "Settings"];
 const sections = [["plugin", "Plugins"], ["theme", "Themes"], ["saved", "Saved"]];
+const pluginFilters = [["all", "All"], ["on", "On"], ["off", "Off"], ["settings", "Settings"]];
+// Category tabs of the plugin menu, drawn with Discord's own icons
+const categories = [["All", ""], ["Chat", "ChatIcon"], ["Utility", "WrenchIcon"], ["Fun", "SparklesIcon"], ["Voice", "VoiceNormalIcon"],
+  ["Privacy", "ShieldIcon"], ["Media", "ImageIcon"], ["Servers", "ServerIcon"], ["Friends", "FriendsIcon"],
+  ["Appearance", "PaintPaletteIcon"], ["Customisation", "PencilIcon"], ["Notifications", "BellIcon"], ["Emotes", "ReactionIcon"]];
+const categoryIcons = Object.fromEntries(categories);
+const railLabels = { Customisation: "Custom", Notifications: "Alerts" };
+const railItem = 66;
 const emptyResults = { entries: [], total: 0, next: 0, error: "" };
+const fill = { position: "absolute", top: 0, left: 0, right: 0, bottom: 0 };
+const digitRows = (() => {
+  let seed = 11;
+  const random = () => (seed = seed * 16807 % 2147483647) / 2147483647;
+  const glyphs = "0123456789SX$#";
+  return Array.from({ length: 12 }, () => Array.from({ length: 40 }, () =>
+    random() < 0.46 ? glyphs[Math.floor(random() * glyphs.length)] : " ").join(" "));
+})();
 
 function useResults(React, key, offset, retry, load) {
   const [value, setValue] = React.useState({ key: "", ...emptyResults, loading: false });
@@ -56,85 +73,383 @@ function duration(started, now) {
   return minutes >= 60 ? Math.floor(minutes / 60) + ":" + clock : clock;
 }
 
-function stylesFor(color) {
+function pluginTags(plugin) {
+  if (Array.isArray(plugin.tags) && plugin.tags.length) return plugin.tags;
+  return String(plugin.category || "Utility").split(" · ").filter(Boolean);
+}
+
+function stylesFor(color, ios) {
+  const glow = (opacity, radius, y = 6) => ios ? { shadowColor: color.glow, shadowOpacity: opacity, shadowRadius: radius, shadowOffset: { width: 0, height: y } } : {};
   return {
     page: { flex: 1, backgroundColor: color.background },
-    content: { paddingHorizontal: 16, paddingTop: 22, paddingBottom: 28, width: "100%", maxWidth: 680, alignSelf: "center" },
+    content: { paddingHorizontal: 16, paddingTop: 4, paddingBottom: 140, width: "100%", maxWidth: 680, alignSelf: "center" },
     row: { flexDirection: "row", alignItems: "center" },
     between: { flexDirection: "row", alignItems: "center", justifyContent: "space-between" },
     grow: { flex: 1, minWidth: 0 },
-    brandRow: { flexDirection: "row", alignItems: "center", marginBottom: 27 },
-    logo: { width: 44, height: 44, marginRight: 12, resizeMode: "contain" },
-    brandSeparator: { height: 26, width: 1, backgroundColor: color.border, marginRight: 12 },
-    brand: { color: color.text, fontSize: 18, fontWeight: "700", letterSpacing: -0.4 },
-    eyebrow: { color: color.accent, fontSize: 10, fontWeight: "700", letterSpacing: 1.35 },
-    dockSafe: { backgroundColor: color.background, paddingTop: 6 },
-    dock: { flexDirection: "row", borderRadius: 22, backgroundColor: color.panel, borderWidth: 1,
-      borderColor: color.border, padding: 4, marginBottom: 8, maxWidth: 680, width: "94%", alignSelf: "center" },
-    tab: { flex: 1, minWidth: 0, minHeight: 61, justifyContent: "center", alignItems: "center", paddingHorizontal: 2, borderRadius: 16 },
-    tabText: { color: color.muted, fontSize: 11, fontWeight: "600", marginTop: 5 },
-    selectedTab: { backgroundColor: color.primary + "28" },
-    selectedTabText: { color: color.accent },
-    heading: { color: color.text, fontSize: 26, fontWeight: "700", letterSpacing: -0.7 },
-    label: { color: color.text, fontSize: 15, fontWeight: "600" },
-    text: { color: color.muted, fontSize: 13, lineHeight: 19 },
-    caption: { color: color.muted, fontSize: 11, lineHeight: 16 },
-    intro: { marginBottom: 15 },
-    panel: { backgroundColor: color.panel, borderRadius: 18, borderWidth: 1, borderColor: color.border, marginBottom: 14, overflow: "hidden" },
+    heading: { color: color.text, fontSize: 32, fontWeight: "800", letterSpacing: -1.5, marginTop: 18 },
+    subtitle: { color: color.muted, fontSize: 14, lineHeight: 20, marginTop: 3 },
+    intro: { marginBottom: 16 },
+    sectionHead: { flexDirection: "row", alignItems: "baseline", justifyContent: "space-between", marginTop: 28, marginBottom: 12, paddingHorizontal: 2 },
+    sectionTitle: { color: color.text, fontSize: 17, fontWeight: "700", letterSpacing: -0.5 },
+    link: { color: color.accent, fontSize: 13, fontWeight: "600" },
+    hint: { color: color.faint, fontSize: 12 },
+    label: { color: color.text, fontSize: 15, fontWeight: "600", letterSpacing: -0.25 },
+    text: { color: color.muted, fontSize: 13.5, lineHeight: 20 },
+    caption: { color: color.muted, fontSize: 12, lineHeight: 17 },
+    panel: { backgroundColor: color.panel, borderRadius: 22, borderWidth: 1, borderColor: color.line, marginBottom: 14, overflow: "hidden" },
     padded: { padding: 16 },
-    divider: { borderTopWidth: 1, borderTopColor: color.border },
-    tile: { width: 36, height: 36, marginRight: 11, borderRadius: 11, alignItems: "center", justifyContent: "center", backgroundColor: color.accent + "12" },
-    badge: { borderRadius: 7, backgroundColor: color.accent + "1a", paddingHorizontal: 7, paddingVertical: 4 },
-    badgeText: { color: color.accent, fontSize: 10, fontWeight: "600" },
-    restartArea: { width: "100%", maxWidth: 680, alignSelf: "center", paddingHorizontal: 16, paddingTop: 8 },
-    restartPanel: { flexDirection: "row", flexWrap: "wrap", alignItems: "center", gap: 10,
-      padding: 12, backgroundColor: color.panel, borderRadius: 12, borderWidth: 1, borderColor: warning + "55" },
-    button: { alignSelf: "flex-start", justifyContent: "center", minHeight: 44, borderRadius: 12, paddingHorizontal: 14, borderWidth: 1, borderColor: color.border },
-    buttonText: { color: color.text, fontWeight: "600", fontSize: 12 },
-    primary: { backgroundColor: color.primary, borderColor: color.primary },
-    primaryText: { color: color.onPrimary },
-    overview: { marginBottom: 16 },
-    hero: { flexDirection: "row", flexWrap: "wrap", alignItems: "center", justifyContent: "space-between", rowGap: 14,
-      columnGap: 10, minHeight: 103, padding: 18, backgroundColor: color.primary, borderColor: color.accent + "80", borderRadius: 20, borderWidth: 1,
-      overflow: "hidden", marginBottom: 14 },
-    heroStripe: { position: "absolute", right: -45, top: -60, width: 110, height: 260, backgroundColor: "#ffffff0b", transform: [{ rotate: "43deg" }] },
-    heroSummary: { flexDirection: "row", alignItems: "center", flexGrow: 1, flexShrink: 0 },
-    heroDivider: { width: 1, height: 34, backgroundColor: "#ffffff4d", marginHorizontal: 13 },
-    heroCount: { color: "#ffffff", fontSize: 20, fontWeight: "700", letterSpacing: -0.4 },
-    heroButton: { flexDirection: "row", alignItems: "center", justifyContent: "center", minHeight: 44, paddingHorizontal: 13,
-      paddingVertical: 10, borderRadius: 13, backgroundColor: "#ffffff" },
-    heroButtonText: { color: "#102047", fontSize: 12, fontWeight: "700", marginRight: 8 },
-    grid: { flexDirection: "row", flexWrap: "wrap", justifyContent: "space-between", marginBottom: 3 },
-    homeTile: { width: "48.2%", minHeight: 121, padding: 16, borderRadius: 18, backgroundColor: color.panel,
-      borderWidth: 1, borderColor: color.border, marginBottom: 13, overflow: "hidden" },
-    homeTileTitle: { color: color.text, fontSize: 17, fontWeight: "700", letterSpacing: -0.3, marginTop: 15 },
-    homeTileCaption: { color: color.muted, fontSize: 12, lineHeight: 17, marginTop: 3 },
-    homeLink: { flexDirection: "row", alignItems: "center", minHeight: 72, padding: 16, borderRadius: 18,
-      borderWidth: 1, borderColor: color.border, backgroundColor: color.panel, marginBottom: 13 },
-    homeLinkIcon: { paddingRight: 14, marginRight: 14, borderRightWidth: 1, borderRightColor: color.border },
-    homeLinkLabel: { color: color.text, fontSize: 16, fontWeight: "600", letterSpacing: -0.2 },
+    divider: { borderTopWidth: 1, borderTopColor: color.line },
     filters: { flexDirection: "row", flexWrap: "wrap", marginBottom: 12 },
-    filter: { marginRight: 6, marginBottom: 4, minHeight: 37 },
-    input: { color: color.text, backgroundColor: color.panel, borderColor: color.border, borderWidth: 1, borderRadius: 12,
-      minHeight: 45, paddingHorizontal: 13, paddingVertical: 9, fontSize: 14, marginBottom: 12 },
-    swatch: { width: 25, height: 25, borderRadius: 8, marginRight: 12 },
-    pressed: { opacity: 0.75 },
-    disabled: { opacity: 0.5 }
+    filter: { marginRight: 8, marginBottom: 8 },
+    input: { color: color.text, backgroundColor: color.panel, borderColor: color.border, borderWidth: 1, borderRadius: 15,
+      minHeight: 48, paddingHorizontal: 14, paddingVertical: 10, fontSize: 15, marginBottom: 12 },
+    button: { flexDirection: "row", alignItems: "center", justifyContent: "center", alignSelf: "flex-start", minHeight: 44,
+      borderRadius: 999, paddingHorizontal: 18, borderWidth: 1, borderColor: color.border, backgroundColor: color.raised, overflow: "hidden" },
+    buttonText: { color: color.text, fontWeight: "600", fontSize: 13.5, letterSpacing: -0.2 },
+    primary: { backgroundColor: color.primary, borderColor: color.primaryLight, ...glow(0.5, 14) },
+    primaryText: { color: color.onPrimary, fontWeight: "700" },
+    selectedTab: { backgroundColor: color.accent + "26", borderColor: color.accent + "66" },
+    selectedTabText: { color: color.text },
+    pressed: { opacity: 0.86, transform: [{ scale: 0.97 }] },
+    disabled: { opacity: 0.45 },
+    badge: { flexDirection: "row", alignItems: "center", alignSelf: "flex-start", borderRadius: 999, paddingHorizontal: 10, height: 24 },
+    badgeDot: { width: 6, height: 6, borderRadius: 3, marginRight: 6 },
+    badgeText: { fontSize: 11.5, fontWeight: "700" },
+    // Hero
+    hero: { marginHorizontal: -16, paddingHorizontal: 20, paddingTop: 12, paddingBottom: 28, overflow: "hidden" },
+    digits: { position: "absolute", top: 2, left: 0, right: 0, height: 170 },
+    digitRow: { fontFamily: ios ? "Menlo" : "monospace", fontSize: 9, lineHeight: 13, letterSpacing: 0.4 },
+    planet: { position: "absolute", top: 96, left: "50%", marginLeft: -460, width: 920, height: 920, borderRadius: 460,
+      backgroundColor: color.background, borderWidth: 1.5, borderColor: color.accent + "cc",
+      ...(ios ? { shadowColor: color.glow, shadowOpacity: 0.9, shadowRadius: 26, shadowOffset: { width: 0, height: -6 } } : {}) },
+    planetGlow: { position: "absolute", top: 20, left: "50%", marginLeft: -230, width: 460, height: 170 },
+    planetHaze: { position: "absolute", top: 70, left: "50%", marginLeft: -170, width: 340, height: 120 },
+    brandRow: { flexDirection: "row", alignItems: "center" },
+    logo: { width: 40, height: 40, marginRight: 10, resizeMode: "contain" },
+    wordmark: { color: color.text, fontSize: 19, fontWeight: "800", letterSpacing: -1.1 },
+    brandTag: { color: color.muted, fontSize: 13, fontWeight: "600", marginLeft: 10, paddingLeft: 10, borderLeftWidth: 1, borderLeftColor: color.border },
+    heroBody: { alignItems: "center", paddingTop: 70 },
+    countRow: { flexDirection: "row", alignItems: "flex-end", marginTop: 14 },
+    count: { color: color.primaryLight, fontSize: 88, lineHeight: 92, fontWeight: "800", letterSpacing: -5, fontVariant: ["tabular-nums"],
+      textShadowColor: color.glow + "aa", textShadowRadius: 26, textShadowOffset: { width: 0, height: 0 } },
+    countTotal: { color: color.faint, fontSize: 24, fontWeight: "700", letterSpacing: -1, marginLeft: 6, marginBottom: 14 },
+    countLabel: { color: color.muted, fontSize: 15, marginTop: 4, marginBottom: 22 },
+    heroActions: { flexDirection: "row", justifyContent: "center", flexWrap: "wrap" },
+    // Running and quick toggles
+    chips: { paddingHorizontal: 16, paddingBottom: 4 },
+    chip: { flexDirection: "row", alignItems: "center", height: 42, paddingLeft: 5, paddingRight: 14, marginRight: 8, borderRadius: 999,
+      backgroundColor: color.panel, borderWidth: 1, borderColor: color.line },
+    chipIcon: { width: 32, height: 32, borderRadius: 16, marginRight: 9, alignItems: "center", justifyContent: "center", overflow: "hidden" },
+    chipText: { color: color.text, fontSize: 13, fontWeight: "600", letterSpacing: -0.2 },
+    emptyRun: { flexDirection: "row", alignItems: "center", justifyContent: "space-between", padding: 14, borderRadius: 18,
+      borderWidth: 1, borderStyle: "dashed", borderColor: color.border },
+    quickGrid: { flexDirection: "row", flexWrap: "wrap", justifyContent: "space-between" },
+    quick: { width: "23.4%", minHeight: 100, padding: 9, marginBottom: 9, borderRadius: 20, justifyContent: "space-between",
+      backgroundColor: color.panel, borderWidth: 1, borderColor: color.line, overflow: "hidden" },
+    quickOn: { backgroundColor: color.accent + "1c", borderColor: color.lineBright },
+    quickName: { color: color.text, fontSize: 11, fontWeight: "600", letterSpacing: -0.2, lineHeight: 13, marginTop: 10 },
+    quickState: { color: color.faint, fontSize: 10.5, fontWeight: "600", marginTop: 3 },
+    // List rows
+    listRow: { flexDirection: "row", alignItems: "center", minHeight: 68, paddingHorizontal: 16, paddingVertical: 13 },
+    rowIcon: { width: 38, height: 38, borderRadius: 12, marginRight: 14, alignItems: "center", justifyContent: "center",
+      backgroundColor: color.accent + "1a", borderWidth: 1, borderColor: color.accent + "29" },
+    // Plugin menu
+    pluginHead: { paddingHorizontal: 16, paddingBottom: 12 },
+    meter: { alignItems: "flex-end" },
+    meterValue: { color: color.text, fontSize: 22, fontWeight: "800", letterSpacing: -1, fontVariant: ["tabular-nums"] },
+    meterTotal: { color: color.faint, fontSize: 12, fontWeight: "600", letterSpacing: 0 },
+    meterBar: { width: 92, height: 4, borderRadius: 2, marginTop: 6, backgroundColor: color.line, overflow: "hidden" },
+    meterFill: { height: 4, borderRadius: 2, backgroundColor: color.primary },
+    search: { flexDirection: "row", alignItems: "center", height: 48, borderRadius: 15, paddingLeft: 14, paddingRight: 6,
+      backgroundColor: color.panel, borderWidth: 1, borderColor: color.border },
+    searchInput: { flex: 1, minWidth: 0, color: color.text, fontSize: 15, paddingVertical: 8, paddingHorizontal: 0 },
+    clear: { height: 32, paddingHorizontal: 11, borderRadius: 10, justifyContent: "center", backgroundColor: color.raised },
+    segment: { flexDirection: "row", padding: 4, borderRadius: 15, marginTop: 10, backgroundColor: color.panel, borderWidth: 1, borderColor: color.line },
+    segmentIndicator: { position: "absolute", top: 4, bottom: 4, left: 4, borderRadius: 11, backgroundColor: color.raised,
+      borderWidth: 1, borderColor: color.border },
+    segmentItem: { flex: 1, height: 34, borderRadius: 11, alignItems: "center", justifyContent: "center", flexDirection: "row" },
+    segmentText: { color: color.muted, fontSize: 13, fontWeight: "600" },
+    segmentCount: { color: color.faint, fontSize: 11, fontWeight: "600", marginLeft: 4, fontVariant: ["tabular-nums"] },
+    menu: { flex: 1, flexDirection: "row", borderTopWidth: 1, borderTopColor: color.line },
+    rail: { width: 74, flexGrow: 0, borderRightWidth: 1, borderRightColor: color.line },
+    railContent: { paddingTop: 10, paddingLeft: 8, paddingBottom: 140 },
+    railIndicator: { position: "absolute", top: 10, left: 8, width: 58, height: 62, borderRadius: 17,
+      backgroundColor: color.accent + "22", borderWidth: 1, borderColor: color.accent + "4d" },
+    railBar: { position: "absolute", left: -9, top: 19, width: 3, height: 24, borderTopRightRadius: 3, borderBottomRightRadius: 3,
+      backgroundColor: color.accent, ...(ios ? { shadowColor: color.accent, shadowOpacity: 1, shadowRadius: 8, shadowOffset: { width: 0, height: 0 } } : {}) },
+    railButton: { width: 58, height: 62, marginBottom: 4, borderRadius: 17, alignItems: "center", justifyContent: "center" },
+    railText: { color: color.faint, fontSize: 10.5, fontWeight: "600", marginTop: 5, letterSpacing: -0.2 },
+    railBadge: { position: "absolute", top: 5, right: 5, minWidth: 16, height: 16, paddingHorizontal: 4, borderRadius: 8,
+      alignItems: "center", justifyContent: "center", backgroundColor: color.accent },
+    railBadgeText: { color: color.onPrimary, fontSize: 9.5, fontWeight: "800" },
+    list: { flex: 1 },
+    listContent: { paddingTop: 6, paddingLeft: 8, paddingRight: 10, paddingBottom: 140 },
+    listMeta: { flexDirection: "row", justifyContent: "space-between", paddingHorizontal: 6, paddingTop: 6, paddingBottom: 8 },
+    plugin: { flexDirection: "row", alignItems: "center", paddingVertical: 11, paddingLeft: 10, paddingRight: 8, borderRadius: 16, marginBottom: 2, overflow: "hidden" },
+    pluginOn: { backgroundColor: color.accent + "14" },
+    pluginBar: { position: "absolute", left: 0, top: 18, bottom: 18, width: 2, borderRadius: 1, backgroundColor: color.accent },
+    pluginIcon: { width: 38, height: 38, borderRadius: 12, marginRight: 11, alignItems: "center", justifyContent: "center",
+      backgroundColor: color.text + "09", borderWidth: 1, borderColor: color.line, overflow: "hidden" },
+    pluginIconOn: { borderColor: color.primaryLight + "99", ...glow(0.55, 10, 4) },
+    pluginName: { color: color.text, fontSize: 14.5, fontWeight: "600", letterSpacing: -0.35, flexShrink: 1 },
+    pluginDescription: { color: color.muted, fontSize: 12.5, marginTop: 2 },
+    toggle: { width: 50, height: 30, borderRadius: 15, marginLeft: 8, justifyContent: "center", backgroundColor: color.text + "12",
+      borderWidth: 1, borderColor: color.text + "17", overflow: "hidden" },
+    toggleOn: { ...fill, borderRadius: 15, overflow: "hidden" },
+    thumb: { position: "absolute", left: 3, width: 22, height: 22, borderRadius: 11, backgroundColor: color.onPrimary,
+      alignItems: "center", justifyContent: "center", overflow: "hidden" },
+    thumbOff: { ...fill, borderRadius: 11, backgroundColor: "#8d95ab" },
+    emptyList: { alignItems: "center", paddingHorizontal: 12, paddingVertical: 40 },
+    // Community
+    libraryCard: { padding: 16, borderRadius: 22, marginTop: 14, backgroundColor: color.panel, borderWidth: 1, borderColor: color.lineBright, overflow: "hidden" },
+    upload: { padding: 15, borderRadius: 20, marginBottom: 10, backgroundColor: color.panel, borderWidth: 1, borderColor: color.line },
+    uploadName: { color: color.text, fontSize: 15.5, fontWeight: "700", letterSpacing: -0.4 },
+    metaRow: { flexDirection: "row", flexWrap: "wrap", marginTop: 7 },
+    meta: { height: 22, paddingHorizontal: 8, marginRight: 6, marginBottom: 4, borderRadius: 999, justifyContent: "center",
+      backgroundColor: color.text + "0b", borderWidth: 1, borderColor: color.line },
+    metaText: { color: color.muted, fontSize: 11, fontWeight: "600" },
+    save: { flexDirection: "row", alignItems: "center", height: 36, paddingHorizontal: 12, borderRadius: 12, marginLeft: 10,
+      backgroundColor: color.raised, borderWidth: 1, borderColor: color.border, overflow: "hidden" },
+    // Settings
+    updateCard: { padding: 18, borderRadius: 24, marginTop: 2, marginBottom: 8, backgroundColor: color.panel, borderWidth: 1, borderColor: color.lineBright, overflow: "hidden" },
+    updateLogo: { width: 48, height: 48, borderRadius: 15, marginRight: 13, alignItems: "center", justifyContent: "center",
+      backgroundColor: color.background, borderWidth: 1, borderColor: color.border },
+    cardTitle: { color: color.text, fontSize: 16.5, fontWeight: "700", letterSpacing: -0.5 },
+    palettes: { flexDirection: "row", marginBottom: 8 },
+    palette: { flex: 1, padding: 7, paddingBottom: 10, borderRadius: 19, backgroundColor: color.panel, borderWidth: 1, borderColor: color.line },
+    paletteSelected: { borderColor: color.accent, ...glow(0.45, 10, 0) },
+    palettePreview: { height: 78, borderRadius: 13, overflow: "hidden" },
+    paletteArc: { position: "absolute", top: 32, left: -60, right: -60, height: 300, borderRadius: 150, borderWidth: 1.2 },
+    paletteToggle: { position: "absolute", left: 10, top: 44, width: 26, height: 15, borderRadius: 8, overflow: "hidden" },
+    paletteThumb: { position: "absolute", right: 2, top: 2, width: 11, height: 11, borderRadius: 6 },
+    paletteLine: { position: "absolute", left: 42, right: 10, top: 47, height: 6, borderRadius: 3, backgroundColor: "#ffffff24" },
+    paletteLineShort: { position: "absolute", left: 42, width: 34, top: 59, height: 6, borderRadius: 3, backgroundColor: "#ffffff14" },
+    paletteName: { flexDirection: "row", alignItems: "center", justifyContent: "space-between", marginTop: 9, paddingHorizontal: 3 },
+    about: { color: color.faint, fontSize: 12, lineHeight: 18, textAlign: "center", marginTop: 18 },
+    // Floating layers
+    dockSafe: { backgroundColor: color.background },
+    dock: { flexDirection: "row", height: 68, padding: 4, marginBottom: 8, width: "93%", maxWidth: 680, alignSelf: "center",
+      borderRadius: 26, backgroundColor: color.panel, borderWidth: 1, borderColor: color.border,
+      ...(ios ? { shadowColor: "#000", shadowOpacity: 0.5, shadowRadius: 20, shadowOffset: { width: 0, height: 10 } } : { elevation: 12 }) },
+    dockIndicator: { position: "absolute", top: 4, bottom: 4, left: 4, borderRadius: 21, backgroundColor: color.accent + "24",
+      borderWidth: 1, borderColor: color.accent + "4d" },
+    tab: { flex: 1, minWidth: 0, alignItems: "center", justifyContent: "center", borderRadius: 21 },
+    tabText: { color: color.faint, fontSize: 11, fontWeight: "600", marginTop: 5 },
+    restart: { position: "absolute", left: 14, right: 14, flexDirection: "row", alignItems: "center", paddingVertical: 9, paddingLeft: 14,
+      paddingRight: 9, borderRadius: 21, backgroundColor: color.raised, borderWidth: 1, borderColor: hot + "55",
+      ...(ios ? { shadowColor: hot, shadowOpacity: 0.3, shadowRadius: 18, shadowOffset: { width: 0, height: 8 } } : { elevation: 14 }) },
+    restartInline: { flexDirection: "row", alignItems: "center", padding: 12, margin: 16, marginTop: 0, borderRadius: 18,
+      backgroundColor: color.raised, borderWidth: 1, borderColor: hot + "55" },
+    toast: { position: "absolute", top: 10, alignSelf: "center", maxWidth: "88%", flexDirection: "row", alignItems: "center",
+      paddingHorizontal: 16, paddingVertical: 10, borderRadius: 999, backgroundColor: color.raised, borderWidth: 1, borderColor: color.border,
+      ...(ios ? { shadowColor: "#000", shadowOpacity: 0.45, shadowRadius: 16, shadowOffset: { width: 0, height: 8 } } : { elevation: 16 }) },
+    toastText: { color: color.text, fontSize: 13, fontWeight: "600", flexShrink: 1 },
+    backdrop: { ...fill, backgroundColor: "#020306b3" },
+    sheet: { position: "absolute", left: 0, right: 0, bottom: 0, paddingHorizontal: 20, paddingTop: 10, paddingBottom: 34,
+      borderTopLeftRadius: 30, borderTopRightRadius: 30, backgroundColor: color.raised, borderTopWidth: 1, borderColor: color.lineBright },
+    grab: { width: 40, height: 5, borderRadius: 3, alignSelf: "center", marginBottom: 20, backgroundColor: color.text + "2e" },
+    sheetIcon: { width: 60, height: 60, borderRadius: 19, marginRight: 14, alignItems: "center", justifyContent: "center", overflow: "hidden",
+      backgroundColor: color.text + "09", borderWidth: 1, borderColor: color.line },
+    sheetTitle: { color: color.text, fontSize: 22, fontWeight: "800", letterSpacing: -0.9 },
+    sheetDescription: { color: color.text + "c7", fontSize: 14.5, lineHeight: 22, marginTop: 12, marginBottom: 20 },
+    wide: { alignSelf: "stretch", minHeight: 48, marginBottom: 10 }
   };
 }
 
 export function createMobileScreen(React, RN, store, runtime) {
   const h = React.createElement;
-  const { View, Text, Image, Pressable, ScrollView, TextInput, ActivityIndicator, Switch, Linking, Modal } = RN;
+  const { View, Text, Image, Pressable, ScrollView, TextInput, ActivityIndicator, Linking, Modal } = RN;
+  const ios = RN.Platform?.OS === "ios";
+  const Animated = typeof RN.Animated?.Value === "function" && typeof RN.Animated.timing === "function" ? RN.Animated : null;
+  const AView = Animated?.View || View;
+  const AText = Animated?.Text || Text;
+  const FlatList = RN.FlatList;
   const AccountProfiles = createAccountProfiles(React, RN);
+  let reduceMotion = false;
+  try {
+    RN.AccessibilityInfo?.isReduceMotionEnabled?.()?.then?.(value => { reduceMotion = value === true; }, () => {});
+  } catch {
+    // Motion stays on when the setting cannot be read.
+  }
+
+  function useValue(initial) {
+    const ref = React.useRef(null);
+    if (!ref.current && Animated) ref.current = new Animated.Value(initial);
+    return ref.current;
+  }
+
+  function animate(value, toValue, { spring = false, duration = 320, delay = 0 } = {}) {
+    if (!value) return;
+    if (reduceMotion) { value.setValue(toValue); return; }
+    const easing = RN.Easing?.out && RN.Easing.cubic ? RN.Easing.out(RN.Easing.cubic) : undefined;
+    (spring ? Animated.spring(value, { toValue, delay, friction: 8, tension: 70, useNativeDriver: true })
+      : Animated.timing(value, { toValue, duration, delay, easing, useNativeDriver: true })).start();
+  }
+
+  function mix(value, from, to, fallback) {
+    return value ? value.interpolate({ inputRange: [0, 1], outputRange: [from, to] }) : fallback;
+  }
+
+  function Fill({ from, to, radius = 0 }) {
+    return h(View, { pointerEvents: "none", style: [fill, { backgroundColor: to, borderRadius: radius, overflow: "hidden" }] },
+      h(Image, { source: { uri: uiImages.ramp }, resizeMode: "stretch", accessible: false,
+        style: [fill, { width: "100%", height: "100%", tintColor: from }] }));
+  }
+
+  function Glow({ color, style, opacity = 0.5 }) {
+    return h(Image, { source: { uri: uiImages.glow }, resizeMode: "stretch", accessible: false, pointerEvents: "none",
+      style: [style, { tintColor: color, opacity }] });
+  }
+
+  function Rise({ delay = 0, children, style }) {
+    const value = useValue(0);
+    React.useEffect(() => { animate(value, 1, { duration: 760, delay }); }, []);
+    return h(AView, { style: [style, value ? { opacity: value, transform: [{ translateY: mix(value, 14, 0) }] } : null], children });
+  }
+
+  function LiveDot({ style }) {
+    const value = useValue(0);
+    React.useEffect(() => {
+      if (!value || reduceMotion || typeof Animated.loop !== "function") return;
+      const loop = Animated.loop(Animated.timing(value, { toValue: 1, duration: 2000, useNativeDriver: true }));
+      loop.start();
+      return () => loop.stop();
+    }, []);
+    return h(View, { style: [{ width: 6, height: 6 }, style] },
+      value ? h(AView, { style: [fill, { borderRadius: 3, backgroundColor: success, opacity: mix(value, 0.55, 0),
+        transform: [{ scale: mix(value, 1, 2.6) }] }] }) : null,
+      h(View, { style: [fill, { borderRadius: 3, backgroundColor: success }] }));
+  }
+
+  function Toggle({ value, onChange, disabled, busy, label, testID, color, s }) {
+    const progress = useValue(value ? 1 : 0);
+    const first = React.useRef(true);
+    React.useEffect(() => {
+      if (first.current) { first.current = false; return; }
+      animate(progress, value ? 1 : 0, { spring: true });
+    }, [value]);
+    return h(Pressable, {
+      onPress: () => onChange(!value), disabled, hitSlop: 8, testID,
+      accessibilityRole: "switch", accessibilityLabel: label, accessibilityState: { checked: value, disabled: !!disabled, busy: !!busy },
+      style: ({ pressed }) => [s.toggle, disabled && !busy && s.disabled, pressed && { transform: [{ scale: 0.94 }] }]
+    },
+    h(AView, { style: [s.toggleOn, { opacity: progress || (value ? 1 : 0) }] }, h(Fill, { from: color.primaryLight, to: color.primary, radius: 15 })),
+    h(AView, { style: [s.thumb, { transform: [{ translateX: mix(progress, 0, 20, value ? 20 : 0) }] }] },
+      h(AView, { style: [s.thumbOff, { opacity: mix(progress, 1, 0, value ? 0 : 1) }] }),
+      busy ? h(ActivityIndicator, { size: "small", color: value ? color.primaryLight : color.background, style: { transform: [{ scale: 0.6 }] } }) : null));
+  }
+
+  function Segmented({ items, value, onChange, s, color }) {
+    const [width, setWidth] = React.useState(0);
+    const index = Math.max(0, items.findIndex(item => item[0] === value));
+    const position = useValue(index);
+    React.useEffect(() => { animate(position, index, { spring: true }); }, [index]);
+    const item = width ? (width - 10) / items.length : 0;
+    const last = Math.max(1, items.length - 1);
+    return h(View, { style: s.segment, accessibilityRole: "tablist", onLayout: event => setWidth(event.nativeEvent.layout.width) },
+      item ? h(AView, { pointerEvents: "none", style: [s.segmentIndicator, { width: item, transform: [{ translateX: position
+        ? position.interpolate({ inputRange: [0, last], outputRange: [0, item * last] }) : index * item }] }] }) : null,
+      items.map(([id, label, count]) => h(Pressable, {
+        key: id, onPress: () => onChange(id), accessibilityRole: "tab", accessibilityLabel: label, accessibilityState: { selected: id === value },
+        style: ({ pressed }) => [s.segmentItem, !item && id === value && { backgroundColor: color.raised }, pressed && { opacity: 0.7 }]
+      }, h(Text, { style: [s.segmentText, id === value && { color: color.text }] }, label),
+      count == null ? null : h(Text, { style: [s.segmentCount, id === value && { color: color.accent }] }, String(count)))));
+  }
+
+  function Badge({ label, tone, s, live = false }) {
+    return h(View, { style: [s.badge, { backgroundColor: tone + "1f" }] },
+      live ? h(LiveDot, { style: { marginRight: 7 } }) : h(View, { style: [s.badgeDot, { backgroundColor: tone }] }),
+      h(Text, { style: [s.badgeText, { color: tone }] }, label));
+  }
+
+  function Hero({ count, total, ready, color, s, children }) {
+    const drift = useValue(0);
+    React.useEffect(() => {
+      if (!drift || reduceMotion || typeof Animated.loop !== "function") return;
+      const loop = Animated.loop(Animated.sequence([
+        Animated.timing(drift, { toValue: 1, duration: 7000, useNativeDriver: true }),
+        Animated.timing(drift, { toValue: 0, duration: 7000, useNativeDriver: true })
+      ]));
+      loop.start();
+      return () => loop.stop();
+    }, []);
+    const pop = useValue(1);
+    const last = React.useRef(count);
+    React.useEffect(() => {
+      if (!pop || last.current === count) return;
+      last.current = count;
+      if (reduceMotion) return;
+      pop.setValue(1.08);
+      Animated.spring(pop, { toValue: 1, friction: 4, tension: 120, useNativeDriver: true }).start();
+    }, [count]);
+    return h(View, { style: s.hero },
+      h(View, { style: s.digits, pointerEvents: "none", accessible: false },
+        digitRows.map((line, index) => h(Text, { key: index, numberOfLines: 1, ellipsizeMode: "clip",
+          style: [s.digitRow, { color: color.accent, opacity: 0.3 * (1 - index / digitRows.length) }] }, line))),
+      h(AView, { pointerEvents: "none", style: [fill, drift ? { transform: [{ translateX: mix(drift, -6, 6) }, { translateY: mix(drift, -2, 3) }] } : null] },
+        h(Glow, { color: color.glow, style: s.planetGlow, opacity: 0.55 }),
+        h(View, { style: s.planet }),
+        h(Glow, { color: color.accent, style: s.planetHaze, opacity: 0.2 })),
+      h(Rise, { style: s.brandRow },
+        h(Image, { source: { uri: logo }, style: s.logo, accessibilityIgnoresInvertColors: true, accessible: false }),
+        h(Text, { style: s.wordmark }, "moggcord."),
+        h(Text, { style: s.brandTag }, "mobile"),
+        h(View, { style: s.grow }),
+        h(Badge, { label: "v" + MOGGCORD_MOBILE_VERSION, tone: color.accent, s })),
+      h(View, { style: s.heroBody },
+        h(Rise, { delay: 90 }, h(Badge, { label: "Active in Discord", tone: success, s, live: true })),
+        h(Rise, { delay: 160, style: s.countRow },
+          h(AText, { style: [s.count, pop ? { transform: [{ scale: pop }] } : null], testID: "home-enabled-count", accessibilityLiveRegion: "polite",
+            accessibilityLabel: ready ? count + " of " + total + " plugins running" : "Loading" }, ready ? String(count) : "–"),
+          h(Text, { style: s.countTotal }, "/ " + total)),
+        h(Rise, { delay: 230 }, h(Text, { style: s.countLabel }, "plugins running")),
+        h(Rise, { delay: 320, style: s.heroActions }, children)));
+  }
+
+  function PluginIcon({ plugin, size = 20, on, color, style }) {
+    const source = plugin.iconSource;
+    const tint = on ? color.onPrimary : color.muted;
+    return h(View, { style }, on ? h(Fill, { from: color.primaryLight, to: color.primary }) : null,
+      source != null ? h(Image, { source, accessible: false, style: { width: size, height: size, tintColor: tint, resizeMode: "contain" } })
+        : h(Text, { style: { color: tint, fontSize: size * 0.62, fontWeight: "800", letterSpacing: -0.5 } }, plugin.mark || plugin.title.slice(0, 2)));
+  }
+
+  function PluginRow({ plugin, ready, restarting, color, s, onToggle, onOpen, gear }) {
+    const unavailable = !plugin.available && !plugin.enabled;
+    const highlight = useValue(plugin.enabled ? 1 : 0);
+    const first = React.useRef(true);
+    React.useEffect(() => {
+      if (first.current) { first.current = false; return; }
+      animate(highlight, plugin.enabled ? 1 : 0, { duration: 280 });
+    }, [plugin.enabled]);
+    const detail = plugin.busy ? ["Applying…", warning] : plugin.failed ? ["Could not start", error]
+      : unavailable ? ["Waiting for Discord", color.faint] : [plugin.description, color.muted];
+    return h(Pressable, {
+      onPress: () => onOpen(plugin), onLongPress: () => onOpen(plugin), accessibilityRole: "button",
+      accessibilityLabel: plugin.title, accessibilityHint: "Shows details", testID: "plugin-row-" + plugin.id,
+      style: ({ pressed }) => [s.plugin, pressed && { backgroundColor: color.text + "08" }]
+    },
+    h(AView, { pointerEvents: "none", style: [fill, s.pluginOn, { opacity: highlight || (plugin.enabled ? 1 : 0) }] }),
+    h(AView, { pointerEvents: "none", style: [s.pluginBar, { opacity: highlight || (plugin.enabled ? 1 : 0) }] }),
+    h(PluginIcon, { plugin, on: plugin.enabled, color, style: [s.pluginIcon, plugin.enabled && s.pluginIconOn] }),
+    h(View, { style: s.grow },
+      h(View, { style: s.row },
+        h(Text, { style: s.pluginName, numberOfLines: 1 }, plugin.title),
+        plugin.hasSettings && gear != null ? h(Image, { source: gear, accessible: false,
+          style: { width: 12, height: 12, marginLeft: 6, tintColor: color.faint, resizeMode: "contain" } }) : null),
+      h(Text, { style: [s.pluginDescription, { color: detail[1] }], numberOfLines: 1 }, detail[0])),
+    h(Toggle, { value: plugin.enabled, onChange: value => onToggle(plugin, value), busy: plugin.busy, color, s,
+      disabled: !ready || unavailable || plugin.busy || restarting, label: plugin.title, testID: "plugin-" + plugin.id }));
+  }
 
   function Screen() {
     const scrollRef = React.useRef(null);
     const settingsTarget = React.useRef("");
     const [tab, setTab] = React.useState("Home");
     const [pluginSettings, setPluginSettings] = React.useState(null);
-    const [pluginLimit, setPluginLimit] = React.useState(30);
     const [search, setSearch] = React.useState("");
+    const [pluginFilter, setPluginFilter] = React.useState("all");
+    const [category, setCategory] = React.useState("All");
     const [section, setSection] = React.useState("plugin");
     const [communitySearch, setCommunitySearch] = React.useState("");
     const [retry, setRetry] = React.useState(0);
@@ -145,15 +460,37 @@ export function createMobileScreen(React, RN, store, runtime) {
     const [backup, setBackup] = React.useState("");
     const [backupOpen, setBackupOpen] = React.useState(false);
     const [accountsOpen, setAccountsOpen] = React.useState(false);
+    const [sheet, setSheet] = React.useState(null);
+    const [dockHeight, setDockHeight] = React.useState(84);
+    const [dockWidth, setDockWidth] = React.useState(0);
     const [time, setTime] = React.useState(Date.now);
     const preferencesRef = React.useRef(preferences);
     const writeId = React.useRef(0);
+    const order = React.useRef({ key: "", ids: [] });
     const color = palettes[preferences.palette];
-    const s = React.useMemo(() => stylesFor(color), [color]);
+    const s = React.useMemo(() => stylesFor(color, ios), [color]);
     const community = tab === "Community" && section !== "saved";
     const requestKey = community ? JSON.stringify(["community", section, communitySearch]) : "";
     const results = useResults(React, requestKey, 0, retry, async signal =>
       ({ entries: await loadLibrary(section, communitySearch, { signal }), total: 0, next: 0 }));
+    const enter = useValue(1);
+    const dockPosition = useValue(0);
+    const railPosition = useValue(0);
+    const restartShown = useValue(0);
+    const sheetShown = useValue(0);
+    const toastShown = useValue(0);
+
+    function iconSource(name) {
+      if (!name || typeof runtime.iconSource !== "function") return undefined;
+      try { return runtime.iconSource(name) ?? undefined; } catch { return undefined; }
+    }
+
+    const plugins = React.useMemo(() => state.plugins.map(plugin => {
+      const tags = pluginTags(plugin);
+      return { ...plugin, tags, iconSource: iconSource(plugin.iconName) ?? iconSource(categoryIcons[tags[0]]) };
+    }), [state.plugins]);
+    const byId = React.useMemo(() => new Map(plugins.map(plugin => [plugin.id, plugin])), [plugins]);
+    const gear = iconSource("SettingsIcon") ?? { uri: uiIcons.settings };
 
     React.useEffect(() => {
       if (tab === "Settings" && state.updater?.platform === "android" && state.updater.phase === "idle")
@@ -186,6 +523,33 @@ export function createMobileScreen(React, RN, store, runtime) {
       const timer = setInterval(() => setTime(Date.now()), 1000);
       return () => clearInterval(timer);
     }, [state.callStarted, tab]);
+
+    React.useEffect(() => {
+      if (enter) { enter.setValue(0); animate(enter, 1, { duration: 360 }); }
+      if (dockWidth) animate(dockPosition, tabs.indexOf(tab) * ((dockWidth - 8) / tabs.length), { spring: true });
+    }, [tab]);
+
+    React.useEffect(() => {
+      if (dockWidth && dockPosition) dockPosition.setValue(tabs.indexOf(tab) * ((dockWidth - 8) / tabs.length));
+    }, [dockWidth]);
+
+    React.useEffect(() => {
+      animate(railPosition, Math.max(0, categories.findIndex(item => item[0] === category)) * railItem, { spring: true });
+    }, [category]);
+
+    const pendingRestart = !!state.pluginRestart && state.pluginRestart !== "idle";
+    React.useEffect(() => { animate(restartShown, pendingRestart ? 1 : 0, { spring: pendingRestart, duration: 200 }); }, [pendingRestart]);
+
+    React.useEffect(() => {
+      if (!notice) return;
+      if (toastShown) { toastShown.setValue(0); animate(toastShown, 1, { spring: true }); }
+      let clear;
+      const timer = setTimeout(() => {
+        if (toastShown) animate(toastShown, 0, { duration: 220 });
+        clear = setTimeout(() => setNotice(current => current === notice ? "" : current), 240);
+      }, 3200);
+      return () => { clearTimeout(timer); clearTimeout(clear); };
+    }, [notice]);
 
     async function apply(input, message = "", updatePlugins = false, accountId) {
       if (!ready || (accountId && runtime.accounts.current()?.id !== accountId)) return false;
@@ -238,73 +602,94 @@ export function createMobileScreen(React, RN, store, runtime) {
         style: { width: size, height: size, tintColor: tint, resizeMode: "contain", flexShrink: 0 } });
     }
 
+    function discordIcon(name, fallback, size = 20, tint = color.text) {
+      const source = iconSource(name);
+      return source != null ? h(Image, { source, accessible: false, style: { width: size, height: size, tintColor: tint, resizeMode: "contain" } })
+        : fallback ? icon(fallback, size, tint) : null;
+    }
+
     async function open(url) {
       try { await Linking.openURL(url); }
       catch { setNotice("Could not open this link."); }
     }
 
-    function button(label, onPress, { selected = false, primary = false, disabled = false, filter = false, key = label, accessibilityLabel = label } = {}) {
+    function button(label, onPress, { selected = false, primary = false, disabled = false, filter = false, key = label,
+      accessibilityLabel = label, wide = false, leading = null } = {}) {
       return h(Pressable, {
         key, onPress, disabled, accessibilityRole: "button", accessibilityLabel,
         accessibilityState: { selected, disabled },
-        style: ({ pressed }) => [s.button, filter && s.filter, selected && s.selectedTab, primary && s.primary,
+        style: ({ pressed }) => [s.button, filter && s.filter, wide && s.wide, selected && s.selectedTab, primary && s.primary,
           pressed && s.pressed, disabled && s.disabled]
-      }, h(Text, { style: [s.buttonText, selected && s.selectedTabText, primary && s.primaryText] }, label));
+      }, primary ? h(Fill, { from: color.primaryLight, to: color.primary }) : null,
+      leading, h(Text, { style: [s.buttonText, leading && { marginLeft: 8 }, selected && s.selectedTabText, primary && s.primaryText] }, label));
     }
 
     function badge(label, tone = color.accent) {
-      return h(View, { style: [s.badge, { backgroundColor: tone + "1a" }] },
-        h(Text, { style: [s.badgeText, { color: tone }] }, label));
+      return h(Badge, { label, tone, s });
     }
 
     const restarting = state.pluginRestart === "restarting";
 
-    function restartBanner() {
-      if (!state.pluginRestart || state.pluginRestart === "idle") return null;
+    function restartContent() {
       const text = restarting ? "Saving changes and restarting Discord…"
         : state.pluginRestart === "failed" ? "Could not restart. Try again or reopen Discord."
         : state.canRestartDiscord ? "Apply your plugin changes." : "Close and reopen Discord to apply your plugin changes.";
-      return h(View, { style: s.restartArea, testID: "plugin-restart-banner" },
-        h(View, { style: s.restartPanel },
-          h(View, { style: { flexGrow: 1, flexShrink: 1, flexBasis: 128 } },
-            h(Text, { style: [s.label, { color: warning }] }, "Restart Discord"),
-            h(Text, { style: s.caption, accessibilityLiveRegion: "polite" }, text)),
-          state.canRestartDiscord ? button("Restart now", () => {
-            RN.Keyboard?.dismiss?.();
-            void runtime.restartForPluginChanges();
-          }, { disabled: restarting }) : null));
+      return [
+        restarting ? h(ActivityIndicator, { key: "icon", color: hot, size: "small" }) : h(View, { key: "icon" }, icon("update", 20, hot)),
+        h(View, { key: "text", style: [s.grow, { marginLeft: 12, marginRight: 8 }] },
+          h(Text, { style: [s.label, { fontSize: 13.5 }] }, restarting ? "Restarting Discord" : "Restart Discord"),
+          h(Text, { style: s.caption, numberOfLines: 2, accessibilityLiveRegion: "polite" }, text)),
+        state.canRestartDiscord ? h(View, { key: "action" }, button("Restart", () => {
+          RN.Keyboard?.dismiss?.();
+          void runtime.restartForPluginChanges();
+        }, { primary: true, disabled: restarting, accessibilityLabel: "Restart now" })) : null
+      ];
     }
 
-    function tile(mark) {
-      const name = { BK: "backup", CT: "clock", CO: "community", ST: "status", MC: "external" }[mark] || mark;
-      return h(View, { style: s.tile, accessible: false }, icon(name, 21, color.accent));
+    function restartBar() {
+      if (!pendingRestart && !restartShown) return null;
+      return h(AView, {
+        testID: "plugin-restart-banner", pointerEvents: pendingRestart ? "auto" : "none",
+        accessibilityElementsHidden: !pendingRestart, importantForAccessibility: pendingRestart ? "auto" : "no-hide-descendants",
+        style: [s.restart, { bottom: dockHeight + 6 }, restartShown ? { opacity: restartShown,
+          transform: [{ translateY: mix(restartShown, 24, 0) }, { scale: mix(restartShown, 0.96, 1) }] } : null]
+      }, ...restartContent());
     }
 
     function heading(title, description) {
       return h(View, { style: s.intro },
         h(Text, { style: s.heading, accessibilityRole: "header" }, title),
-        description ? h(Text, { style: [s.text, { marginTop: 3 }] }, description) : null);
+        description ? h(Text, { style: s.subtitle }, description) : null);
+    }
+
+    function sectionHead(title, action) {
+      return h(View, { style: s.sectionHead }, h(Text, { style: s.sectionTitle, accessibilityRole: "header" }, title), action);
     }
 
     function searchBox(value, onChangeText, placeholder, testID) {
-      return h(TextInput, {
-        value, onChangeText, placeholder, placeholderTextColor: color.muted, accessibilityLabel: placeholder,
-        clearButtonMode: "while-editing", autoCorrect: false, autoCapitalize: "none", returnKeyType: "search",
-        maxLength: 100, style: s.input, testID
-      });
+      return h(View, { style: s.search },
+        discordIcon("MagnifyingGlassIcon", null, 18, color.faint),
+        h(TextInput, {
+          value, onChangeText, placeholder, placeholderTextColor: color.faint, accessibilityLabel: placeholder,
+          autoCorrect: false, autoCapitalize: "none", returnKeyType: "search", maxLength: 100,
+          style: [s.searchInput, { marginLeft: 10 }], testID
+        }),
+        value ? h(Pressable, { onPress: () => onChangeText(""), accessibilityRole: "button", accessibilityLabel: "Clear search",
+          style: ({ pressed }) => [s.clear, pressed && s.pressed] }, h(Text, { style: [s.caption, { fontWeight: "600" }] }, "Clear")) : null);
     }
 
     function status(text) {
       return h(Text, { style: [s.caption, { marginVertical: 7 }] }, text);
     }
 
-    function actionRow(mark, label, description, onPress, { key = label, divider = false, trailing = "›", selected } = {}) {
+    function actionRow(name, label, description, onPress, { key = label, divider = false, trailing = "chevron", expanded, testID } = {}) {
       return h(Pressable, {
-        key, onPress, accessibilityRole: "button", accessibilityState: { selected },
-        style: ({ pressed }) => [s.row, s.padded, divider && s.divider, pressed && s.pressed]
-      }, tile(mark), h(View, { style: s.grow },
-        h(Text, { style: s.label }, label), h(Text, { style: s.caption }, description)),
-      h(Text, { style: [s.label, s.selectedTabText, { marginLeft: 10 }] }, trailing));
+        key, onPress, accessibilityRole: "button", accessibilityState: { expanded }, testID,
+        style: ({ pressed }) => [s.listRow, divider && s.divider, pressed && { backgroundColor: color.text + "08" }]
+      }, h(View, { style: s.rowIcon }, icon(name, 20, color.accent)),
+      h(View, { style: s.grow }, h(Text, { style: s.label }, label),
+        description ? h(Text, { style: [s.caption, { marginTop: 2 }], numberOfLines: 1 }, description) : null),
+      h(View, { style: { marginLeft: 10, transform: [{ rotate: expanded ? "90deg" : "0deg" }] } }, icon(trailing, 17, color.faint)));
     }
 
     function changePlugin(plugin, enable) {
@@ -319,220 +704,327 @@ export function createMobileScreen(React, RN, store, runtime) {
       void apply({ ...current, enabledPlugins }, "", true);
     }
 
-    function mobilePlugin(plugin, index) {
-      const unavailable = !plugin.available && !plugin.enabled;
-      const label = plugin.busy ? "Applying…" : plugin.failed ? "Could not start" : plugin.active ? "Enabled"
-        : !plugin.available ? "Waiting for Discord" : plugin.enabled ? "Pending start" : "Disabled";
-      const tone = plugin.busy ? warning : plugin.failed ? error : plugin.active ? success
-        : plugin.enabled ? warning : color.muted;
-      return h(View, { key: plugin.id, style: [s.padded, index > 0 && s.divider] },
-        h(View, { style: s.row },
-          tile(plugin.mark),
-          h(View, { style: [s.grow, { marginRight: 9 }] },
-            h(Text, { style: s.label }, plugin.title),
-            h(Text, { style: s.caption }, plugin.category + (plugin.experimental ? " · Experimental" : ""))),
-          h(Switch, {
-            value: plugin.enabled, onValueChange: value => changePlugin(plugin, value),
-            disabled: !ready || unavailable || plugin.busy || restarting, accessibilityLabel: plugin.title, testID: "plugin-" + plugin.id,
-            trackColor: { true: "#238557", false: color.border }, ios_backgroundColor: color.border
-          })),
-        h(Text, { style: [s.text, { marginTop: 8 }] }, plugin.description),
-        h(View, { style: [s.row, { marginTop: 8, flexWrap: "wrap" }] },
-          badge(label, tone),
-          plugin.active && plugin.id === "calltimer" && h(Text, { style: [s.caption, { marginLeft: 8 }] },
-            state.callStarted == null ? "No active call" : duration(state.callStarted, time)),
-          plugin.active && plugin.id === "fakedeafen" && h(Text, { style: [s.caption, { marginLeft: 8 }] }, state.fakeStatus)),
-        plugin.hasSettings && h(View, { style: { marginTop: 10 } },
-          button("Settings", () => {
-            try { setPluginSettings(() => runtime.settingsComponent(plugin.id)); }
-            catch { setNotice("Could not open this plugin's settings."); }
-          })));
+    function pluginLocked(plugin) {
+      return !ready || (!plugin.available && !plugin.enabled) || plugin.busy || restarting;
+    }
+
+    function openSheet(plugin) {
+      setSheet(plugin.id);
+      if (sheetShown) { sheetShown.setValue(0); animate(sheetShown, 1, { spring: true }); }
+    }
+
+    function closeSheet(then) {
+      const done = () => { setSheet(null); then?.(); };
+      if (!sheetShown || reduceMotion) { done(); return; }
+      Animated.timing(sheetShown, { toValue: 0, duration: 200, useNativeDriver: true }).start(done);
+    }
+
+    function openPluginSettings(plugin) {
+      try { setPluginSettings(() => runtime.settingsComponent(plugin.id)); }
+      catch { setNotice("Could not open this plugin's settings."); }
+    }
+
+    function pluginStatus(plugin) {
+      if (plugin.busy) return ["Applying…", warning];
+      if (plugin.failed) return ["Could not start", error];
+      if (plugin.active) return ["Running", success];
+      if (!plugin.available) return ["Waiting for Discord", color.muted];
+      if (plugin.enabled) return ["Waiting to start", warning];
+      return ["Off", color.muted];
+    }
+
+    function pluginSheet() {
+      const plugin = sheet && byId.get(sheet);
+      if (!plugin || !Modal) return null;
+      const [label, tone] = pluginStatus(plugin);
+      const extra = plugin.active && plugin.id === "calltimer" ? (state.callStarted == null ? "No active call" : duration(state.callStarted, time))
+        : plugin.active && plugin.id === "fakedeafen" ? state.fakeStatus : "";
+      return h(Modal, { visible: true, transparent: true, animationType: "none", statusBarTranslucent: true, onRequestClose: () => closeSheet() },
+        h(AView, { style: [s.backdrop, sheetShown ? { opacity: sheetShown } : null] },
+          h(Pressable, { style: fill, onPress: () => closeSheet(), accessibilityRole: "button", accessibilityLabel: "Close details" })),
+        h(AView, { style: [s.sheet, sheetShown ? { transform: [{ translateY: mix(sheetShown, 420, 0) }] } : null], accessibilityViewIsModal: true },
+          h(View, { style: s.grab }),
+          h(View, { style: s.row },
+            h(PluginIcon, { plugin, size: 30, on: plugin.enabled, color, style: [s.sheetIcon, plugin.enabled && s.pluginIconOn] }),
+            h(View, { style: s.grow },
+              h(Text, { style: s.sheetTitle, numberOfLines: 2, accessibilityRole: "header" }, plugin.title),
+              h(View, { style: [s.metaRow, { marginTop: 6 }] }, plugin.tags.map(tag =>
+                h(View, { key: tag, style: s.meta }, h(Text, { style: s.metaText }, tag)))))),
+          h(View, { style: [s.row, { marginTop: 18 }] }, badge(label, tone),
+            extra ? h(Text, { style: [s.caption, { marginLeft: 10 }] }, extra) : null),
+          h(Text, { style: s.sheetDescription }, plugin.description || "No description yet."),
+          button(plugin.enabled ? "Turn off" : "Turn on", () => changePlugin(plugin, !plugin.enabled), {
+            primary: !plugin.enabled, wide: true, disabled: pluginLocked(plugin), accessibilityLabel: (plugin.enabled ? "Turn off " : "Turn on ") + plugin.title
+          }),
+          plugin.hasSettings ? button("Plugin settings", () => closeSheet(() => setTimeout(() => openPluginSettings(plugin), 60)), {
+            wide: true, leading: h(Image, { source: gear, style: { width: 17, height: 17, tintColor: color.text, resizeMode: "contain" } })
+          }) : null));
     }
 
     function pluginView() {
       const term = search.trim().toLowerCase();
-      const plugins = state.plugins.filter(plugin => (plugin.title + " " + plugin.description + " " + plugin.category).toLowerCase().includes(term));
-      return h(React.Fragment, null,
-        heading("Plugins", "Find a plugin and make it yours."),
-        searchBox(search, value => { setPluginLimit(30); setSearch(value); }, "Search plugins", "plugin-search"),
-        plugins.length ? h(View, { style: s.panel }, plugins.slice(0, pluginLimit).map(mobilePlugin))
-          : status("No plugins found."),
-        pluginLimit < plugins.length ? button("Show more", () => setPluginLimit(value => value + 30)) : null);
+      const passes = plugin => (category === "All" || plugin.tags.includes(category))
+        && (pluginFilter === "all" || (pluginFilter === "on" ? plugin.enabled : pluginFilter === "off" ? !plugin.enabled : plugin.hasSettings))
+        && (!term || (plugin.title + " " + plugin.description + " " + plugin.tags.join(" ")).toLowerCase().includes(term));
+      const key = JSON.stringify([category, pluginFilter, term, plugins.length]);
+      // The order is kept until the filters change, so switching a plugin never moves rows under the finger.
+      if (order.current.key !== key) {
+        order.current = { key, ids: plugins.filter(passes).sort((a, b) => Number(b.enabled) - Number(a.enabled)
+          || (a.priority ?? 10000) - (b.priority ?? 10000) || a.title.localeCompare(b.title)).map(plugin => plugin.id) };
+      }
+      const visible = order.current.ids.map(id => byId.get(id)).filter(Boolean);
+      const enabledCount = plugins.filter(plugin => plugin.enabled).length;
+      const counts = { all: plugins.length, on: enabledCount, off: plugins.length - enabledCount, settings: plugins.filter(plugin => plugin.hasSettings).length };
+      const row = ({ item }) => h(PluginRow, { plugin: item, ready, restarting, color, s, gear, onToggle: changePlugin, onOpen: openSheet });
+      const meta = h(View, { key: "meta", style: s.listMeta },
+        h(Text, { style: [s.caption, { fontWeight: "600" }] }, category === "All" ? "All plugins" : category),
+        h(Text, { style: [s.caption, { color: color.faint }] }, visible.length + (visible.length === 1 ? " plugin" : " plugins")));
+      const empty = h(View, { style: s.emptyList },
+        h(Text, { style: [s.label, { marginBottom: 6 }] }, "No plugins match"),
+        h(Text, { style: [s.text, { textAlign: "center", marginBottom: 14 }] }, "Try another name or category."),
+        button("Show all plugins", () => { setSearch(""); setCategory("All"); setPluginFilter("all"); }));
+      return h(View, { style: s.grow },
+        h(View, { style: s.pluginHead },
+          h(View, { style: [s.between, { alignItems: "flex-end" }] },
+            h(View, { style: s.grow }, heading("Plugins", "Find a plugin and make it yours.")),
+            h(View, { style: [s.meter, { marginBottom: 22 }] },
+              h(Text, { style: s.meterValue }, String(enabledCount), h(Text, { style: s.meterTotal }, " / " + plugins.length + " on")),
+              h(View, { style: s.meterBar }, h(View, { style: [s.meterFill, { width: Math.max(3, enabledCount / Math.max(1, plugins.length) * 100) + "%" }] })))),
+          searchBox(search, setSearch, "Search " + plugins.length + " plugins", "plugin-search"),
+          h(Segmented, { s, color, value: pluginFilter, onChange: setPluginFilter,
+            items: pluginFilters.map(([id, label]) => [id, label, counts[id]]) })),
+        h(View, { style: s.menu },
+          h(ScrollView, { style: s.rail, contentContainerStyle: s.railContent, showsVerticalScrollIndicator: false, accessibilityRole: "tablist" },
+            h(AView, { pointerEvents: "none", style: [s.railIndicator, { transform: [{ translateY: railPosition
+              || Math.max(0, categories.findIndex(item => item[0] === category)) * railItem }] }] }, h(View, { style: s.railBar })),
+            categories.map(([name, iconName]) => {
+              const selected = name === category;
+              const active = name === "All" ? 0 : plugins.filter(plugin => plugin.enabled && plugin.tags.includes(name)).length;
+              const tint = selected ? color.accent : color.faint;
+              return h(Pressable, { key: name, onPress: () => setCategory(name), accessibilityRole: "tab", accessibilityLabel: name,
+                accessibilityState: { selected }, testID: "category-" + name.toLowerCase(), style: ({ pressed }) => [s.railButton, pressed && { opacity: 0.7 }] },
+              iconName ? discordIcon(iconName, "plugins", 21, tint) : icon("plugins", 21, tint),
+              h(Text, { style: [s.railText, selected && { color: color.text }], numberOfLines: 1 }, railLabels[name] || name),
+              active ? h(View, { style: s.railBadge }, h(Text, { style: s.railBadgeText }, String(active))) : null);
+            })),
+          FlatList ? h(FlatList, { style: s.list, contentContainerStyle: s.listContent, data: visible, renderItem: row,
+            keyExtractor: item => item.id, extraData: state, initialNumToRender: 12, maxToRenderPerBatch: 12, windowSize: 9,
+            keyboardShouldPersistTaps: "handled", keyboardDismissMode: "on-drag", ListHeaderComponent: visible.length ? meta : null,
+            ListEmptyComponent: empty, showsVerticalScrollIndicator: false })
+            : h(ScrollView, { style: s.list, contentContainerStyle: s.listContent, keyboardShouldPersistTaps: "handled" },
+              visible.length ? [meta, ...visible.slice(0, 60).map(item => h(React.Fragment, { key: item.id }, row({ item })))] : empty)));
     }
 
     function communityView() {
       const entries = section === "saved" ? preferences.saved : results.entries;
+      const bookmark = iconSource("BookmarkIcon");
       return h(React.Fragment, null,
         heading("Community", "Browse uploads and save your favorites on this device."),
-        h(View, { style: s.filters }, sections.map(([id, label]) =>
-          button(label, () => { setCommunitySearch(""); setSection(id); }, { key: id, selected: id === section, filter: true }))),
-        section === "theme" && runtime.openThemeLibrary ? h(View, { style: [s.panel, s.padded] },
-          h(Text, { style: s.label }, "Mobile themes"),
-          h(Text, { style: [s.text, { marginVertical: 8 }] }, "Download colors for Discord on Android and iOS."),
+        h(Segmented, { s, color, value: section, onChange: id => { setCommunitySearch(""); setSection(id); },
+          items: sections.map(([id, label]) => [id, label, id === "saved" && preferences.saved.length ? preferences.saved.length : null]) }),
+        section === "theme" && runtime.openThemeLibrary ? h(View, { style: s.libraryCard },
+          h(Glow, { color: color.accent, opacity: 0.25, style: { position: "absolute", top: -90, right: -90, width: 240, height: 240 } }),
+          h(Text, { style: [s.label, { fontWeight: "700" }] }, "Mobile themes"),
+          h(Text, { style: [s.text, { marginTop: 4, marginBottom: 14 }] }, "Download colors for Discord on Android and iOS. Restart Discord to apply a theme."),
           button("Open Theme Library", () => void runtime.openThemeLibrary().catch(() => setNotice("Could not open Theme Library.")),
-            { primary: true, disabled: restarting })) : null,
-        community ? searchBox(communitySearch, setCommunitySearch, "Search uploads", "community-search") : null,
-        results.loading ? h(ActivityIndicator, { color: color.accent, accessibilityLabel: "Loading uploads" }) : null,
+            { primary: true, wide: true, disabled: restarting })) : null,
+        community ? h(View, { style: { marginTop: 14 } }, searchBox(communitySearch, setCommunitySearch, "Search uploads", "community-search")) : null,
+        h(View, { style: { height: 14 } }),
+        results.loading ? h(ActivityIndicator, { color: color.accent, accessibilityLabel: "Loading uploads", style: { marginVertical: 16 } }) : null,
         results.error ? h(View, { style: [s.panel, s.padded] }, status(results.error), button("Try again", () => setRetry(value => value + 1))) : null,
         entries.map(entry => {
           const saved = preferences.saved.some(item => item.id === entry.id);
           const bundledId = bundledPluginId(entry);
-          const plugin = bundledId && state.plugins.find(item => item.id === bundledId);
+          const plugin = bundledId && byId.get(bundledId);
           const canEnable = plugin && plugin.available && !plugin.enabled;
-          return h(View, { key: entry.id, style: [s.panel, s.padded] },
-            h(View, { style: s.between },
-              h(View, { style: [s.grow, { marginRight: 8 }] },
-                h(Text, { style: s.label }, entry.name),
-                h(Text, { style: s.caption }, [entry.kind === "theme" ? "Theme" : "Plugin", entry.version, entry.author].filter(Boolean).join(" · "))),
-              button(saved ? "Saved" : "Save", () => void apply(toggleSaved(preferencesRef.current, entry)), {
-                selected: saved, disabled: !ready, accessibilityLabel: (saved ? "Remove " : "Save ") + entry.name
-          }, { disabled: restarting })),
-            entry.description ? h(Text, { style: [s.text, { marginTop: 8 }], numberOfLines: 4 }, entry.description) : null,
-            h(View, { style: [s.filters, { marginTop: 10 }] },
+          return h(View, { key: entry.id, style: s.upload },
+            h(View, { style: [s.row, { alignItems: "flex-start" }] },
+              h(View, { style: s.grow },
+                h(Text, { style: s.uploadName }, entry.name),
+                h(View, { style: s.metaRow }, [entry.kind === "theme" ? "Theme" : "Plugin", entry.version && "v" + entry.version,
+                  entry.author && "by " + entry.author].filter(Boolean).map(text => h(View, { key: text, style: s.meta }, h(Text, { style: s.metaText }, text))))),
+              h(Pressable, {
+                onPress: () => void apply(toggleSaved(preferencesRef.current, entry)), disabled: !ready || restarting,
+                accessibilityRole: "button", accessibilityLabel: (saved ? "Remove " : "Save ") + entry.name, accessibilityState: { selected: saved },
+                style: ({ pressed }) => [s.save, saved && { borderColor: color.primaryLight }, pressed && s.pressed]
+              }, saved ? h(Fill, { from: color.primaryLight, to: color.primary }) : null,
+              bookmark != null ? h(Image, { source: bookmark, style: { width: 15, height: 15, marginRight: 6, resizeMode: "contain",
+                tintColor: saved ? color.onPrimary : color.muted } }) : null,
+              h(Text, { style: [s.buttonText, { fontSize: 12.5 }, saved && { color: color.onPrimary }] }, saved ? "Saved" : "Save"))),
+            entry.description ? h(Text, { style: [s.text, { marginTop: 10 }], numberOfLines: 4 }, entry.description) : null,
+            h(View, { style: [s.filters, { marginTop: 12, marginBottom: -8 }] },
               plugin ? button(canEnable ? "Enable mobile plugin" : "View mobile plugin", () => {
-                setPluginLimit(30);
                 setSearch(plugin.title);
+                setCategory("All");
+                setPluginFilter("all");
                 go("Plugins");
                 if (canEnable) changePlugin(plugin, true);
               }, { primary: true, filter: true, disabled: !ready || plugin.busy }) : null,
-              button("View upload ↗", () => void open(libraryUrl(entry.kind, entry.name)), { filter: true })));
+              button("View upload", () => void open(libraryUrl(entry.kind, entry.name)), { filter: true,
+                leading: icon("external", 15, color.muted) })));
         }),
         !entries.length && !results.loading && !results.error
-          ? status(section === "saved" ? "Your saved uploads will appear here." : "No uploads found.") : null);
+          ? status(section === "saved" ? "Your saved uploads will appear here. Tap Save on any upload to keep it." : "No uploads found.") : null);
     }
 
     function settingsView() {
       const update = state.updater;
       const updating = update && ["checking", "downloading", "restarting"].includes(update.phase);
+      const updateTone = update?.phase === "error" ? error : update?.phase === "available" || update?.phase === "pending" ? color.accent
+        : update?.supported ? success : color.muted;
+      const updatePill = update?.phase === "available" ? "Version " + update.availableVersion + " available"
+        : update?.phase === "pending" ? "Restart to finish" : "v" + update?.version + " installed";
+      const check = iconSource("CheckmarkLargeIcon");
       return h(React.Fragment, null,
         heading("Settings", "Personalize Moggcord and back up your preferences."),
-        update ? h(View, { style: [s.panel, s.padded], onLayout: sectionLayout("updates"), testID: "settings-updates" },
-          h(View, { style: s.between }, h(Text, { style: s.label }, "Moggcord updates"), badge("v" + update.version)),
-          h(Text, { style: [s.text, { marginTop: 8 }], accessibilityLiveRegion: "polite" }, update.message),
+        update ? h(View, { style: s.updateCard, onLayout: sectionLayout("updates"), testID: "settings-updates" },
+          h(Glow, { color: color.accent, opacity: 0.22, style: { position: "absolute", top: -120, right: -110, width: 300, height: 300 } }),
+          h(View, { style: s.row },
+            h(View, { style: s.updateLogo }, h(Image, { source: { uri: logo }, style: { width: 38, height: 38, resizeMode: "contain" }, accessible: false })),
+            h(View, { style: s.grow },
+              h(Text, { style: s.cardTitle }, "Moggcord updates"),
+              h(View, { style: { marginTop: 6 } }, badge(updatePill, updateTone)))),
+          h(Text, { style: [s.text, { marginTop: 14 }], accessibilityLiveRegion: "polite" }, update.message),
           update.recoveryNotice ? h(Text, { style: [s.caption, { marginTop: 8 }] }, update.recoveryNotice) : null,
-          updating ? h(ActivityIndicator, { color: color.accent, style: { marginTop: 12 } }) : null,
-          h(View, { style: [s.filters, { marginTop: 12 }] },
-            update.supported ? button("Check for updates", () => void runtime.checkForUpdates(), {
-              filter: true, disabled: updating || update.phase === "pending"
-            }) : button("Downloads ↗", () => void open(origin + "/#download"), { filter: true }),
+          h(View, { style: [s.filters, { marginTop: 16, marginBottom: -8, alignItems: "center" }] },
+            updating ? h(ActivityIndicator, { color: color.accent, style: { marginRight: 12, marginBottom: 8 } }) : null,
+            update.supported ? update.phase === "available" ? null : button("Check for updates", () => void runtime.checkForUpdates(), {
+              filter: true, disabled: updating || update.phase === "pending", leading: icon("update", 17, color.text)
+            }) : button("Downloads", () => void open(origin + "/#download"), { filter: true, leading: icon("external", 15, color.muted) }),
             update.phase === "available" ? button("Update and restart", () => void runtime.installUpdate(), { primary: true, filter: true }) : null,
             update.phase === "pending" ? button("Restart now", () => void runtime.restartApp(), { primary: true, filter: true }) : null)) : null,
-        runtime.accounts ? h(View, { style: s.panel },
-          actionRow("community", "Account profiles", "Discord accounts and settings backups.", () => setAccountsOpen(value => !value), {
-            trailing: accountsOpen ? "⌄" : "›"
-          }),
-          accountsOpen ? h(AccountProfiles, {
+        h(View, { onLayout: sectionLayout("appearance"), testID: "settings-appearance" },
+          sectionHead("Appearance", h(Text, { style: s.hint }, "Colors for this panel")),
+          h(View, { style: s.palettes, accessibilityRole: "radiogroup" }, Object.entries(palettes).map(([id, palette], index) => {
+            const selected = preferences.palette === id;
+            return h(Pressable, {
+              key: id, disabled: !ready,
+              onPress: () => void apply({ ...preferencesRef.current, palette: id }, palette.name + " selected."),
+              accessibilityRole: "radio", accessibilityLabel: palette.name, accessibilityState: { checked: selected, selected, disabled: !ready },
+              style: ({ pressed }) => [s.palette, index > 0 && { marginLeft: 10 }, selected && s.paletteSelected, pressed && s.pressed]
+            }, h(View, { style: [s.palettePreview, { backgroundColor: palette.background }] },
+              h(View, { style: [s.paletteArc, { borderColor: palette.accent, backgroundColor: palette.panel }] }),
+              h(View, { style: s.paletteToggle }, h(Fill, { from: palette.primaryLight, to: palette.primary }),
+                h(View, { style: [s.paletteThumb, { backgroundColor: palette.background }] })),
+              h(View, { style: s.paletteLine }), h(View, { style: s.paletteLineShort })),
+            h(View, { style: s.paletteName },
+              h(Text, { style: [s.label, { fontSize: 13 }] }, palette.name),
+              selected ? check != null ? h(Image, { source: check, style: { width: 15, height: 15, tintColor: color.accent, resizeMode: "contain" } })
+                : h(View, { style: [s.badgeDot, { backgroundColor: color.accent, marginRight: 0 }] }) : null));
+          }))),
+        h(View, { style: { height: 20 } }),
+        h(View, { style: s.panel, onLayout: sectionLayout("backup"), testID: "settings-backup" },
+          runtime.accounts ? actionRow("community", "Account profiles", "Discord accounts and settings backups.",
+            () => setAccountsOpen(value => !value), { expanded: accountsOpen }) : null,
+          runtime.accounts && accountsOpen ? h(AccountProfiles, {
             accounts: runtime.accounts, styles: s, color, button, ready,
             capture: () => ({
               ...preferencesRef.current, enabledPlugins: runtime.currentEnabled?.() ?? preferencesRef.current.enabledPlugins
             }),
             restore: backup => apply(backup.settings, "", true, backup.account.id)
-          }) : null) : null,
-        h(View, { onLayout: sectionLayout("appearance"), testID: "settings-appearance" },
-          h(Text, { style: [s.eyebrow, { marginBottom: 8 }] }, "APPEARANCE"),
-          h(View, { style: s.panel }, Object.entries(palettes).map(([id, palette], index) =>
-          h(Pressable, {
-            key: id, disabled: !ready,
-            onPress: () => void apply({ ...preferencesRef.current, palette: id }, palette.name + " selected."),
-            accessibilityRole: "button", accessibilityState: { selected: preferences.palette === id, disabled: !ready },
-            style: ({ pressed }) => [s.row, s.padded, index > 0 && s.divider, pressed && s.pressed]
-          }, h(View, { style: [s.swatch, { backgroundColor: palette.primary }] }),
-          h(Text, { style: [s.label, s.grow] }, palette.name),
-          preferences.palette === id ? badge("Selected") : null)))),
-        h(View, { style: s.panel, onLayout: sectionLayout("backup"), testID: "settings-backup" }, actionRow("BK", "Backup & Restore", "Color, saved items and plugin switches.", () => setBackupOpen(value => !value), {
-          trailing: backupOpen ? "⌄" : "›"
-        }),
-        backupOpen ? h(View, { style: [s.padded, s.divider] },
-          h(TextInput, {
-            style: [s.input, { minHeight: 118, textAlignVertical: "top" }], value: backup, onChangeText: setBackup,
-            multiline: true, maxLength: 65536, autoCapitalize: "none", autoCorrect: false, placeholder: "Paste your mobile backup",
-            placeholderTextColor: color.muted, accessibilityLabel: "Moggcord Mobile backup JSON"
+          }) : null,
+          actionRow("backup", "Backup & Restore", "Color, saved items and plugin switches.", () => setBackupOpen(value => !value), {
+            expanded: backupOpen, divider: !!runtime.accounts
           }),
-          h(View, { style: s.filters },
-            button("Show backup", () => setBackup(JSON.stringify(preferencesRef.current, null, 2)), { filter: true, disabled: !ready }),
-            button("Restore", () => {
-              try { void apply(readBackup(backup), "Mobile settings restored.", true); }
-              catch { setNotice("Choose valid Moggcord Mobile backup JSON."); }
-            }, { primary: true, filter: true, disabled: !ready || !backup.trim() }))) : null),
-        h(View, { style: s.panel }, actionRow("ST", "Service status", "Moggcord services", () => void open(origin + "/status"), { trailing: "↗" })));
+          backupOpen ? h(View, { style: [s.padded, s.divider] },
+            h(TextInput, {
+              style: [s.input, { minHeight: 118, textAlignVertical: "top", fontSize: 12.5 }], value: backup, onChangeText: setBackup,
+              multiline: true, maxLength: 65536, autoCapitalize: "none", autoCorrect: false, placeholder: "Paste your mobile backup",
+              placeholderTextColor: color.faint, accessibilityLabel: "Moggcord Mobile backup JSON"
+            }),
+            h(View, { style: [s.filters, { marginBottom: -8 }] },
+              button("Show backup", () => setBackup(JSON.stringify(preferencesRef.current, null, 2)), { filter: true, disabled: !ready }),
+              button("Restore", () => {
+                try { void apply(readBackup(backup), "Mobile settings restored.", true); }
+                catch { setNotice("Choose valid Moggcord Mobile backup JSON."); }
+              }, { primary: true, filter: true, disabled: !ready || !backup.trim() }))) : null,
+          actionRow("status", "Service status", "Moggcord services", () => void open(origin + "/status"), { trailing: "external", divider: true })),
+        h(Text, { style: s.about }, "Moggcord Mobile " + MOGGCORD_MOBILE_VERSION + "\nAn independent project. Not affiliated with Discord."));
     }
 
     function homeView() {
-      const count = state.plugins.filter(plugin => plugin.enabled).length;
-
-      function homeTile(name, title, description, onPress) {
-        return h(Pressable, { key: name, onPress, accessibilityRole: "button", accessibilityLabel: title,
-          accessibilityHint: description, testID: "home-" + name,
-          style: ({ pressed }) => [s.homeTile, pressed && s.pressed] },
-          h(View, { style: s.between }, icon(name, 25), icon("arrow", 17, color.muted)),
-          h(Text, { style: s.homeTileTitle }, title),
-          h(Text, { style: s.homeTileCaption }, description));
-      }
-
-      function homeLink(name, label, description, onPress, external = false) {
-        return h(Pressable, { onPress, accessibilityRole: external ? "link" : "button", accessibilityLabel: label,
-          accessibilityHint: description || undefined, testID: "home-" + name,
-          style: ({ pressed }) => [s.homeLink, pressed && s.pressed] },
-          h(View, { style: s.homeLinkIcon }, icon(name, 26)),
-          h(View, { style: s.grow }, h(Text, { style: s.homeLinkLabel }, label),
-            description ? h(Text, { style: [s.caption, { marginTop: 3 }] }, description) : null),
-          h(View, { style: { marginLeft: 9 } }, icon(external ? "external" : "arrow", 18, color.muted)));
-      }
-
+      const enabled = plugins.filter(plugin => plugin.enabled)
+        .sort((a, b) => (a.priority ?? 10000) - (b.priority ?? 10000) || a.title.localeCompare(b.title));
+      const quick = [...plugins].sort((a, b) => (a.priority ?? 10000) - (b.priority ?? 10000) || a.title.localeCompare(b.title)).slice(0, 8);
       const update = state.updater;
       const updateLabel = update?.phase === "available" ? "Update available"
         : update?.phase === "pending" ? "Update ready" : "Check for updates";
-      const updateDescription = update?.phase === "available" ? "Version " + update.availableVersion
-        : update?.phase === "pending" ? "Restart to apply" : "Get the latest version of Moggcord";
+
+      function homeLink(name, label, description, onPress, { external = false, divider = true } = {}) {
+        return h(Pressable, { onPress, accessibilityRole: external ? "link" : "button", accessibilityLabel: label,
+          accessibilityHint: description || undefined, testID: "home-" + name,
+          style: ({ pressed }) => [s.listRow, divider && s.divider, pressed && { backgroundColor: color.text + "08" }] },
+          h(View, { style: s.rowIcon }, icon(name, 20, color.accent)),
+          h(View, { style: s.grow }, h(Text, { style: s.label }, label),
+            description ? h(Text, { style: [s.caption, { marginTop: 2 }], numberOfLines: 1 }, description) : null),
+          h(View, { style: { marginLeft: 9 } }, icon(external ? "external" : "chevron", 17, color.faint)));
+      }
+
       return h(React.Fragment, null,
-        h(Text, { style: [s.heading, s.overview], accessibilityRole: "header" }, "Overview"),
-        h(View, { style: s.hero },
-          h(View, { style: s.heroStripe, pointerEvents: "none", accessible: false }),
-          h(View, { style: s.heroSummary }, icon("plugins", 29, "#ffffff"),
-            h(View, { style: s.heroDivider }),
-            h(Text, { style: s.heroCount, testID: "home-enabled-count", accessibilityLiveRegion: "polite" }, ready ? count + " enabled" : "Loading…")),
-          h(Pressable, { onPress: () => go("Plugins"), accessibilityRole: "button", accessibilityLabel: "Browse plugins",
-            style: ({ pressed }) => [s.heroButton, pressed && s.pressed] },
-            h(Text, { style: s.heroButtonText }, "Browse plugins"), icon("arrow", 17, "#102047"))),
-        h(View, { style: s.grid },
-          homeTile("plugins", "Plugins", "Manage your plugins", () => go("Plugins")),
-          homeTile("community", "Community", ready ? preferences.saved.length + " saved" : "Loading…", () => go("Community")),
-          homeTile("appearance", "Appearance", "Choose a color palette", () => go("Settings", "appearance")),
-          homeTile("backup", "Backup", "Back up or restore", () => go("Settings", "backup"))),
-        state.callStarted == null ? null : h(View, { style: s.panel },
-          actionRow("CT", "Call Timer", "Current call · " + duration(state.callStarted, time), () => go("Plugins"))),
-        homeLink("update", updateLabel, updateDescription, () => {
-          go("Settings", "updates");
-          if (update?.supported && update.phase !== "idle") void runtime.checkForUpdates();
-        }),
-        homeLink("external", "moggcord.cc", "", () => void open(origin), true));
+        h(Hero, { count: enabled.length, total: plugins.length, ready, color, s },
+          button("Open plugins", () => go("Plugins"), { primary: true, filter: true, accessibilityLabel: "Browse plugins" }),
+          button(updateLabel, () => {
+            go("Settings", "updates");
+            if (update?.supported && update.phase !== "idle") void runtime.checkForUpdates();
+          }, { filter: true, selected: update?.phase === "available" || update?.phase === "pending" })),
+        state.callStarted == null ? null : h(View, { style: [s.panel, { marginTop: 4 }] },
+          actionRow("clock", "Call Timer", "Current call · " + duration(state.callStarted, time), () => go("Plugins"))),
+        sectionHead("Running now", h(Pressable, { onPress: () => { setPluginFilter("on"); setCategory("All"); go("Plugins"); },
+          accessibilityRole: "button", hitSlop: 8 }, h(Text, { style: s.link }, "Manage"))),
+        enabled.length ? h(ScrollView, { horizontal: true, showsHorizontalScrollIndicator: false, style: { marginHorizontal: -16 },
+          contentContainerStyle: s.chips }, enabled.map(plugin => h(Pressable, {
+          key: plugin.id, onPress: () => openSheet(plugin), accessibilityRole: "button", accessibilityLabel: plugin.title,
+          style: ({ pressed }) => [s.chip, pressed && s.pressed]
+        }, h(PluginIcon, { plugin, size: 16, on: true, color, style: s.chipIcon }),
+        h(Text, { style: s.chipText }, plugin.title), h(LiveDot, { style: { marginLeft: 9 } }))))
+          : h(View, { style: s.emptyRun }, h(Text, { style: [s.text, s.grow] }, ready ? "Nothing is running yet." : "Loading…"),
+            button("Open plugins", () => go("Plugins"), { primary: true })),
+        sectionHead("Quick toggles", h(Text, { style: s.hint }, "Hold for details")),
+        h(View, { style: s.quickGrid }, quick.map(plugin => h(Pressable, {
+          key: plugin.id, onPress: () => changePlugin(plugin, !plugin.enabled), onLongPress: () => openSheet(plugin), delayLongPress: 380,
+          disabled: pluginLocked(plugin), accessibilityRole: "switch", accessibilityLabel: plugin.title,
+          accessibilityState: { checked: plugin.enabled, disabled: pluginLocked(plugin) }, testID: "quick-" + plugin.id,
+          style: ({ pressed }) => [s.quick, plugin.enabled && s.quickOn, pressed && { transform: [{ scale: 0.95 }] }, pluginLocked(plugin) && !plugin.busy && s.disabled]
+        }, h(PluginIcon, { plugin, size: 18, on: plugin.enabled, color,
+          style: [s.pluginIcon, { width: 32, height: 32, borderRadius: 10, marginRight: 0 }, plugin.enabled && s.pluginIconOn] }),
+        h(View, null,
+          h(Text, { style: s.quickName, numberOfLines: 2, accessible: false }, plugin.title.replace(/([a-z])([A-Z])/g, "$1​$2")),
+          h(Text, { style: [s.quickState, plugin.enabled && { color: color.accent }] }, plugin.busy ? "Applying…" : plugin.enabled ? "On" : "Off"))))),
+        sectionHead("More", null),
+        h(View, { style: s.panel },
+          homeLink("community", "Community", ready ? preferences.saved.length + " saved" : "Loading…", () => go("Community"), { divider: false }),
+          homeLink("appearance", "Appearance", color.name, () => go("Settings", "appearance")),
+          homeLink("backup", "Backup & restore", "Plugin switches, colors and saved items", () => go("Settings", "backup")),
+          homeLink("external", "moggcord.cc", "Plugins, themes and downloads", () => void open(origin), { external: true })));
     }
 
     const content = tab === "Plugins" ? pluginView() : tab === "Community" ? communityView()
       : tab === "Settings" ? settingsView() : homeView();
+    const motion = enter ? { opacity: enter, transform: [{ translateY: mix(enter, 10, 0) }] } : null;
     return h(View, { style: s.page },
-      restartBanner(),
-      h(ScrollView, { ref: scrollRef, style: s.page, contentContainerStyle: s.content, keyboardShouldPersistTaps: "handled", keyboardDismissMode: "on-drag" },
-        h(View, { style: s.brandRow },
-          h(Image, { source: { uri: logo }, style: s.logo, accessibilityIgnoresInvertColors: true, accessible: false }),
-          h(View, { style: s.brandSeparator }),
-          h(View, { style: [s.grow, { marginRight: 8 }] },
-            h(Text, { style: s.brand, numberOfLines: 1, adjustsFontSizeToFit: true, minimumFontScale: 0.8 }, "Moggcord Mobile")),
-          badge("v" + MOGGCORD_MOBILE_VERSION)),
-        notice ? h(View, { style: [s.panel, s.padded] }, h(Text, { style: s.text, accessibilityLiveRegion: "polite" }, notice)) : null,
-        content),
-      h(RN.SafeAreaView || View, { style: s.dockSafe },
-        h(View, { style: s.dock, accessibilityRole: "tablist" }, tabs.map(name => h(Pressable, {
-          key: name, onPress: () => go(name), accessibilityRole: "tab", accessibilityLabel: name, accessibilityState: { selected: name === tab },
-          testID: "nav-" + name.toLowerCase(), style: ({ pressed }) => [s.tab, pressed && s.pressed]
-        }, icon(name.toLowerCase(), 23, name === tab ? color.accent : color.muted),
-        h(Text, { numberOfLines: 1, style: [s.tabText, name === tab && s.selectedTabText] }, name))))),
+      tab === "Plugins" ? h(AView, { style: [s.grow, motion] }, content)
+        : h(ScrollView, { ref: scrollRef, style: s.page, contentContainerStyle: s.content, keyboardShouldPersistTaps: "handled",
+          keyboardDismissMode: "on-drag", showsVerticalScrollIndicator: false }, h(AView, { style: motion }, content)),
+      restartBar(),
+      notice ? h(AView, { pointerEvents: "none", style: [s.toast, toastShown ? { opacity: toastShown,
+        transform: [{ translateY: mix(toastShown, -12, 0) }] } : null] },
+      h(Text, { style: s.toastText, accessibilityLiveRegion: "polite" }, notice)) : null,
+      h(RN.SafeAreaView || View, { style: s.dockSafe, onLayout: event => setDockHeight(event.nativeEvent.layout.height) },
+        h(View, { style: s.dock, accessibilityRole: "tablist", onLayout: event => setDockWidth(event.nativeEvent.layout.width - 2) },
+          dockWidth ? h(AView, { pointerEvents: "none", style: [s.dockIndicator, { width: (dockWidth - 8) / tabs.length,
+            transform: [{ translateX: dockPosition || tabs.indexOf(tab) * ((dockWidth - 8) / tabs.length) }] }] }) : null,
+          tabs.map(name => h(Pressable, {
+            key: name, onPress: () => go(name), accessibilityRole: "tab", accessibilityLabel: name, accessibilityState: { selected: name === tab },
+            testID: "nav-" + name.toLowerCase(), style: ({ pressed }) => [s.tab, pressed && { opacity: 0.7 }]
+          }, icon(name.toLowerCase(), 23, name === tab ? color.accent : color.faint),
+          h(Text, { numberOfLines: 1, style: [s.tabText, name === tab && { color: color.text }] }, name))))),
+      pluginSheet(),
       pluginSettings && Modal ? h(Modal, {
         visible: true, animationType: "slide", presentationStyle: "pageSheet", onRequestClose: () => setPluginSettings(null)
       }, h(View, { style: s.page },
-        h(View, { style: [s.between, s.padded] }, h(Text, { style: s.label }, "Plugin settings"),
-          button("Done", () => setPluginSettings(null))),
-        restartBanner(),
+        h(View, { style: [s.between, s.padded] }, h(Text, { style: s.cardTitle }, "Plugin settings"),
+          button("Done", () => setPluginSettings(null), { primary: true })),
+        pendingRestart ? h(View, { style: s.restartInline }, ...restartContent()) : null,
         h(View, { style: s.grow, pointerEvents: restarting ? "none" : "auto" }, h(pluginSettings)))) : null);
   }
 

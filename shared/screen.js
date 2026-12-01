@@ -1,4 +1,5 @@
 import logo from "../runtime/src/assets/icons/moggcord.png";
+import { DISCORD_SERVER } from "../runtime/src/lib/utils/constants";
 import { uiIcons, uiImages } from "./icons.js";
 import { bundledPluginId, libraryUrl, loadLibrary, origin } from "./community.js";
 import { normalizePreferences, palettes, readBackup, toggleSaved } from "./preferences.js";
@@ -150,6 +151,10 @@ function stylesFor(color, ios) {
     quickOn: { backgroundColor: color.accent + "1c", borderColor: color.lineBright },
     quickName: { color: color.text, fontSize: 11, fontWeight: "600", letterSpacing: -0.2, lineHeight: 13, marginTop: 10 },
     quickState: { color: color.faint, fontSize: 10.5, fontWeight: "600", marginTop: 3 },
+    // Support server
+    supportCard: { padding: 18, borderRadius: 24, marginTop: 4, backgroundColor: color.panel, borderWidth: 1, borderColor: color.lineBright, overflow: "hidden" },
+    supportIcon: { width: 48, height: 48, borderRadius: 15, marginRight: 13, alignItems: "center", justifyContent: "center",
+      backgroundColor: color.primary, ...glow(0.5, 12, 4) },
     // List rows
     listRow: { flexDirection: "row", alignItems: "center", minHeight: 68, paddingHorizontal: 16, paddingVertical: 13 },
     rowIcon: { width: 38, height: 38, borderRadius: 12, marginRight: 14, alignItems: "center", justifyContent: "center",
@@ -586,6 +591,13 @@ export function createMobileScreen(React, RN, store, runtime) {
       catch { setNotice("Could not open this link."); }
     }
 
+    // Discord shows its own invite screen and the user decides there whether to join. Nothing here accepts an invite.
+    async function openSupportServer() {
+      try { await (runtime.openInvite ? runtime.openInvite(DISCORD_SERVER) : Linking.openURL(DISCORD_SERVER)); }
+      catch { setNotice("Could not open the invite."); return; }
+      if (!preferencesRef.current.supportCardDismissed) void apply({ ...preferencesRef.current, supportCardDismissed: true });
+    }
+
     function button(label, onPress, { selected = false, primary = false, disabled = false, filter = false, key = label,
       accessibilityLabel = label, wide = false, leading = null } = {}) {
       return h(Pressable, {
@@ -902,7 +914,10 @@ export function createMobileScreen(React, RN, store, runtime) {
                 try { void apply(readBackup(backup), "Mobile settings restored.", true); }
                 catch { setNotice("Choose valid Moggcord Mobile backup JSON."); }
               }, { primary: true, filter: true, disabled: !ready || !backup.trim() }))) : null,
-          actionRow("status", "Service status", "Moggcord services", () => void open(origin + "/status"), { trailing: "external", divider: true })),
+          actionRow("status", "Service status", "Moggcord services", () => void open(origin + "/status"), { trailing: "external", divider: true }),
+          actionRow("community", "Support server", "Help, update news and bug reports", () => void openSupportServer(), {
+            divider: true, testID: "settings-support"
+          })),
         h(Text, { style: s.about }, "Moggcord Mobile " + MOGGCORD_MOBILE_VERSION + "\nAn independent project. Not affiliated with Discord."));
     }
 
@@ -924,6 +939,26 @@ export function createMobileScreen(React, RN, store, runtime) {
           h(View, { style: { marginLeft: 9 } }, icon(external ? "external" : "chevron", 17, color.faint)));
       }
 
+      // Offered until the user acts on it. Settings keeps a link to the server after that.
+      function supportCard() {
+        if (!ready || preferences.supportCardDismissed) return null;
+        return h(Rise, { delay: 80 }, h(View, { style: s.supportCard, testID: "home-support" },
+          h(Glow, { color: color.accent, opacity: 0.28, style: { position: "absolute", top: -120, right: -110, width: 300, height: 300 } }),
+          h(View, { style: s.row },
+            h(View, { style: s.supportIcon }, h(Fill, { from: color.primaryLight, to: color.primary, radius: 15 }),
+              discordIcon("ClydeIcon", "community", 24, color.onPrimary)),
+            h(View, { style: s.grow },
+              h(Text, { style: s.cardTitle, accessibilityRole: "header" }, "Join the Moggcord server"),
+              h(Text, { style: [s.caption, { marginTop: 2 }] }, DISCORD_SERVER.replace(/^https:\/\//, "")))),
+          h(View, { style: [s.metaRow, { marginTop: 14 }] }, ["Help", "Update news", "Bug reports"].map(text =>
+            h(View, { key: text, style: s.meta }, h(Text, { style: s.metaText }, text)))),
+          h(View, { style: [s.filters, { marginTop: 12, marginBottom: -8 }] },
+            button("Join server", () => void openSupportServer(), { primary: true, filter: true, accessibilityLabel: "Join the Moggcord server" }),
+            button("Not now", () => void apply({ ...preferencesRef.current, supportCardDismissed: true }, "You can join later from Settings."),
+              { filter: true })),
+          h(Text, { style: [s.hint, { marginTop: 10 }] }, "Opens Discord's invite screen. You decide there whether to join.")));
+      }
+
       return h(React.Fragment, null,
         h(Hero, { count: enabled.length, total: plugins.length, ready, color, s },
           button("Open plugins", () => go("Plugins"), { primary: true, filter: true, accessibilityLabel: "Browse plugins" }),
@@ -933,6 +968,7 @@ export function createMobileScreen(React, RN, store, runtime) {
           }, { filter: true, selected: update?.phase === "available" || update?.phase === "pending" })),
         state.callStarted == null ? null : h(View, { style: [s.panel, { marginTop: 4 }] },
           actionRow("clock", "Call Timer", "Current call · " + duration(state.callStarted, time), () => go("Plugins"))),
+        supportCard(),
         sectionHead("Running now", h(Pressable, { onPress: () => { setPluginFilter("on"); setCategory("All"); go("Plugins"); },
           accessibilityRole: "button", hitSlop: 8 }, h(Text, { style: s.link }, "Manage"))),
         enabled.length ? h(ScrollView, { horizontal: true, showsHorizontalScrollIndicator: false, style: { marginHorizontal: -16 },

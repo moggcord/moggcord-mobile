@@ -11,7 +11,8 @@ import { showToast } from "@lib/ui/toasts";
 import { definePlugin } from "../api";
 import { subscribe } from "../common";
 import { botMessage, command, getChannel } from "../hooks";
-import { statesIn, voiceActions } from "../shared/calls";
+import { addChannelAction } from "../sheetActions";
+import { permission, statesIn, voiceActions } from "../shared/calls";
 
 export default definePlugin({
     id: "moggcord.wait-for-slot",
@@ -48,6 +49,24 @@ export default definePlugin({
                     }
                     waiting = channelId;
                     botMessage(ctx.channel.id, t("Waiting for a slot in <#{channel}>.", { channel: channelId }));
+                    check();
+                },
+            }),
+            // Like Moggcord PC's Join Queue in the context menu of a full voice channel you can't join anyway
+            addChannelAction({
+                key: "wait-for-slot",
+                icon: "HourglassIcon",
+                label: channel => waiting === channel.id ? t("Leave Queue") : t("Join Queue"),
+                visible: channel => waiting === channel.id || channel.type === 2 && !!channel.userLimit
+                    && !permission("MOVE_MEMBERS", channel) && Object.keys(statesIn(channel.id)).length >= channel.userLimit,
+                onPress: channel => {
+                    if (waiting === channel.id) {
+                        waiting = undefined;
+                        showToast(t("Left the queue for {channel}", { channel: channel.name }), findAssetId("HourglassIcon"));
+                        return;
+                    }
+                    waiting = channel.id;
+                    showToast(t("Waiting for a slot in {channel}", { channel: channel.name }), findAssetId("HourglassIcon"));
                     check();
                 },
             }),

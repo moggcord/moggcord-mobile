@@ -12,12 +12,22 @@ import { showToast } from "@lib/ui/toasts";
 import { definePlugin } from "../api";
 import { getStore } from "../common";
 import { botMessage, command } from "../hooks";
+import { addChannelAction } from "../sheetActions";
 import { channelLabel, listOf, pinnedFirst, pins, rewriteResult, toggleIn } from "../shared/navigation";
 import { choose } from "../ui/dialogs";
 import LogList from "../ui/LogList";
 
 /** Draws the DM list again with the current pins, while the plugin runs */
 let refresh: (() => void) | undefined;
+
+// Discord's DM and group DM channel types
+const DM = 1, GROUP_DM = 3;
+
+function togglePin(channelId: string) {
+    const pinned = toggleIn("dms", channelId);
+    refresh?.();
+    showToast(pinned ? t("Pinned") : t("Unpinned"), findAssetId("PinIcon"));
+}
 
 function PinnedDMsPage() {
     useProxy(pins);
@@ -60,10 +70,16 @@ export default definePlugin({
                 description: tx("Pin or unpin this DM"),
                 run: (_, ctx) => {
                     if (ctx.channel.guild_id) return botMessage(ctx.channel.id, t("Use it in a DM."));
-                    const pinned = toggleIn("dms", ctx.channel.id);
-                    refresh?.();
-                    showToast(pinned ? t("Pinned") : t("Unpinned"), findAssetId("PinIcon"));
+                    togglePin(ctx.channel.id);
                 },
+            }),
+            // Like Moggcord PC's Pin DM in the DM's context menu: long-press the DM in your DM list
+            addChannelAction({
+                key: "pin-dms",
+                icon: "PinIcon",
+                label: channel => listOf("dms").includes(channel.id) ? t("Unpin DM") : t("Pin DM"),
+                visible: channel => !channel.guild_id && (channel.type === DM || channel.type === GROUP_DM),
+                onPress: channel => togglePin(channel.id),
             }),
         );
     },

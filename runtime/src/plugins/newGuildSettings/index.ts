@@ -5,11 +5,14 @@
  */
 
 import { t, tx } from "@core/i18n";
+import { findAssetId } from "@lib/api/assets";
+import { showToast } from "@lib/ui/toasts";
 import { findByProps } from "@metro";
 
 import { definePlugin } from "../api";
 import { currentUserId, subscribe } from "../common";
 import { botMessage, command } from "../hooks";
+import { addGuildAction } from "../sheetActions";
 
 export default definePlugin({
     id: "moggcord.new-guild-settings",
@@ -73,6 +76,16 @@ export default definePlugin({
                     }
                     apply(ctx.channel.guild_id);
                     botMessage(ctx.channel.id, t("Applied NewGuildSettings to this server."));
+                },
+            }),
+            addGuildAction({
+                key: "new-guild-settings",
+                icon: "BellSlashIcon",
+                label: () => t("Apply NewGuildSettings"),
+                onPress: guild => {
+                    if (!findByProps("updateGuildNotificationSettings")) throw new Error("Discord's notification settings weren't found");
+                    apply(guild.id);
+                    showToast(t("Applied NewGuildSettings to this server."), findAssetId("BellSlashIcon"));
                 },
             }),
         );

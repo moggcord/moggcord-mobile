@@ -66,6 +66,11 @@ const PATHS: string[] = [
     "modules/user_profile/native/UserProfileBanner.tsx",
     "modules/profile_customization/native/HeaderAvatar.tsx",
     "modules/guild/native/GuildIcon.tsx",
+    // The server, channel and thread long-press sheets plugins add rows to
+    "modules/guild_action_sheet/native/components/GuildActionSheet.tsx",
+    "modules/guild_action_sheet/native/components/GuildActionSheetActions.tsx",
+    "modules/channel/native/ChannelLongPressActionSheet.tsx",
+    "modules/threads/native/components/ThreadLongPressActionSheet.tsx",
     // CustomProfile
     "modules/user_profile/DisplayProfile.tsx",
     "modules/collectibles/CollectiblesActionCreators.tsx",

@@ -31,6 +31,7 @@ export function registrations() {
     return {
         ...require("./hooks").hookCounts(),
         ...require("./common").registryCounts(),
+        ...require("./sheetActions").sheetActionCounts(),
         fluxInterceptors: require("@lib/api/flux").interceptorCount(),
         commands: require("@lib/api/commands").registeredCommandCount(),
         overlays: require("@core/overlay").overlayCount(),

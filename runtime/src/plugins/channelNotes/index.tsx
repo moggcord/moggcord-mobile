@@ -12,6 +12,7 @@ import { showToast } from "@lib/ui/toasts";
 import { definePlugin } from "../api";
 import { addChatButton, getChatInputActionButton, subscribe } from "../common";
 import { botMessage, command, currentChannelId, generatedIcon } from "../hooks";
+import { addChannelAction } from "../sheetActions";
 import { channelName, preview } from "../shared/channels";
 import { prompt } from "../ui/dialogs";
 import LogList from "../ui/LogList";
@@ -83,6 +84,15 @@ export default definePlugin({
             subscribe("CHANNEL_SELECT", ({ channelId }) => {
                 const note = store.showOnOpen && channelId && notes.notes?.[channelId];
                 if (note) showToast(`📝 ${preview(note, 100)}`, findAssetId("PencilIcon"));
+            }),
+            // Long-press a channel, DM or group chat in its list
+            addChannelAction({
+                key: "channel-notes",
+                icon: "PencilIcon",
+                label: () => t("Channel Note"),
+                // Not on categories, which aren't chats
+                visible: channel => channel.type !== 4,
+                onPress: channel => editNote(channel.id),
             }),
             addChatButton({
                 key: "channel-notes",

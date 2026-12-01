@@ -11,7 +11,14 @@ import { showToast } from "@lib/ui/toasts";
 
 import { definePlugin } from "../api";
 import { botMessage, command, getGuild } from "../hooks";
+import { addGuildAction } from "../sheetActions";
 import { holdServerPatch, listOf, pins, refreshServers, serverList, toggleIn } from "../shared/navigation";
+
+function hide(guildId: string) {
+    if (!listOf("hidden").includes(guildId)) toggleIn("hidden", guildId);
+    refreshServers?.();
+    showToast(t("{server} is hidden from your server list", { server: getGuild(guildId)?.name ?? guildId }), findAssetId("EyeSlashIcon"));
+}
 
 export default definePlugin({
     id: "moggcord.hide-servers",
@@ -30,10 +37,14 @@ export default definePlugin({
                 run: (_, ctx) => {
                     const guildId = ctx.channel.guild_id;
                     if (!guildId) return botMessage(ctx.channel.id, t("Use it in a server."));
-                    if (!listOf("hidden").includes(guildId)) toggleIn("hidden", guildId);
-                    refreshServers?.();
-                    showToast(t("{server} is hidden from your server list", { server: getGuild(guildId)?.name ?? guildId }), findAssetId("EyeSlashIcon"));
+                    hide(guildId);
                 },
+            }),
+            addGuildAction({
+                key: "hide-servers",
+                icon: "EyeSlashIcon",
+                label: () => t("Hide Server"),
+                onPress: guild => hide(guild.id),
             }),
         );
     },

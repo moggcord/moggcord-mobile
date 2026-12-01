@@ -200,7 +200,7 @@ svg { display: block; flex: none; }
 .brand img { width: 40px; height: 40px; object-fit: contain; filter: drop-shadow(0 4px 14px rgba(0,0,0,.6)); }
 .brand .tag { font-size: 13px; font-weight: 600; color: var(--muted); letter-spacing: -.01em; padding-left: 10px; border-left: 1px solid var(--line-2); }
 .brand .ver { margin-left: auto; }
-.hero-body { padding-top: 66px; text-align: center; }
+.hero-body { padding-top: 84px; text-align: center; }
 .hero-kicker { display: inline-flex; margin-bottom: 14px; }
 .count { display: flex; justify-content: center; align-items: baseline; gap: 6px; font-weight: 800; letter-spacing: -.07em; line-height: .9; font-variant-numeric: tabular-nums; }
 .count-num { font-size: 92px; display: inline-flex; background: var(--shimmer) 0 0 / 200% 100%; -webkit-background-clip: text; background-clip: text; color: transparent; filter: drop-shadow(0 0 26px var(--glow)); animation: shimmer 3.2s linear infinite; }
@@ -469,7 +469,6 @@ textarea.backup:focus { border-color: var(--line-bright); }
           <span class="pill accent ver">v0.5.0</span>
         </div>
         <div class="hero-body">
-          <div class="rise" style="--d:90ms"><span class="pill live hero-kicker"><i></i>Active in Discord</span></div>
           <div class="count rise" style="--d:160ms" aria-live="polite"><span class="count-num" id="homeCount">16</span><span class="count-total">/ <span id="homeTotal">304</span></span></div>
           <p class="count-label rise" style="--d:230ms">plugins running</p>
           <div class="hero-actions rise" style="--d:320ms">
@@ -549,11 +548,6 @@ textarea.backup:focus { border-color: var(--line-bright); }
       <div class="palettes" role="radiogroup" aria-label="Color palette" id="palettes"></div>
 
       <div class="card" id="backup">
-        <button class="lrow" id="acctRow" aria-expanded="false"><span class="lrow-icon"><svg class="ic" viewBox="0 0 24 24"><circle cx="12" cy="9" r="3.5"/><path d="M5.5 19.5a7 7 0 0 1 13 0"/><circle cx="12" cy="12" r="9"/></svg></span><span class="lrow-main"><b>Account profiles</b><small>Discord accounts and settings backups</small></span><svg class="ic" viewBox="0 0 24 24"><path d="m9 5 7 7-7 7"/></svg></button>
-        <div class="expand" id="acctPanel"><div><div class="expand-inner">
-          <div class="acct"><span class="avatar">M</span><span><b>mogger</b><small>Signed in on this device</small></span></div>
-          <div class="row-actions"><button class="btn small primary" data-toast="Profile saved for mogger.">Save to this account</button><button class="btn small ghost" data-toast="Profile restored.">Restore</button></div>
-        </div></div></div>
         <button class="lrow" id="backupRow" aria-expanded="false"><span class="lrow-icon"><svg class="ic" viewBox="0 0 24 24"><ellipse cx="12" cy="5.5" rx="7.5" ry="2.8"/><path d="M4.5 5.5v13c0 3.7 15 3.7 15 0v-13M4.5 12c0 3.7 15 3.7 15 0"/></svg></span><span class="lrow-main"><b>Backup &amp; restore</b><small>Color, saved items and plugin switches</small></span><svg class="ic" viewBox="0 0 24 24"><path d="m9 5 7 7-7 7"/></svg></button>
         <div class="expand" id="backupPanel"><div><div class="expand-inner">
           <textarea class="backup" id="backupText" placeholder="Paste your mobile backup" spellcheck="false" aria-label="Moggcord Mobile backup JSON"></textarea>
@@ -1191,9 +1185,7 @@ textarea.backup:focus { border-color: var(--line-bright); }
     row.setAttribute("aria-expanded", String(open));
     panel.classList.toggle("open", open);
   }
-  $("#acctRow").addEventListener("click", () => openExpand("acct"));
   $("#backupRow").addEventListener("click", () => openExpand("backup"));
-  $("#acctPanel").addEventListener("click", event => { const button = event.target.closest("[data-toast]"); if (button) toast(button.dataset.toast); });
   $("#backupText").addEventListener("input", () => { $("#restoreBackup").disabled = !$("#backupText").value.trim(); });
   $("#showBackup").addEventListener("click", () => {
     $("#backupText").value = JSON.stringify({ schema: 1, palette: state.palette, saved: [...state.saved].map(id => ({ id, name: allUploads.get(id).name })), enabledPlugins: [...state.enabled] }, null, 2);

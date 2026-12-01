@@ -1,7 +1,6 @@
 // A small React and React Native stand-in that renders the shared screen into a plain tree and lets tests press things.
 import { nativeModule } from "./native-host.mjs";
 import * as preferences from "../shared/preferences.js";
-import * as accountProfiles from "../shared/account-profiles.js";
 
 const same = (left, right) => left.length === right.length && left.every((value, index) => Object.is(value, right[index]));
 
@@ -183,8 +182,7 @@ export async function mountScreen(runtime, { palette = "midnight", uploads = [] 
       uiImages: { ramp: "ui:ramp", glow: "ui:glow" }
     },
     "./community.js": community,
-    "./preferences.js": preferences,
-    "./account-profiles.js": accountProfiles
+    "./preferences.js": preferences
   }, { MOGGCORD_MOBILE_VERSION: "0.5.0", setTimeout: (callback, delay) => { if (delay <= 300) callback(); return 0; }, clearTimeout() {},
     setInterval: () => 0, clearInterval() {} });
   const store = { persistent: true, load: async () => ({ schema: 1, palette, saved: [], enabledPlugins: runtime.currentEnabled() }), save: async () => {} };

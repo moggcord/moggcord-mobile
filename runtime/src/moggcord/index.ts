@@ -18,7 +18,6 @@ import PluginSettings from "@plugins/ui/PluginSettings";
 import { openPage } from "@plugins/ui/pages";
 import descriptions from "@plugins/descriptions.json";
 import { MoggcordIcon, moggcordIconSource } from "./BrandIcon";
-import { discordAccounts } from "./accounts";
 
 const aliases: Record<string, string> = {
     messagelogger: "moggcord.message-logger",
@@ -68,7 +67,6 @@ updater.subscribe(announce);
 export const confirmRuntimeUpdate = () => nativeUpdater?.confirm(MOGGCORD_MOBILE_VERSION);
 
 const runtime = {
-    accounts: discordAccounts,
     snapshot: () => ({
         plugins: manifest.map(info => ({
             id: info.id, title: info.name, priority: info.popular ?? 10000,
@@ -84,12 +82,9 @@ const runtime = {
         log: [], callStarted: null, fakeStatus: "", updater: updater.snapshot(),
         pluginRestart, canRestartDiscord: Boolean(reloadDiscord)
     }),
-    setEnabled(ids: string[] | ((enabled: string[]) => string[]), accountId?: string) {
+    setEnabled(ids: string[] | ((enabled: string[]) => string[])) {
         if (pluginRestart === "restarting") return Promise.resolve(false);
         const operation = updates.then(async () => {
-            if (accountId && discordAccounts.current()?.id !== accountId) {
-                throw new Error("The Discord account changed before the backup could be restored.");
-            }
             const wantedIds = typeof ids === "function" ? ids(enabledPluginIds()) : ids;
             const selected = new Set(wantedIds.map(id => aliases[id] ?? id));
             let failed = false;

@@ -45,7 +45,7 @@
                 android:layout_gravity="top|end"
                 android:layout_marginTop="14dp"
                 android:layout_marginEnd="16dp"
-                android:backgroundTint="@color/launcher_accent_soft"
+                android:backgroundTint="@color/launcher_version_pill"
                 android:textColor="@color/launcher_accent" />
 
             <LinearLayout style="@style/LauncherHero">

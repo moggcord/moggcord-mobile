@@ -9,7 +9,8 @@
     <color name="launcher_muted">#9AA2B6</color>
     <color name="launcher_faint">#666F87</color>
     <color name="launcher_accent">#83A3FF</color>
-    <color name="launcher_accent_soft">#2183A3FF</color>
+    <!-- The accent at 13% over the background, opaque so the digit field stays behind the version. -->
+    <color name="launcher_version_pill">#161C2F</color>
     <color name="launcher_glow">#8EA4FF</color>
     <color name="launcher_lavender">#BCBBFB</color>
     <color name="launcher_lavender_light">#E6EDFF</color>

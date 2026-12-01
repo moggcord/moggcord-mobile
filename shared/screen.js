@@ -2,7 +2,6 @@ import logo from "../runtime/src/assets/icons/moggcord.png";
 import { uiIcons, uiImages } from "./icons.js";
 import { bundledPluginId, libraryUrl, loadLibrary, origin } from "./community.js";
 import { normalizePreferences, palettes, readBackup, toggleSaved } from "./preferences.js";
-import { createAccountProfiles } from "./account-profiles.js";
 
 const success = "#61dca3";
 const warning = "#ffcb84";
@@ -266,7 +265,6 @@ export function createMobileScreen(React, RN, store, runtime) {
   const AView = Animated?.View || View;
   const AText = Animated?.Text || Text;
   const FlatList = RN.FlatList;
-  const AccountProfiles = createAccountProfiles(React, RN);
   let reduceMotion = false;
   try {
     RN.AccessibilityInfo?.isReduceMotionEnabled?.()?.then?.(value => { reduceMotion = value === true; }, () => {});
@@ -309,20 +307,6 @@ export function createMobileScreen(React, RN, store, runtime) {
     return h(AView, { style: [style, value ? { opacity: value, transform: [{ translateY: mix(value, 14, 0) }] } : null], children });
   }
 
-  function LiveDot({ style }) {
-    const value = useValue(0);
-    React.useEffect(() => {
-      if (!value || reduceMotion || typeof Animated.loop !== "function") return;
-      const loop = Animated.loop(Animated.timing(value, { toValue: 1, duration: 2000, useNativeDriver: true }));
-      loop.start();
-      return () => loop.stop();
-    }, []);
-    return h(View, { style: [{ width: 6, height: 6 }, style] },
-      value ? h(AView, { style: [fill, { borderRadius: 3, backgroundColor: success, opacity: mix(value, 0.55, 0),
-        transform: [{ scale: mix(value, 1, 2.6) }] }] }) : null,
-      h(View, { style: [fill, { borderRadius: 3, backgroundColor: success }] }));
-  }
-
   function Toggle({ value, onChange, disabled, busy, label, testID, color, s }) {
     const progress = useValue(value ? 1 : 0);
     const first = React.useRef(true);
@@ -358,9 +342,9 @@ export function createMobileScreen(React, RN, store, runtime) {
       count == null ? null : h(Text, { style: [s.segmentCount, id === value && { color: color.accent }] }, String(count)))));
   }
 
-  function Badge({ label, tone, s, live = false }) {
+  function Badge({ label, tone, s }) {
     return h(View, { style: [s.badge, { backgroundColor: tone + "1f" }] },
-      live ? h(LiveDot, { style: { marginRight: 7 } }) : h(View, { style: [s.badgeDot, { backgroundColor: tone }] }),
+      h(View, { style: [s.badgeDot, { backgroundColor: tone }] }),
       h(Text, { style: [s.badgeText, { color: tone }] }, label));
   }
 
@@ -399,8 +383,7 @@ export function createMobileScreen(React, RN, store, runtime) {
         h(View, { style: s.grow }),
         h(Badge, { label: "v" + MOGGCORD_MOBILE_VERSION, tone: color.accent, s })),
       h(View, { style: s.heroBody },
-        h(Rise, { delay: 90 }, h(Badge, { label: "Active in Discord", tone: success, s, live: true })),
-        h(Rise, { delay: 160, style: s.countRow },
+        h(Rise, { delay: 120, style: s.countRow },
           h(AText, { style: [s.count, pop ? { transform: [{ scale: pop }] } : null], testID: "home-enabled-count", accessibilityLiveRegion: "polite",
             accessibilityLabel: ready ? count + " of " + total + " plugins running" : "Loading" }, ready ? String(count) : "–"),
           h(Text, { style: s.countTotal }, "/ " + total)),
@@ -467,7 +450,6 @@ export function createMobileScreen(React, RN, store, runtime) {
     const [notice, setNotice] = React.useState("");
     const [backup, setBackup] = React.useState("");
     const [backupOpen, setBackupOpen] = React.useState(false);
-    const [accountsOpen, setAccountsOpen] = React.useState(false);
     const [sheet, setSheet] = React.useState(null);
     const [dockHeight, setDockHeight] = React.useState(84);
     const [dockWidth, setDockWidth] = React.useState(0);
@@ -552,28 +534,18 @@ export function createMobileScreen(React, RN, store, runtime) {
       return () => { clearTimeout(timer); clearTimeout(clear); };
     }, [notice]);
 
-    async function apply(input, message = "", updatePlugins = false, accountId) {
-      if (!ready || (accountId && runtime.accounts.current()?.id !== accountId)) return false;
+    async function apply(input, message = "", updatePlugins = false) {
+      if (!ready) return false;
       const current = ++writeId.current;
       const next = normalizePreferences(input);
       if (!updatePlugins) next.enabledPlugins = runtime.currentEnabled?.() ?? next.enabledPlugins;
-      if (!accountId) {
-        preferencesRef.current = next;
-        setPreferences(next);
-      }
+      preferencesRef.current = next;
+      setPreferences(next);
       setNotice("");
       try {
-        const restored = !updatePlugins || await runtime.setEnabled(next.enabledPlugins, accountId);
-        if (accountId && (runtime.accounts.current()?.id !== accountId || current !== writeId.current)) return false;
-        if (accountId) next.enabledPlugins = runtime.currentEnabled();
+        const restored = !updatePlugins || await runtime.setEnabled(next.enabledPlugins);
         await store.save(next);
-        if (current === writeId.current) {
-          if (accountId) {
-            preferencesRef.current = next;
-            setPreferences(next);
-          }
-          setNotice(store.persistent ? message : "Changes apply for this session.");
-        }
+        if (current === writeId.current) setNotice(store.persistent ? message : "Changes apply for this session.");
         return restored !== false;
       } catch {
         if (current === writeId.current) setNotice("Preferences could not be saved.");
@@ -915,17 +887,8 @@ export function createMobileScreen(React, RN, store, runtime) {
           }))),
         h(View, { style: { height: 20 } }),
         h(View, { style: s.panel, onLayout: sectionLayout("backup"), testID: "settings-backup" },
-          runtime.accounts ? actionRow("community", "Account profiles", "Discord accounts and settings backups.",
-            () => setAccountsOpen(value => !value), { expanded: accountsOpen }) : null,
-          runtime.accounts && accountsOpen ? h(AccountProfiles, {
-            accounts: runtime.accounts, styles: s, color, button, ready,
-            capture: () => ({
-              ...preferencesRef.current, enabledPlugins: runtime.currentEnabled?.() ?? preferencesRef.current.enabledPlugins
-            }),
-            restore: backup => apply(backup.settings, "", true, backup.account.id)
-          }) : null,
           actionRow("backup", "Backup & Restore", "Color, saved items and plugin switches.", () => setBackupOpen(value => !value), {
-            expanded: backupOpen, divider: !!runtime.accounts
+            expanded: backupOpen
           }),
           backupOpen ? h(View, { style: [s.padded, s.divider] },
             h(TextInput, {

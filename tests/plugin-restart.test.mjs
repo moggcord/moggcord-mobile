@@ -39,8 +39,7 @@ test("plugin changes queue independently and restart only after saved settings",
     "@plugins/ui/PluginSettings": { default: () => {} },
     "@plugins/ui/pages": {},
     "@plugins/descriptions.json": {},
-    "./BrandIcon": {},
-    "./accounts": {}
+    "./BrandIcon": {}
   }, { MOGGCORD_MOBILE_VERSION: "0.0.1" });
   await initMoggcordSettings();
   assert.equal(runtime.snapshot().pluginRestart, "idle");

@@ -9,6 +9,7 @@ const chroma = Object.assign(color => ({ hex: () => color.toLowerCase(), alpha: 
 const { mobileColorManifest } = await nativeModule("runtime/src/lib/addons/themes/colors/mobile-manifest.ts", {
   "chroma-js": chroma
 });
+const contrastModule = await nativeModule("runtime/src/lib/addons/themes/colors/contrast.ts", {});
 const theme = {
   name: "Example",
   semanticColors: { TEXT_DEFAULT: ["#AABBCC", "#112233"], TEXT_MUTED: [null], OTHER: "bad",
@@ -57,14 +58,17 @@ test("theme library uses published images and can preview the actual mobile colo
   });
 });
 
-async function host(persisted, settings = {}) {
+async function host(persisted, settings = {}, appearance = { theme: "darker" }) {
   const text = { darker: { raw: "BRAND_360", opacity: 1 }, light: { raw: "BRAND_360", opacity: 1 } };
   const icon = { darker: { raw: "BRAND_360", opacity: .5 } };
+  const label = { darker: { raw: "WHITE_500", opacity: 1 } };
+  const button = { darker: { raw: "BRAND_500", opacity: 1 } };
   const unknown = {};
-  const resolver = { resolveSemanticColor: () => "#223344" };
+  // Discord's own colors: white button labels on its dark blurple buttons, everything else one gray
+  const resolver = { resolveSemanticColor: (_, token) => token === label ? "#ffffff" : token === button ? "#4752c4" : "#223344" };
   const tokens = {
     default: { meta: resolver }, RawColor: { BRAND_360: "#336699" },
-    SemanticColor: { TEXT_DEFAULT: text, ICON_DEFAULT: icon },
+    SemanticColor: { TEXT_DEFAULT: text, ICON_DEFAULT: icon, CONTROL_PRIMARY_TEXT_DEFAULT: label, CONTROL_PRIMARY_BACKGROUND_DEFAULT: button },
     Theme: { DARKER: "darker", LIGHT: "light" }
   };
   const module = await nativeModule("runtime/src/lib/addons/themes/colors/mobile.ts", {
@@ -82,12 +86,53 @@ async function host(persisted, settings = {}) {
       return () => { target[name] = original; };
     } },
     "@lib/api/settings": { settings },
-    "@metro": { findByProps: () => tokens },
+    "@metro": { findByProps: () => tokens, findByStoreNameLazy: () => appearance },
+    "./contrast": contrastModule,
     "./legacy": { legacyRawColor: () => undefined, legacySemanticColor: () => undefined },
     "./mobile-manifest": { mobileColorManifest }
   });
-  return { module, resolver, tokens, text, icon, unknown };
+  return { module, resolver, tokens, text, icon, unknown, label };
 }
+
+test("themes stay readable on light profiles, washed-out text and pastel buttons", async () => {
+  const selected = () => ({ value: '{"id":"chosen","checking":false}' });
+  const night = { name: "Night", semanticColors: { TEXT_DEFAULT: ["#eeeeee"], BACKGROUND_BASE_LOW: ["#101010"] } };
+
+  // A profile with its own white colors is drawn light: a dark-only theme keeps out of it
+  let app = await host(selected());
+  let setup = await app.module.initMobileColors(() => night);
+  assert.equal(app.resolver.resolveSemanticColor("darker", app.text), "#eeeeee");
+  assert.equal(app.resolver.resolveSemanticColor("light", app.text), "#223344", "Discord's own light colors");
+  setup.dispose();
+  // Unless Discord itself is set to light: then the theme is what the user picked for the whole app
+  app = await host(selected(), {}, { theme: "light" });
+  setup = await app.module.initMobileColors(() => night);
+  assert.equal(app.resolver.resolveSemanticColor("light", app.text), "#eeeeee");
+  setup.dispose();
+
+  // Text a theme left nearly invisible on its own background is lifted
+  app = await host(selected());
+  setup = await app.module.initMobileColors(() => ({ name: "Washed", semanticColors: {
+    TEXT_DEFAULT: ["#f2f2f2"], BACKGROUND_BASE_LOW: ["#ffffff"] } }));
+  const lifted = app.resolver.resolveSemanticColor("darker", app.text);
+  assert.notEqual(lifted, "#f2f2f2");
+  assert(contrastModule.contrast(lifted, "#ffffff") >= 4.5);
+  setup.dispose();
+
+  // White button labels on a pastel accent turn dark; on Discord's own buttons they stay white
+  app = await host(selected());
+  setup = await app.module.initMobileColors(() => ({ name: "Pastel", semanticColors: { CONTROL_PRIMARY_BACKGROUND_DEFAULT: ["#f3e8ff"] } }));
+  const dark = app.resolver.resolveSemanticColor("darker", app.label);
+  assert(contrastModule.contrast(dark, "#f3e8ff") >= 4.5);
+  setup.dispose();
+  app = await host(selected());
+  setup = await app.module.initMobileColors(() => ({ name: "Plain", semanticColors: { TEXT_DEFAULT: ["#dddddd"] } }));
+  assert.equal(app.resolver.resolveSemanticColor("darker", app.label), "#ffffff");
+  setup.dispose();
+
+  assert.equal(contrastModule.readableOn("#ffffff", "#000000"), "#ffffff", "readable colors are left alone");
+  assert.equal(contrastModule.readableOn("#ffffff80", "#ffffff"), "#ffffff80", "translucent colors are left alone");
+});
 
 test("a saved theme changes only recognized colors and preserves native theme values", async () => {
   const persisted = { value: '{"id":"sample","checking":false}' };

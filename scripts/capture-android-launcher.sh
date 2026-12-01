@@ -36,6 +36,8 @@ install_fixture cc.moggcord.mobile.discord 'Moggcord Discord preview' moggcord.a
 adb -e install "$apk"
 adb -e shell wm size 1080x1920
 adb -e shell wm density 420
+# A slow emulator often shows "Pixel Launcher isn't responding" over everything; no ANR or crash dialogs here
+adb -e shell settings put global hide_error_dialogs 1 || true
 # A freshly booted emulator can still be busy or cover the launcher with a system dialog, so the check closes
 # dialogs and tries a few times. Each miss logs the focused window and the packages the dump saw.
 missing=""

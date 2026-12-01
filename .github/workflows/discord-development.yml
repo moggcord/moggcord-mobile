@@ -7,6 +7,10 @@ on:
         type: string
         required: false
         default: ''
+      panel_preview:
+        type: string
+        required: false
+        default: ''
     secrets:
       DISCORD_DEVELOPMENT_WEBHOOK_URL:
         required: true
@@ -46,6 +50,14 @@ jobs:
         uses: actions/download-artifact@v8
         with:
           artifact-ids: ${{ inputs.launcher_preview }}
+          merge-multiple: true
+          path: ${{ runner.temp }}
+      - name: Restore the Moggcord Mobile panel screenshot
+        if: ${{ steps.latest.outputs.send == 'true' && inputs.panel_preview != '' }}
+        continue-on-error: true
+        uses: actions/download-artifact@v8
+        with:
+          artifact-ids: ${{ inputs.panel_preview }}
           merge-multiple: true
           path: ${{ runner.temp }}
       - name: Send one Discord update

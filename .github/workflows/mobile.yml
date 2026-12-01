@@ -14,6 +14,8 @@ jobs:
     name: Shared payload tests
     runs-on: ubuntu-latest
     timeout-minutes: 8
+    outputs:
+      panel_preview: ${{ steps.upload-panel.outputs.artifact-id }}
     steps:
       - uses: actions/checkout@v7.0.1
         with:
@@ -24,6 +26,27 @@ jobs:
           cache: npm
       - run: npm ci
       - run: npm test
+      # The panel from this commit's own code, for the Discord update and for reviewing pull requests
+      - name: Render the Moggcord Mobile panel
+        id: render-panel
+        continue-on-error: true
+        run: |
+          node scripts/render-panel-preview.mjs dist/panel-preview.html
+          mkdir -p dist/discord-preview
+          google-chrome --headless=new --no-sandbox --disable-gpu --hide-scrollbars --force-device-scale-factor=1 \
+            --window-size=1290,880 --virtual-time-budget=3000 \
+            --screenshot="$PWD/dist/discord-preview/moggcord-mobile-panel.png" "file://$PWD/dist/panel-preview.html"
+          test -s dist/discord-preview/moggcord-mobile-panel.png
+      - name: Save the panel preview
+        if: steps.render-panel.outcome == 'success'
+        id: upload-panel
+        continue-on-error: true
+        uses: actions/upload-artifact@v7.0.2
+        with:
+          name: Moggcord-Mobile-Panel-Preview
+          path: dist/discord-preview/moggcord-mobile-panel.png
+          retention-days: 14
+          if-no-files-found: error
 
   android:
     name: Android launcher
@@ -113,7 +136,7 @@ jobs:
 
   development-update:
     name: Discord development update
-    needs: android
+    needs: [shared, android]
     if: ${{ !cancelled() && github.event_name == 'push' && github.ref == 'refs/heads/main' }}
     permissions:
       actions: read
@@ -121,6 +144,7 @@ jobs:
     uses: ./.github/workflows/discord-development.yml
     with:
       launcher_preview: ${{ needs.android.outputs.launcher_preview }}
+      panel_preview: ${{ needs.shared.outputs.panel_preview }}
     secrets:
       DISCORD_DEVELOPMENT_WEBHOOK_URL: ${{ secrets.DISCORD_DEVELOPMENT_WEBHOOK_URL }}
 

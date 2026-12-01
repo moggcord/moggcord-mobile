@@ -14,8 +14,13 @@ const messagePath = join(env.RUNNER_TEMP, "discord-message.json");
 const releasePath = join(env.RUNNER_TEMP, "discord-release.json");
 const noMentions = { parse: [] };
 const website = "https://moggcord.cc";
-const previewName = "moggcord-android-launcher.png";
-const previewUrl = "attachment://" + previewName;
+// The picture of what a push changed: the launcher when it touched the Android app, otherwise the in-app panel,
+// rendered from this push's own code so every update shows what it looks like now
+const previews = {
+    launcher: { name: "moggcord-android-launcher.png", label: "the Android screenshot", description: "Moggcord launcher in the Android emulator" },
+    panel: { name: "moggcord-mobile-panel.png", label: "the panel screenshot", description: "Moggcord Mobile panel rendered from this version's code" },
+};
+const previewNames = Object.values(previews).map(preview => preview.name);
 
 async function request(url, label, options = {}) {
     try {
@@ -37,19 +42,19 @@ async function github(path) {
     return response.status === 404 ? null : json(response, "GitHub");
 }
 
-async function discord(suffix, method, payload, screenshot) {
+async function discord(suffix, method, payload, preview) {
     const webhook = env.DISCORD_WEBHOOK_URL ?? "";
     if (!/^https:\/\/discord\.com\/api\/webhooks\/\d+\/[\w-]+$/.test(webhook)) {
         throw new Error("Set DISCORD_DEVELOPMENT_WEBHOOK_URL to the Discord webhook URL.");
     }
     const options = { method };
-    if (screenshot) {
+    if (preview) {
         const form = new FormData();
         form.set("payload_json", JSON.stringify({
             ...payload,
-            attachments: [{ id: 0, filename: previewName, description: "Moggcord launcher in the Android emulator" }]
+            attachments: [{ id: 0, filename: preview.name, description: preview.description }]
         }));
-        form.set("files[0]", new Blob([screenshot], { type: "image/png" }), previewName);
+        form.set("files[0]", new Blob([preview.image], { type: "image/png" }), preview.name);
         options.body = form;
     } else if (payload !== undefined) {
         options.headers = { "Content-Type": "application/json" };
@@ -63,14 +68,25 @@ function changesUrl(before, after) {
     return repository + (revisionPattern.test(before) ? "/compare/" + before + "..." : "/commit/") + after;
 }
 
-function readPreview() {
+function readPreview(name) {
     try {
-        const screenshot = readFileSync(join(env.RUNNER_TEMP, previewName));
+        const screenshot = readFileSync(join(env.RUNNER_TEMP, name));
         if (screenshot.length > 8 && screenshot.length <= 8 * 1024 * 1024 &&
             screenshot.subarray(0, 8).toString("hex") === "89504e470d0a1a0a") return screenshot;
-        console.warn("The launcher preview was not a supported PNG.");
+        console.warn(name + " was not a supported PNG.");
     } catch (error) {
-        if (error.code !== "ENOENT") console.warn("The launcher preview could not be read.");
+        if (error.code !== "ENOENT") console.warn(name + " could not be read.");
+    }
+    return undefined;
+}
+
+/** The launcher's screenshot when the push changed the Android app, otherwise the panel's; the other one if that is missing */
+function pickPreview() {
+    const changed = (event.commits ?? []).flatMap(commit => [...commit.added ?? [], ...commit.modified ?? [], ...commit.removed ?? []]);
+    const order = changed.some(file => typeof file === "string" && file.startsWith("android/")) ? ["launcher", "panel"] : ["panel", "launcher"];
+    for (const kind of order) {
+        const image = readPreview(previews[kind].name);
+        if (image) return { ...previews[kind], image };
     }
     return undefined;
 }
@@ -82,7 +98,7 @@ async function post() {
     const subject = event.head_commit?.message?.split(/\r?\n/, 1)[0]?.trim();
     const backtick = String.fromCharCode(96);
     const summary = subject ? backtick + subject.replaceAll(backtick, "'").slice(0, 220) + backtick : "New changes on main.";
-    const screenshot = mobile ? readPreview() : undefined;
+    const preview = mobile ? pickPreview() : undefined;
     const message = await discord("?wait=true", "POST", {
         allowed_mentions: noMentions,
         embeds: [{
@@ -91,16 +107,16 @@ async function post() {
             description: summary + "\n\n[View changes](" + url + ")",
             color: 0x808080,
             footer: { text: "main · " + after.slice(0, 7) },
-            ...(screenshot && { image: { url: previewUrl } })
+            ...(preview && { image: { url: "attachment://" + preview.name } })
         }]
-    }, screenshot);
+    }, preview);
     if (!/^\d{17,20}$/.test(message.id) || message.embeds?.[0]?.url !== url) {
         throw new Error("Discord did not confirm the update.");
     }
     writeFileSync(messagePath, JSON.stringify({ id: message.id, before, sha: after }));
-    const attached = message.attachments?.some(attachment => attachment.filename === previewName) &&
+    const attached = preview && message.attachments?.some(attachment => attachment.filename === preview.name) &&
         Boolean(message.embeds[0].image?.url);
-    console.log(attached ? "Discord confirmed one development update with the Android screenshot."
+    console.log(attached ? "Discord confirmed one development update with " + preview.label + "."
         : "Discord confirmed one development update.");
 }
 
@@ -197,9 +213,8 @@ async function edit() {
     const { title, url, description, footer } = embed;
     const fields = (embed.fields ?? []).filter(field => field.name !== "Release").concat({ name: "Release", value });
     const attachments = (message.attachments ?? []).map(({ id, filename, description }) => ({ id, filename, description }));
-    const image = attachments.some(attachment => attachment.filename === previewName)
-        ? { url: previewUrl }
-        : embed.image?.url ? { url: embed.image.url } : undefined;
+    const kept = attachments.find(attachment => previewNames.includes(attachment.filename));
+    const image = kept ? { url: "attachment://" + kept.filename } : embed.image?.url ? { url: embed.image.url } : undefined;
     const updated = await discord(path, "PATCH", {
         allowed_mentions: noMentions,
         attachments,

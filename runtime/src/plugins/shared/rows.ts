@@ -48,6 +48,16 @@ export function lines(text: string) {
     return map;
 }
 
+/** "userId = value" lines with one user's value set, or removed without one; the others stay as they were written */
+export function withLine(text: string, id: string, value?: string) {
+    const kept = (text ?? "").split("\n").filter(line => {
+        const index = line.indexOf("=");
+        return line.trim() && (index <= 0 || line.slice(0, index).trim() !== id);
+    });
+    if (value) kept.push(`${id} = ${value}`);
+    return kept.join("\n");
+}
+
 export function setNameColor(row: any, color: string) {
     const native = nativeColor(color);
     if (native === undefined) return;

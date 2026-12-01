@@ -12,6 +12,33 @@ function bitfield(value: unknown): bigint | undefined {
     } catch { return; }
 }
 
+/** Discord's permission table as [name, flag] pairs; some flags have more than one name */
+function definitionsOf(table: Record<string, unknown>) {
+    return Object.entries(table).filter(([name]) => /^[A-Z][A-Z_0-9]+$/.test(name))
+        .map(([name, value]) => [name, bitfield(value)] as const).filter((entry): entry is readonly [string, bigint] => !!entry[1]);
+}
+
+/**
+ * The permissions a bitfield (a role's, or a channel overwrite's allow or deny) holds, one name per flag; undefined when
+ * it can't be read
+ */
+export function permissionNames(value: unknown, table: Record<string, unknown>): string[] | undefined {
+    const bits = bitfield(value);
+    if (bits === undefined) return undefined;
+    const seen = new Set<bigint>();
+    return definitionsOf(table).filter(([, flag]) => {
+        if (seen.has(flag) || (bits & flag) !== flag) return false;
+        seen.add(flag);
+        return true;
+    }).map(([name]) => name);
+}
+
+/** Whether a bitfield holds Administrator, which grants every permission whatever else it holds */
+export function isAdministrator(value: unknown, table: Record<string, unknown>) {
+    const bits = bitfield(value), admin = bitfield(table.ADMINISTRATOR);
+    return !!(bits !== undefined && admin && (bits & admin) === admin);
+}
+
 /** Server permissions only; channel overwrites and moderation role hierarchy are separate. */
 export function memberPermissions(guildId: string, userId: string, ownerId: string | undefined,
     roleIds: string[], roles: Record<string, Role>, table: Record<string, unknown>) {
@@ -24,8 +51,7 @@ export function memberPermissions(guildId: string, userId: string, ownerId: stri
         if (value === undefined) complete = false;
         else bits |= value;
     }
-    const definitions = Object.entries(table).filter(([name]) => /^[A-Z][A-Z_0-9]+$/.test(name))
-        .map(([name, value]) => [name, bitfield(value)] as const).filter((entry): entry is readonly [string, bigint] => !!entry[1]);
+    const definitions = definitionsOf(table);
     const owner = ownerId === userId;
     const adminBit = bitfield(table.ADMINISTRATOR);
     const administrator = owner || !!(adminBit && (bits & adminBit) === adminBit);

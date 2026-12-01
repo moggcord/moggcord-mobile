@@ -66,8 +66,11 @@ test("the shipped Message Logger keeps deleted messages and sends red native row
   const current = "123456789";
   const store = { getMessage: (_, id) => entries.get(id) };
   const getStore = name => name === "MessageStore" ? store : undefined;
+  // A list saved before a restart
+  const saved = { items: [{ key: "old-1", id: "40", channelId: "60", author: "vale", deleted: true, content: "From yesterday", at: 1 }] };
   plugin = await port("messageLogger", {
     "@core/i18n": { t: text => text, tx: text => text },
+    "@core/vendetta/storage": { awaitStorage: async () => {}, createMMKVBackend: () => ({}), createStorage: () => saved, wrapSync: value => value },
     "react/jsx-runtime": { jsx: (type, props) => ({ type, props }), jsxs: (type, props) => ({ type, props }) },
     "@lib/api/assets": { findAssetId: () => 1 },
     "@lib/api/patcher": {
@@ -118,6 +121,9 @@ test("the shipped Message Logger keeps deleted messages and sends red native row
   entries.set(item.id, item);
   plugin.start({ store: plugin.store, cleanup: (...fns) => cleanups.push(...fns.filter(fn => typeof fn === "function")) });
   const change = actions.get("MESSAGE_DELETE")({ id: "1", channelId: "2" });
+  assert.equal(saved.items.length, 1, "nothing overwrites the saved list before it is read back");
+  await new Promise(resolve => setImmediate(resolve));
+  assert.equal(saved.items.length, 2, "once read back, the list is saved together with the new delete");
   assert.equal(change.type, "MESSAGE_UPDATE");
   assert.equal(entries.get("1"), item);
   const row = new RowManager().generate({ message: item });
@@ -136,8 +142,9 @@ test("the shipped Message Logger keeps deleted messages and sends red native row
   assert.deepEqual([...bulk.ids], ["999"]);
 
   // Chats that were never opened aren't in Discord's store: the copy kept on delivery is logged instead
-  subscribers.get("MESSAGE_CREATE")({ message: { id: "50", channel_id: "60", content: "Unopened chat", author: { id: "42", username: "nyx" } } });
-  subscribers.get("MESSAGE_CREATE")({ message: { id: "51", channel_id: "60", content: "Before", author: { id: "42", username: "nyx" } } });
+  const deliver = (id, content) => actions.get("MESSAGE_CREATE")({ message: { id, channel_id: "60", content, author: { id: "42", username: "nyx" } } });
+  deliver("50", "Unopened chat");
+  deliver("51", "Before");
   assert.equal(actions.get("MESSAGE_DELETE")({ id: "50", channelId: "60" }), undefined, "the delete still reaches Discord");
   actions.get("MESSAGE_UPDATE")({ message: { id: "51", channel_id: "60", content: "After" } });
   actions.get("MESSAGE_UPDATE")({ message: { id: "51", channel_id: "60", content: "After" } });
@@ -146,6 +153,30 @@ test("the shipped Message Logger keeps deleted messages and sends red native row
   assert.equal(list.filter(entry => entry.label === "nyx: Before → After").length, 1, "an unchanged update isn't another edit");
   assert(list.some(entry => entry.label === "nyx: Unopened chat" && entry.icon === "TrashIcon" && entry.subLabel.includes("#general · Moggcord")));
   assert(list.some(entry => entry.label === "987654321: Keep this text" && entry.subLabel.startsWith("Deleted")));
+  assert(list.some(entry => entry.label === "vale: From yesterday"), "the saved list comes back after a restart");
+  assert(saved.items.some(entry => entry.content === "Unopened chat"), "new entries are saved");
+
+  // Deleted or edited while the phone paused Discord: no event arrived, the reloaded chat shows it
+  deliver("1000", "Oldest");
+  deliver("1005", "Vanished");
+  deliver("1007", "Typo");
+  deliver("1020", "Newer than the reload");
+  actions.get("LOAD_MESSAGES_SUCCESS")({ channelId: "60", messages: [
+    { id: "1000", channel_id: "60", content: "Oldest", author: { id: "42" } },
+    { id: "1007", channel_id: "60", content: "Fixed", author: { id: "42" } },
+    { id: "1010", channel_id: "60", content: "Unseen", author: { id: "42" } }
+  ] });
+  const later = logged();
+  assert(later.some(entry => entry.label === "nyx: Vanished" && entry.subLabel.startsWith("Deleted while offline")));
+  assert(later.some(entry => entry.label === "nyx: Typo → Fixed" && entry.subLabel.startsWith("Edited while offline")));
+  assert(!later.some(entry => entry.label.includes("Newer than the reload")), "messages outside the reloaded stretch are left alone");
+  actions.get("LOAD_MESSAGES_SUCCESS")({ channelId: "60", messages: [{ id: "1000", channel_id: "60", content: "Oldest" },
+    { id: "1030", channel_id: "60", content: "Later" }] });
+  assert.equal(logged().filter(entry => entry.label === "nyx: Vanished").length, 1, "a vanished message is logged once");
+  deliver("1040", "Still here");
+  actions.get("LOAD_MESSAGES_SUCCESS")({ channelId: "60", cached: true, messages: [{ id: "1030", channel_id: "60", content: "Later" },
+    { id: "1050", channel_id: "60", content: "Cache" }] });
+  assert(!logged().some(entry => entry.label.includes("Still here")), "Discord's own cache on the phone isn't trusted");
 
   for (const cleanup of cleanups.reverse()) cleanup();
   assert.equal(RowManager.prototype.generate, original);

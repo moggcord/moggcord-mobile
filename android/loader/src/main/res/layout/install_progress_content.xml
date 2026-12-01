@@ -19,9 +19,12 @@
             android:id="@+id/install_percent"
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
-            android:fontFamily="monospace"
+            android:fontFamily="sans-serif"
+            android:fontFeatureSettings="tnum"
+            android:includeFontPadding="false"
+            android:letterSpacing="-0.03"
             android:textColor="@color/launcher_accent"
-            android:textSize="14sp"
+            android:textSize="20sp"
             android:textStyle="bold" />
     </LinearLayout>
 

@@ -24,14 +24,27 @@
         <item name="android:paddingTop">8dp</item>
         <item name="android:paddingBottom">22dp</item>
     </style>
+    <style name="LauncherDigits">
+        <item name="android:layout_width">match_parent</item>
+        <item name="android:layout_height">170dp</item>
+        <item name="android:layout_marginTop">2dp</item>
+        <item name="android:fontFamily">monospace</item>
+        <item name="android:textSize">9sp</item>
+        <item name="android:lineHeight">13sp</item>
+        <item name="android:letterSpacing">0.045</item>
+        <item name="android:includeFontPadding">false</item>
+        <item name="android:scrollHorizontally">true</item>
+        <item name="android:textColor">@color/launcher_accent</item>
+        <item name="android:importantForAccessibility">no</item>
+    </style>
     <style name="LauncherTitle">
         <item name="android:layout_width">wrap_content</item>
         <item name="android:layout_height">wrap_content</item>
         <item name="android:fontFamily">sans-serif</item>
         <item name="android:textStyle">bold</item>
-        <item name="android:textSize">36sp</item>
+        <item name="android:textSize">42sp</item>
         <item name="android:textColor">@color/launcher_text</item>
-        <item name="android:letterSpacing">-0.045</item>
+        <item name="android:letterSpacing">-0.05</item>
         <item name="android:includeFontPadding">false</item>
         <item name="android:gravity">center_horizontal</item>
     </style>
@@ -136,6 +149,8 @@
         <item name="android:paddingHorizontal">20dp</item>
         <item name="android:paddingVertical">12dp</item>
         <item name="android:background">@drawable/launcher_button_ghost</item>
+        <!-- The shine on primary buttons covers the whole pill, not just the text area. -->
+        <item name="android:foregroundInsidePadding">false</item>
         <item name="android:stateListAnimator">@animator/launcher_press</item>
         <item name="android:outlineAmbientShadowColor">@color/launcher_glow</item>
         <item name="android:outlineSpotShadowColor">@color/launcher_glow</item>

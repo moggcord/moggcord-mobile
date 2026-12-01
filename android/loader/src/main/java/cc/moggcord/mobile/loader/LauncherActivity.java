@@ -39,6 +39,7 @@ public final class LauncherActivity extends Activity {
     private static Intent confirmation;
     private boolean requestedPermission;
     private boolean primaryAction = true;
+    private ShineDrawable actionShine;
     private LauncherMotion motion;
 
     @Override
@@ -58,7 +59,15 @@ public final class LauncherActivity extends Activity {
         TextView version = findViewById(R.id.launcher_version);
         version.setText(getString(R.string.launcher_version, BuildConfig.RUNTIME_VERSION));
         version.setContentDescription(getString(R.string.launcher_version_description, BuildConfig.RUNTIME_VERSION));
-        motion = new LauncherMotion(findViewById(R.id.launcher_title_accent));
+        TextView digits = findViewById(R.id.launcher_digits);
+        digits.setText(HeroDigits.create(getColor(R.color.launcher_accent)));
+        float band = 140 * getResources().getDisplayMetrics().density;
+        ShineDrawable openShine = new ShineDrawable(band, -1f, 0x99FFFFFF);
+        actionShine = new ShineDrawable(band, -1f, 0x99FFFFFF);
+        findViewById(R.id.open_moggcord).setForeground(openShine);
+        findViewById(R.id.discord_action).setForeground(actionShine);
+        motion = new LauncherMotion(findViewById(R.id.launcher_title_accent), findViewById(R.id.launcher_halo),
+            openShine, actionShine);
         if (state == null) {
             LauncherMotion.rise(findViewById(R.id.launcher_logo), findViewById(R.id.launcher_title),
                 findViewById(R.id.launcher_subtitle), findViewById(R.id.launcher_content));
@@ -109,7 +118,7 @@ public final class LauncherActivity extends Activity {
         }
         TextView status = findViewById(R.id.discord_status);
         status.setText(describe(discord, R.string.discord_missing));
-        badge(findViewById(R.id.discord_badge), discord == null ? R.string.badge_missing : R.string.badge_installed,
+        badge(findViewById(R.id.discord_badge), discord == null ? R.string.badge_missing : R.string.badge_found,
             discord == null ? R.color.launcher_hot : R.color.launcher_live);
         TextView copy = findViewById(R.id.moggcord_status);
         copy.setText(describe(moggcord, R.string.moggcord_missing));
@@ -184,6 +193,7 @@ public final class LauncherActivity extends Activity {
         if (primary == primaryAction) return;
         primaryAction = primary;
         button.setBackgroundResource(primary ? R.drawable.launcher_button_primary : R.drawable.launcher_button_ghost);
+        button.setForeground(primary ? actionShine : null);
         button.setTextColor(getColorStateList(primary ? R.color.launcher_primary_text : R.color.launcher_ghost_text));
         button.setStateListAnimator(AnimatorInflater.loadStateListAnimator(this,
             primary ? R.animator.launcher_glow : R.animator.launcher_press));

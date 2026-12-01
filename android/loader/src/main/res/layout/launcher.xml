@@ -17,6 +17,21 @@
             android:layout_width="match_parent"
             android:layout_height="wrap_content">
 
+            <!-- The digit field from the Moggcord Mobile hero. The planet covers it below the rim. -->
+            <TextView
+                android:id="@+id/launcher_digits"
+                style="@style/LauncherDigits" />
+
+            <ImageView
+                android:id="@+id/launcher_halo"
+                android:layout_width="280dp"
+                android:layout_height="210dp"
+                android:layout_gravity="top|center_horizontal"
+                android:layout_marginTop="-29dp"
+                android:importantForAccessibility="no"
+                android:scaleType="fitXY"
+                android:src="@drawable/launcher_halo" />
+
             <ImageView
                 android:layout_width="match_parent"
                 android:layout_height="@dimen/launcher_horizon_height"
@@ -58,7 +73,7 @@
                     <TextView
                         android:id="@+id/launcher_title_accent"
                         style="@style/LauncherTitle"
-                        android:layout_marginTop="-2dp"
+                        android:layout_marginTop="-4dp"
                         android:text="@string/launcher_title_accent" />
                 </LinearLayout>
 

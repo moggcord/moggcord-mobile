@@ -1,10 +1,29 @@
 <?xml version="1.0" encoding="utf-8"?>
 <ripple xmlns:android="http://schemas.android.com/apk/res/android" android:color="#2EF28BB7">
     <item>
-        <shape android:shape="rectangle">
-            <solid android:color="@color/launcher_ghost" />
-            <stroke android:width="1dp" android:color="@color/launcher_hot_border" />
-            <corners android:radius="999dp" />
-        </shape>
+        <layer-list>
+            <item>
+                <shape android:shape="rectangle">
+                    <gradient
+                        android:angle="270"
+                        android:endColor="@color/launcher_hot_edge_bottom"
+                        android:startColor="@color/launcher_hot_edge_top" />
+                    <corners android:radius="999dp" />
+                </shape>
+            </item>
+            <item
+                android:bottom="1dp"
+                android:left="1dp"
+                android:right="1dp"
+                android:top="1dp">
+                <shape android:shape="rectangle">
+                    <gradient
+                        android:angle="270"
+                        android:endColor="@color/launcher_ghost_bottom"
+                        android:startColor="@color/launcher_ghost_top" />
+                    <corners android:radius="999dp" />
+                </shape>
+            </item>
+        </layer-list>
     </item>
 </ripple>

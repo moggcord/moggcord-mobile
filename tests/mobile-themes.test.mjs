@@ -94,6 +94,45 @@ async function host(persisted, settings = {}, appearance = { theme: "darker" }) 
   return { module, resolver, tokens, text, icon, unknown, label };
 }
 
+test("the theme library lists installed themes first, the one in use on top", async () => {
+  const jsx = (type, props) => ({ type, props });
+  const { arrangeLibrary } = await nativeModule("runtime/src/plugins/themeLibrary/index.tsx", {
+    "@core/i18n": { t: text => text, tx: text => text },
+    "@core/ui/settings/pages/Themes/restart": { promptThemeRestart() {} },
+    "@core/vendetta/storage": { useProxy: value => value },
+    "@lib/addons/themes": { canApplyThemes: () => true, downloadTheme() {}, installTheme() {}, removeTheme() {}, selectTheme() {},
+      ThemeDownloadError: class {}, themes: {}, themeUnavailableMessage: () => "" },
+    "@lib/addons/themes/marketplace": { marketplacePreview: () => undefined },
+    "@lib/api/assets": { findAssetId: () => 1 },
+    "@lib/ui/toasts": { showToast() {} },
+    "@lib/utils": { safeFetch: async () => ({ json: async () => [] }) },
+    "@metro/common/components": { Button() {}, Card() {}, Stack() {}, Text() {} },
+    "@ui/color": { semanticColorOf: () => "#000000" },
+    "@ui/components": { Search() {} },
+    "@ui/styles": { createStyles: () => () => ({}) },
+    "react": { memo: component => component, useEffect() {}, useMemo: factory => factory(), useState: value => [value, () => {}] },
+    "react/jsx-runtime": { jsx, jsxs: jsx },
+    "react-native": { Image: "Image", ScrollView: "ScrollView", Text: "Text", View: "View" },
+    "../api": { definePlugin: definition => definition },
+    "../common": { addSettingsPage() {}, addToolboxAction() {} },
+    "../hooks": { describeError: String },
+    "../ui/pages": { openPage() {} },
+    "./bundled-catalog.json": [],
+    "./bundled-previews": { bundledPreviews: new Map() },
+    "./preview": { previewImageUrl: () => undefined, themePreviewPalette: () => undefined }
+  });
+  const listed = ["Mocha", "Latte", "Nord"].map(name => ({ name, installUrl: "https://themes.invalid/" + name + ".json" }));
+  const { mine, others } = arrangeLibrary(listed, {
+    "https://themes.invalid/Latte.json": { selected: false },
+    "https://themes.invalid/Nord.json": { selected: true },
+    // Installed by link, outside the library
+    "https://elsewhere.invalid/own.json": { selected: false, data: { name: "My theme", authors: [{ name: "me" }] } }
+  });
+  assert.deepEqual([...mine.map(theme => theme.name)], ["Nord", "Latte", "My theme"]);
+  assert.deepEqual([...mine[2].authors], ["me"]);
+  assert.deepEqual([...others.map(theme => theme.name)], ["Mocha"], "installed themes aren't listed twice");
+});
+
 test("themes stay readable on light profiles, washed-out text and pastel buttons", async () => {
   const selected = () => ({ value: '{"id":"chosen","checking":false}' });
   const night = { name: "Night", semanticColors: { TEXT_DEFAULT: ["#eeeeee"], BACKGROUND_BASE_LOW: ["#101010"] } };

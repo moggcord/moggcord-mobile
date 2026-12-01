@@ -5,7 +5,7 @@
 import { NativeCacheModule } from "@lib/api/native/modules";
 import { instead } from "@lib/api/patcher";
 import { settings } from "@lib/api/settings";
-import { findByProps, findByStoreNameLazy } from "@metro";
+import { findByProps, findByStoreName } from "@metro";
 import chroma from "chroma-js";
 
 import { readableOn, tone, type Tone } from "./contrast";
@@ -28,15 +28,29 @@ const MAIN_TEXT: Record<string, number> = {
 };
 /** Text and icons on filled, colored controls such as buttons, next to the name of the control's own color */
 const ON_CONTROL = /^(CONTROL_[A-Z_]+?)_TEXT_DEFAULT$/;
-const ThemeStore = findByStoreNameLazy("ThemeStore");
 
-/** The look Discord's appearance setting picked for the whole app */
+/**
+ * Discord's ThemeStore, looked up only once Discord has started (see `confirmMobileTheme`). The color resolver already
+ * runs in Discord's first render, and a Metro search from there loads Discord's modules out of order, which crashed
+ * Discord at startup whenever a theme was on. Until the store is known, the theme simply applies everywhere.
+ */
+let themeStore: { theme?: unknown; } | undefined;
+
+/** The look Discord's appearance setting picked for the whole app, once the store is known */
 function appTheme() {
     try {
-        const theme = ThemeStore?.theme;
+        const theme = themeStore?.theme;
         return typeof theme === "string" ? theme : undefined;
     } catch {
         return undefined;
+    }
+}
+
+function findAppTheme() {
+    try {
+        themeStore ??= findByStoreName("ThemeStore") ?? undefined;
+    } catch (error) {
+        console.warn("[Moggcord] Could not find Discord's appearance setting", error);
     }
 }
 
@@ -58,6 +72,9 @@ export const saveMobileTheme = (id: string | null) => persist(id ? { id, checkin
 export async function confirmMobileTheme() {
     const started = selection;
     if (!started?.checking) return;
+    // Discord is up now. The lookup comes before the theme counts as safe, so the startup check still turns the theme
+    // off if it ever takes Discord down.
+    if (active) findAppTheme();
     const operation = writes.then(async () => {
         if (selection !== started) return;
         const ready = { id: started.id, checking: false };
@@ -134,15 +151,16 @@ export async function initMobileColors(findTheme: (id: string) => unknown) {
         return undefined;
     }
 
-    const unpatch = instead("resolveSemanticColor", resolver, (args: unknown[], original: (...args: unknown[]) => unknown) => {
+    /** The color the theme gives a token, or undefined where Discord's own applies */
+    function resolveThemed(args: unknown[], original: (...args: unknown[]) => unknown): unknown {
         const [themeName, token] = args;
         if (!active || settings.safeMode?.enabled || typeof themeName !== "string" || !token || typeof token !== "object") {
-            return original(...args);
+            return undefined;
         }
         const name = names.get(token) ?? Object.getOwnPropertySymbols(token)
             .map(symbol => (token as Record<symbol, unknown>)[symbol])
             .find(value => typeof value === "string" && Object.prototype.hasOwnProperty.call(tokens.SemanticColor, value));
-        if (typeof name !== "string") return original(...args);
+        if (typeof name !== "string") return undefined;
 
         const palette = themeName === "light" ? active.light : active.dark;
         // Discord draws some areas in a fixed light or dark look apart from the app's, such as profiles with their own
@@ -150,7 +168,7 @@ export async function initMobileColors(findTheme: (id: string) => unknown) {
         // background, so those areas keep Discord's colors.
         const app = appTheme();
         if (palette.tone && palette.tone !== (themeName === "light" ? "light" : "dark") && app !== undefined && themeName !== app) {
-            return original(...args);
+            return undefined;
         }
 
         const color = themed(palette, themeName, name);
@@ -161,6 +179,19 @@ export async function initMobileColors(findTheme: (id: string) => unknown) {
             const label = color ?? original(...args);
             const background = themed(palette, themeName, control[1] + "_BACKGROUND_DEFAULT") ?? original(themeName, backgroundToken);
             if (typeof label === "string" && typeof background === "string") return readableOn(label, background, 3, 4.5);
+        }
+        return color;
+    }
+
+    let failed = false;
+    const unpatch = instead("resolveSemanticColor", resolver, (args: unknown[], original: (...args: unknown[]) => unknown) => {
+        let color: unknown;
+        try {
+            color = resolveThemed(args, original);
+        } catch (error) {
+            // Discord resolves colors while it renders, so a theme color that fails falls back to Discord's own
+            if (!failed) console.error("[Moggcord] A theme color failed, so Discord's own is used", error);
+            failed = true;
         }
         return color ?? original(...args);
     });

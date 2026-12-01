@@ -163,6 +163,7 @@
     "moggcord.mutual-server-members": "Compare two servers you're in and see which members are in both, with /mutualmembers",
     "moggcord.new-guild-settings": "Automatically mute new servers and change various other settings upon joining",
     "moggcord.no-blocked-messages": "Hides all blocked/ignored messages from chat completely",
+    "moggcord.no-camera": "Hides the camera button in voice calls and stops your camera from turning on by accident.",
     "moggcord.no-pending-count": "Removes the badge count of incoming friend requests and message requests",
     "moggcord.no-profile-themes": "Completely removes Nitro profile themes from everyone but yourself",
     "moggcord.no-reply-mention": "Disables reply pings by default",

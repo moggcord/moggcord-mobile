@@ -8,6 +8,7 @@
  */
 
 import { t, tx } from "@core/i18n";
+import { awaitStorage, createMMKVBackend, createStorage, wrapSync } from "@core/vendetta/storage";
 import { findAssetId } from "@lib/api/assets";
 import { instead } from "@lib/api/patcher";
 import { showToast } from "@lib/ui/toasts";
@@ -60,6 +61,8 @@ interface Entry {
     content: string;
     before?: string;
     at: number;
+    /** Found when Discord reloaded the chat, because Discord wasn't connected when it happened */
+    offline?: boolean;
 }
 
 const EPHEMERAL = 1 << 6;
@@ -70,6 +73,7 @@ const MAX_EDITS = 25;
 const MAX_SEEN = 4000;
 const MAX_TEXT = 2000;
 const MAX_ENTRIES = 500;
+const MAX_SAVED_TEXT = 1000;
 
 const logs = new Map<string, Log>();
 /** Rows to send to native again although Discord sees the same record */
@@ -82,6 +86,11 @@ let entries: Entry[] = [];
 let entryKey = 0;
 const watchers = new Set<() => void>();
 const notify = () => watchers.forEach(watch => watch());
+/** The list is kept on the device across restarts; the message copies above stay in memory */
+const saved = wrapSync(createStorage<{ items: Entry[]; }>(createMMKVBackend("MOGGCORD_MESSAGE_LOGGER_LIST", { items: [] })));
+let saving = false;
+/** Nothing is saved before the saved list is read back, which would overwrite it */
+let restored = false;
 
 const plugin = definePlugin({
     id: "moggcord.message-logger",
@@ -120,11 +129,17 @@ const plugin = definePlugin({
         const RowManager = findByName("RowManager");
         if (typeof RowManager?.prototype?.generate !== "function") throw new Error("Discord's message rows weren't found");
 
+        let running = true;
+        restored = false;
+        void awaitStorage(saved).then(() => { if (running) restore(); }, () => {});
+
         cleanup(
-            subscribe("MESSAGE_CREATE", payload => remember(payload.message, payload.guildId, payload.optimistic === true)),
-            subscribe("LOAD_MESSAGES_SUCCESS", payload => {
-                if (Array.isArray(payload.messages)) for (const message of payload.messages) remember(message, payload.guildId);
-            }),
+            () => { running = false; },
+            // First, so the copies match what Discord sent before other plugins hide or change anything
+            onAction<{ message?: any; guildId?: string; optimistic?: boolean; }>("MESSAGE_CREATE", payload => {
+                remember(payload.message, payload.guildId, payload.optimistic === true);
+            }, { first: true }),
+            onAction("LOAD_MESSAGES_SUCCESS", payload => { reconcile(payload); }, { first: true }),
             subscribe("LOGOUT", forgetAll),
             onAction<{ id: string; channelId: string; guildId?: string; moggcordLocal?: boolean; }>("MESSAGE_DELETE", payload => {
                 // Messages other plugins hide from your chat weren't deleted
@@ -194,7 +209,7 @@ const plugin = definePlugin({
         );
     },
     SettingsComponent: () => <View style={{ gap: 16 }}>
-        <Text variant="text-sm/medium" color="text-muted">{t("Messages deleted or edited in any chat Discord receives are listed below, even in chats you haven't opened. Discord must be running to log them: your phone may pause it in the background, and after force-closing, notifications do not keep Message Logger running.")}</Text>
+        <Text variant="text-sm/medium" color="text-muted">{t("Messages deleted or edited in any chat Discord receives are listed below, even in chats you haven't opened, and the list is kept after restarts. If your phone paused Discord when a message was deleted, it shows up once Discord reloads that chat, as long as Discord had received the message before. After force-closing, notifications do not keep Message Logger running.")}</Text>
         <Button
             text={t("Clear logged messages")}
             variant="secondary"
@@ -242,18 +257,88 @@ function logUnopened(channelId: string, id: string, guildId?: string, bulk = fal
     if (!bulk) alertGhostPing(message);
 }
 
-function addEntry(message: MessageRecord | SeenMessage, guildId: string | undefined, deleted: boolean, after?: string) {
+const compareIds = (a: string, b: string) => a.length - b.length || (a < b ? -1 : a > b ? 1 : 0);
+
+/**
+ * Compares a chat Discord loads with the copies kept earlier. Discord loads a gapless stretch of messages, so a copy
+ * from inside that stretch that is missing was deleted, and different text was edited, while Discord wasn't connected.
+ */
+function reconcile(payload: any) {
+    const messages: any[] = Array.isArray(payload?.messages) ? payload.messages : [];
+    const channelId = payload?.channelId;
+    // Copies from Discord's own cache on the phone can be out of date
+    const fresh = typeof channelId === "string" && !payload.cached && !payload.isCached && !payload.isStale && !payload.fromCache;
+    const ids = messages.map(message => message?.id).filter((id): id is string => typeof id === "string").sort(compareIds);
+    if (fresh && ids.length) {
+        const { store } = plugin;
+        const loaded = new Set(ids);
+        const oldest = ids[0], newest = ids[ids.length - 1];
+        for (const message of [...seen.values()]) {
+            if (message.channel_id !== channelId || message.state !== "SENT" || loaded.has(message.id)) continue;
+            if (compareIds(message.id, oldest) < 0 || compareIds(message.id, newest) > 0) continue;
+            seen.delete(message.id);
+            if (store.logDeletes) logGone(message);
+        }
+        if (store.logEdits) for (const message of messages) {
+            const kept = seen.get(message?.id);
+            if (kept?.content && typeof message.content === "string" && message.content !== kept.content && shouldLog(kept, kept.guildId))
+                addEntry(kept, kept.guildId, false, message.content, true);
+        }
+    }
+    for (const message of messages) remember(message, payload?.guildId);
+}
+
+function logGone(message: SeenMessage) {
+    if (bypassed.has(message.id) || message.flags & EPHEMERAL || !shouldLog(message, message.guildId)) return;
+    if (entries.some(entry => entry.deleted && entry.id === message.id)) return;
+    addEntry(message, message.guildId, true, undefined, true);
+}
+
+function addEntry(message: MessageRecord | SeenMessage, guildId: string | undefined, deleted: boolean, after?: string, offline = false) {
     const author = "authorName" in message ? message.authorName : displayName(message.author);
     entries = [{
-        key: String(++entryKey), id: message.id, channelId: message.channel_id, guildId, author, deleted,
+        // Unique across restarts, because the list is kept
+        key: Date.now().toString(36) + "-" + ++entryKey, id: message.id, channelId: message.channel_id, guildId, author, deleted,
         content: deleted ? message.content : after ?? "", before: deleted ? undefined : message.content, at: Date.now(),
+        ...(offline && { offline: true }),
     }, ...entries].slice(0, MAX_ENTRIES);
     notify();
+    persist();
+}
+
+/** Saves the list shortly after it changes, so quick bursts of deletes write once */
+function persist() {
+    if (saving || !restored) return;
+    saving = true;
+    setTimeout(() => {
+        saving = false;
+        saved.items = entries.map(entry => ({
+            ...entry, content: entry.content.slice(0, MAX_SAVED_TEXT), ...(entry.before !== undefined && { before: entry.before.slice(0, MAX_SAVED_TEXT) }),
+        }));
+    }, 800);
+}
+
+const isEntry = (value: any): value is Entry => typeof value?.key === "string" && typeof value.id === "string"
+    && typeof value.channelId === "string" && typeof value.author === "string" && typeof value.content === "string"
+    && typeof value.deleted === "boolean" && typeof value.at === "number";
+
+/** Puts the saved list back after a restart, next to anything logged since */
+function restore() {
+    restored = true;
+    const stored = Array.isArray(saved.items) ? saved.items.filter(isEntry) : [];
+    if (stored.length) {
+        const known = new Set(entries.map(entry => entry.key));
+        entries = [...entries, ...stored.filter(entry => !known.has(entry.key))].sort((a, b) => b.at - a.at).slice(0, MAX_ENTRIES);
+        notify();
+    }
+    // Saves what was logged before the list came back, together with it
+    if (entries.length) persist();
 }
 
 function forgetAll() {
     seen.clear();
     entries = [];
+    saved.items = [];
     notify();
 }
 
@@ -276,12 +361,13 @@ function LoggedMessages() {
     }, []);
     return <LogList
         title={t("Deleted and edited messages")}
-        empty={t("Deleted and edited messages from your chats appear here while Discord is running")}
+        empty={t("Deleted and edited messages from your chats appear here")}
         entries={entries.map(entry => ({
             key: entry.key,
             icon: entry.deleted ? "TrashIcon" : "PencilIcon",
             label: `${entry.author}: ${entry.deleted ? preview(entry.content || t("No text")) : preview(`${entry.before} → ${entry.content}`)}`,
-            subLabel: `${entry.deleted ? t("Deleted") : t("Edited")} · ${place(entry)} · ${new Date(entry.at).toLocaleString()}`,
+            subLabel: `${entry.deleted ? entry.offline ? t("Deleted while offline") : t("Deleted")
+                : entry.offline ? t("Edited while offline") : t("Edited")} · ${place(entry)} · ${new Date(entry.at).toLocaleString()}`,
             onPress: () => jumpTo(entry.channelId, entry.id),
         }))}
     />;
@@ -364,6 +450,7 @@ export function removeHistory(id: string) {
 export function clearLogs() {
     for (const id of [...logs.keys()]) removeHistory(id);
     entries = [];
+    saved.items = [];
     notify();
 }
 

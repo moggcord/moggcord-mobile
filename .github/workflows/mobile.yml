@@ -55,6 +55,9 @@ jobs:
     needs: shared
     outputs:
       launcher_preview: ${{ steps.upload-preview.outputs.artifact-id }}
+    env:
+      # Builds from main sign the launcher once its keystore and password are saved as Actions secrets.
+      LAUNCHER_SIGNING: ${{ secrets.MOGGCORD_ANDROID_KEYSTORE_BASE64 != '' && secrets.MOGGCORD_ANDROID_STORE_PASSWORD != '' }}
     steps:
       - uses: actions/checkout@v7.0.1
         with:
@@ -95,6 +98,14 @@ jobs:
           cp "$release" dist/artifact-android/Moggcord-Android-Launcher-unsigned.apk
           cp LICENSE NOTICE.md android/README.md dist/artifact-android/
           cp runtime/LICENSE dist/artifact-android/LICENSE-MOBILE-RUNTIME
+      - name: Sign the Android launcher
+        if: ${{ github.ref == 'refs/heads/main' && github.event_name != 'pull_request' && env.LAUNCHER_SIGNING == 'true' }}
+        env:
+          MOGGCORD_ANDROID_KEYSTORE_BASE64: ${{ secrets.MOGGCORD_ANDROID_KEYSTORE_BASE64 }}
+          MOGGCORD_ANDROID_STORE_PASSWORD: ${{ secrets.MOGGCORD_ANDROID_STORE_PASSWORD }}
+          MOGGCORD_ANDROID_KEY_PASSWORD: ${{ secrets.MOGGCORD_ANDROID_KEY_PASSWORD }}
+          MOGGCORD_ANDROID_KEY_ALIAS: ${{ vars.MOGGCORD_ANDROID_KEY_ALIAS }}
+        run: node scripts/sign-android-launcher.mjs android/loader/build/outputs/apk/release/loader-release-unsigned.apk dist/artifact-android/Moggcord-Android.apk
       - uses: actions/upload-artifact@v7.0.2
         with:
           name: Moggcord-Mobile-Android-dev

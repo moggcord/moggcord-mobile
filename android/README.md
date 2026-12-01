@@ -22,7 +22,9 @@ npm run build
 gradle -p android :loader:assembleDebug :loader:assembleRelease
 ```
 
-Successful [GitHub Actions runs](https://github.com/caedesdev/moggcord-mobile/actions/workflows/mobile.yml) attach both APKs under **Moggcord-Mobile-Android-dev**. The debug APK has the `.debug` package suffix. Sign the unsigned release APK with the existing Android launcher keystore before distributing it. Use the same signing key for future releases and keep it outside the repository so Android can install updates in place.
+Successful [GitHub Actions runs](https://github.com/moggcord/moggcord-mobile/actions/workflows/mobile.yml) attach the APKs under **Moggcord-Mobile-Android-dev**. The debug APK has the `.debug` package suffix. Builds from `main` also include the signed `Moggcord-Android.apk` once the existing launcher PKCS#12 keystore is saved as Actions secrets: `MOGGCORD_ANDROID_KEYSTORE_BASE64` holds the keystore in Base64 and `MOGGCORD_ANDROID_STORE_PASSWORD` holds its password. Add `MOGGCORD_ANDROID_KEY_PASSWORD` if the key password differs, and the Actions variable `MOGGCORD_ANDROID_KEY_ALIAS` if the keystore holds more than one key. Use the same signing key for every release and keep it outside the repository so Android can install updates in place.
+
+For local signing, point `MOGGCORD_ANDROID_KEYSTORE` to the existing keystore and set the same password variables in your local environment. Run `node scripts/sign-android-launcher.mjs <unsigned.apk> <signed.apk>` with Java and Android Build Tools 35.0.0 available. The script checks the signing certificate against the published launcher before writing the output, so existing installations can update in place.
 
 Starting with 0.4.14, select **Reinstall Moggcord** once to add the signed runtime updater to your Discord copy. Use **Moggcord Mobile → Settings → Moggcord updates** for compatible runtime updates. See [runtime updates and recovery](../docs/in-app-updates.md).
 

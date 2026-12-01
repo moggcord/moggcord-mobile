@@ -11,7 +11,14 @@ import { showToast } from "@lib/ui/toasts";
 
 import { definePlugin } from "../api";
 import { botMessage, command } from "../hooks";
-import { holdServerPatch, pins, refreshServers, serverList, toggleIn } from "../shared/navigation";
+import { addGuildAction } from "../sheetActions";
+import { holdServerPatch, listOf, pins, refreshServers, serverList, toggleIn } from "../shared/navigation";
+
+function togglePin(guildId: string) {
+    const pinned = toggleIn("servers", guildId);
+    refreshServers?.();
+    showToast(pinned ? t("Pinned") : t("Unpinned"), findAssetId("PinIcon"));
+}
 
 export default definePlugin({
     id: "moggcord.server-pinner",
@@ -30,10 +37,14 @@ export default definePlugin({
                 run: (_, ctx) => {
                     const guildId = ctx.channel.guild_id;
                     if (!guildId) return botMessage(ctx.channel.id, t("Use it in a server."));
-                    const pinned = toggleIn("servers", guildId);
-                    refreshServers?.();
-                    showToast(pinned ? t("Pinned") : t("Unpinned"), findAssetId("PinIcon"));
+                    togglePin(guildId);
                 },
+            }),
+            addGuildAction({
+                key: "server-pinner",
+                icon: "PinIcon",
+                label: guild => listOf("servers").includes(guild.id) ? t("Unpin Server") : t("Pin Server"),
+                onPress: guild => togglePin(guild.id),
             }),
         );
     },

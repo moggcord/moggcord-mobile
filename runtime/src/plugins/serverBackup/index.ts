@@ -9,6 +9,25 @@ import { t, tx } from "@core/i18n";
 import { definePlugin } from "../api";
 import { guildRoles } from "../common";
 import { api, botMessage, command, getGuild, share } from "../hooks";
+import { addGuildAction } from "../sheetActions";
+
+/** Exports a server's channels and roles and opens the share sheet with them */
+async function backUp(guild: any) {
+    const [channels, roles] = await Promise.all([
+        api("get", `/guilds/${guild.id}/channels`),
+        api("get", `/guilds/${guild.id}/roles`).catch(() => Object.values(guildRoles(guild.id))),
+    ]);
+    const backup = {
+        format: "moggcord-server-backup",
+        version: 1,
+        exportedAt: new Date().toISOString(),
+        guild: { id: guild.id, name: guild.name, icon: guild.icon, description: guild.description, verificationLevel: guild.verificationLevel },
+        roles,
+        channels,
+    };
+    // Without indentation, so bigger servers still fit in the share sheet
+    await share(JSON.stringify(backup), `${guild.name}.json`);
+}
 
 export default definePlugin({
     id: "moggcord.server-backup",
@@ -17,30 +36,25 @@ export default definePlugin({
     icon: "ServerIcon",
     tags: ["Servers", "Utility"],
     start({ cleanup }) {
-        cleanup(command({
-            name: "serverbackup",
-            description: tx("Export this server's channels and roles and share them"),
-            run: async (_, ctx) => {
-                const guild = getGuild(ctx.channel.guild_id);
-                if (!guild) {
-                    botMessage(ctx.channel.id, t("This only works in a server."));
-                    return;
-                }
-                const [channels, roles] = await Promise.all([
-                    api("get", `/guilds/${guild.id}/channels`),
-                    api("get", `/guilds/${guild.id}/roles`).catch(() => Object.values(guildRoles(guild.id))),
-                ]);
-                const backup = {
-                    format: "moggcord-server-backup",
-                    version: 1,
-                    exportedAt: new Date().toISOString(),
-                    guild: { id: guild.id, name: guild.name, icon: guild.icon, description: guild.description, verificationLevel: guild.verificationLevel },
-                    roles,
-                    channels,
-                };
-                // Without indentation, so bigger servers still fit in the share sheet
-                await share(JSON.stringify(backup), `${guild.name}.json`);
-            },
-        }));
+        cleanup(
+            command({
+                name: "serverbackup",
+                description: tx("Export this server's channels and roles and share them"),
+                run: async (_, ctx) => {
+                    const guild = getGuild(ctx.channel.guild_id);
+                    if (!guild) {
+                        botMessage(ctx.channel.id, t("This only works in a server."));
+                        return;
+                    }
+                    await backUp(guild);
+                },
+            }),
+            addGuildAction({
+                key: "server-backup",
+                icon: "DownloadIcon",
+                label: () => t("Back Up Server"),
+                onPress: guild => backUp(guild),
+            }),
+        );
     },
 });

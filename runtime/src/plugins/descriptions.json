@@ -147,7 +147,7 @@
     "moggcord.message-fetch-timer": "Shows how long it took to fetch messages for the current channel",
     "moggcord.message-latency": "Displays an indicator for messages that took ≥n seconds to send",
     "moggcord.message-link-embeds": "Adds a preview to messages that link another message",
-    "moggcord.message-logger": "Keeps deleted messages in the chat and shows earlier versions of edited ones.",
+    "moggcord.message-logger": "Keeps deleted messages in the chat, shows earlier versions of edited ones and lists them from every chat.",
     "moggcord.message-logger-enhanced": "Keeps deleted and edited messages after Discord restarts, with a list to browse them and /deleted",
     "moggcord.message-reminders": "Get reminded about a message later from the message menu. The reminder links right back to it.",
     "moggcord.message-tags": "Tag messages with private labels (TODO, Important, ...) shown next to their time, and find them in the plugin's settings",

@@ -18,6 +18,7 @@ const categories = [["All", ""], ["Chat", "ChatIcon"], ["Utility", "WrenchIcon"]
 const categoryIcons = Object.fromEntries(categories);
 const railLabels = { Customisation: "Custom", Notifications: "Alerts" };
 const railItem = 66;
+const runningChips = 20;
 const emptyResults = { entries: [], total: 0, next: 0, error: "" };
 const fill = { position: "absolute", top: 0, left: 0, right: 0, bottom: 0 };
 const digitRows = (() => {
@@ -141,6 +142,7 @@ function stylesFor(color, ios) {
       backgroundColor: color.panel, borderWidth: 1, borderColor: color.line },
     chipIcon: { width: 32, height: 32, borderRadius: 16, marginRight: 9, alignItems: "center", justifyContent: "center", overflow: "hidden" },
     chipText: { color: color.text, fontSize: 13, fontWeight: "600", letterSpacing: -0.2 },
+    chipDot: { width: 6, height: 6, borderRadius: 3, marginLeft: 9, backgroundColor: success },
     emptyRun: { flexDirection: "row", alignItems: "center", justifyContent: "space-between", padding: 14, borderRadius: 18,
       borderWidth: 1, borderStyle: "dashed", borderColor: color.border },
     quickGrid: { flexDirection: "row", flexWrap: "wrap", justifyContent: "space-between" },
@@ -406,8 +408,14 @@ export function createMobileScreen(React, RN, store, runtime) {
         h(Rise, { delay: 320, style: s.heroActions }, children)));
   }
 
+  // Icons are looked up when a plugin is drawn, so opening the panel never searches Discord's assets for every plugin at once.
+  function lookupIcon(name) {
+    if (!name || typeof runtime.iconSource !== "function") return undefined;
+    try { return runtime.iconSource(name) ?? undefined; } catch { return undefined; }
+  }
+
   function PluginIcon({ plugin, size = 20, on, color, style }) {
-    const source = plugin.iconSource;
+    const source = lookupIcon(plugin.iconName) ?? lookupIcon(categoryIcons[plugin.tags[0]]);
     const tint = on ? color.onPrimary : color.muted;
     return h(View, { style }, on ? h(Fill, { from: color.primaryLight, to: color.primary }) : null,
       source != null ? h(Image, { source, accessible: false, style: { width: size, height: size, tintColor: tint, resizeMode: "contain" } })
@@ -480,15 +488,8 @@ export function createMobileScreen(React, RN, store, runtime) {
     const sheetShown = useValue(0);
     const toastShown = useValue(0);
 
-    function iconSource(name) {
-      if (!name || typeof runtime.iconSource !== "function") return undefined;
-      try { return runtime.iconSource(name) ?? undefined; } catch { return undefined; }
-    }
-
-    const plugins = React.useMemo(() => state.plugins.map(plugin => {
-      const tags = pluginTags(plugin);
-      return { ...plugin, tags, iconSource: iconSource(plugin.iconName) ?? iconSource(categoryIcons[tags[0]]) };
-    }), [state.plugins]);
+    const iconSource = lookupIcon;
+    const plugins = React.useMemo(() => state.plugins.map(plugin => ({ ...plugin, tags: pluginTags(plugin) })), [state.plugins]);
     const byId = React.useMemo(() => new Map(plugins.map(plugin => [plugin.id, plugin])), [plugins]);
     const gear = iconSource("SettingsIcon") ?? { uri: uiIcons.settings };
 
@@ -972,11 +973,14 @@ export function createMobileScreen(React, RN, store, runtime) {
         sectionHead("Running now", h(Pressable, { onPress: () => { setPluginFilter("on"); setCategory("All"); go("Plugins"); },
           accessibilityRole: "button", hitSlop: 8 }, h(Text, { style: s.link }, "Manage"))),
         enabled.length ? h(ScrollView, { horizontal: true, showsHorizontalScrollIndicator: false, style: { marginHorizontal: -16 },
-          contentContainerStyle: s.chips }, enabled.map(plugin => h(Pressable, {
+          contentContainerStyle: s.chips }, [...enabled.slice(0, runningChips).map(plugin => h(Pressable, {
           key: plugin.id, onPress: () => openSheet(plugin), accessibilityRole: "button", accessibilityLabel: plugin.title,
           style: ({ pressed }) => [s.chip, pressed && s.pressed]
         }, h(PluginIcon, { plugin, size: 16, on: true, color, style: s.chipIcon }),
-        h(Text, { style: s.chipText }, plugin.title), h(LiveDot, { style: { marginLeft: 9 } }))))
+        h(Text, { style: s.chipText }, plugin.title), h(View, { style: s.chipDot }))),
+        enabled.length > runningChips ? h(Pressable, { key: "more", onPress: () => { setPluginFilter("on"); setCategory("All"); go("Plugins"); },
+          accessibilityRole: "button", accessibilityLabel: "Show all running plugins", style: ({ pressed }) => [s.chip, { paddingLeft: 14 }, pressed && s.pressed] },
+        h(Text, { style: [s.chipText, { color: color.accent }] }, "+" + (enabled.length - runningChips) + " more")) : null])
           : h(View, { style: s.emptyRun }, h(Text, { style: [s.text, s.grow] }, ready ? "Nothing is running yet." : "Loading…"),
             button("Open plugins", () => go("Plugins"), { primary: true })),
         sectionHead("Quick toggles", h(Text, { style: s.hint }, "Hold for details")),

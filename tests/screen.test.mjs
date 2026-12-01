@@ -34,6 +34,16 @@ test("the redesigned screen renders every tab of the mobile menu", async () => {
   assert(app.find(byLabel("Dusk")));
 });
 
+test("home keeps the running strip short and draws each plugin's icon", async () => {
+  const many = Array.from({ length: 25 }, (_, index) => ({ id: "moggcord.plugin-" + index, title: "Plugin" + index, tags: ["Chat"],
+    iconName: index ? "LinkIcon" : undefined }));
+  const app = await mountScreen(createRuntime(many, many.map(plugin => plugin.id)));
+  assert(app.find(byLabel("Show all running plugins")));
+  assert(app.text().includes("+5 more"));
+  assert(app.find(node => node.type === "Image" && node.props.source?.uri === "icon:LinkIcon"));
+  assert(app.find(node => node.type === "Image" && node.props.source?.uri === "icon:ChatIcon"), "plugins without an icon use their category's");
+});
+
 test("the plugin menu filters by category, switches plugins and opens details", async () => {
   const runtime = createRuntime(plugins, ["moggcord.message-logger"]);
   const app = await mountScreen(runtime);

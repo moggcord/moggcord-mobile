@@ -40,6 +40,7 @@ test("plugin changes queue independently and restart only after saved settings",
     "@plugins/ui/pages": {},
     "@plugins/descriptions.json": {},
     "./BrandIcon": {},
+    "./community": { startCommunity: () => ({}) },
     "./invite": {}
   }, { MOGGCORD_MOBILE_VERSION: "0.0.1" });
   await initMoggcordSettings();

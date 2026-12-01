@@ -85,6 +85,21 @@ async function readStore(name: string): Promise<JsonObject | undefined> {
 
 const writeStore = (name: string, data: JsonObject) => writeDocument(storePath(name), JSON.stringify(data));
 
+/** A plugin's saved settings without its secrets, as a shared config starts from them; undefined when it has none */
+export async function readPluginSettings(id: string): Promise<JsonObject | undefined> {
+    const store = await readStore(`MOGGCORD_PLUGIN_${id}`);
+    return store && withoutPrivate(store);
+}
+
+/**
+ * Writes settings from a shared config over a plugin's own. Settings the config doesn't have, like lists and secrets,
+ * stay as they are. Discord should reload after: a running plugin holds its settings in memory until then.
+ */
+export async function mergePluginSettings(id: string, shared: JsonObject) {
+    const name = `MOGGCORD_PLUGIN_${id}`;
+    await writeStore(name, { ...await readStore(name) ?? {}, ...withoutPrivate(shared) });
+}
+
 function isPlainObject(value: unknown): value is JsonObject {
     return typeof value === "object" && value !== null && !Array.isArray(value);
 }

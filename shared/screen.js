@@ -898,6 +898,20 @@ export function createMobileScreen(React, RN, store, runtime) {
                 : h(View, { style: [s.badgeDot, { backgroundColor: color.accent, marginRight: 0 }] }) : null));
           }))),
         h(View, { style: { height: 20 } }),
+        // Posted in the Moggcord server only after the user confirms the message; imports show what changes first
+        runtime.shareConfig ? h(View, { style: [s.panel, { marginBottom: 20 }], onLayout: sectionLayout("share"), testID: "settings-share" },
+          h(Text, { style: [s.caption, { paddingHorizontal: 16, paddingTop: 14, paddingBottom: 4 }] },
+            "Share with Moggcord users on phone and PC. You see the post before it goes out, and long-pressing a shared post previews or imports it."),
+          actionRow("appearance", "Share my Custom Profile", "Your look in #profiles. Names, email and phone stay private.", () => runtime.shareProfile(), {
+            testID: "share-profile"
+          }),
+          actionRow("plugins", "Share my config", "Your plugins and simple settings in #configs", () => runtime.shareConfig(), {
+            divider: true, testID: "share-config"
+          }),
+          actionRow("backup", "Copy my config", "To send it to a friend or keep it", () => runtime.copyConfig(), { divider: true, testID: "copy-config" }),
+          actionRow("update", "Import a config", "Paste one and see what changes first", () => runtime.importConfig(), {
+            divider: true, testID: "import-config"
+          })) : null,
         h(View, { style: s.panel, onLayout: sectionLayout("backup"), testID: "settings-backup" },
           actionRow("backup", "Backup & Restore", "Color, saved items and plugin switches.", () => setBackupOpen(value => !value), {
             expanded: backupOpen
@@ -997,6 +1011,7 @@ export function createMobileScreen(React, RN, store, runtime) {
         h(View, { style: s.panel },
           homeLink("community", "Community", ready ? preferences.saved.length + " saved" : "Loading…", () => go("Community"), { divider: false }),
           homeLink("appearance", "Appearance", color.name, () => go("Settings", "appearance")),
+          runtime.shareConfig ? homeLink("plugins", "Share & import", "Profiles and configs with other Moggcord users", () => go("Settings", "share")) : null,
           homeLink("backup", "Backup & restore", "Plugin switches, colors and saved items", () => go("Settings", "backup")),
           homeLink("external", "moggcord.cc", "Plugins, themes and downloads", () => void open(origin), { external: true })));
     }

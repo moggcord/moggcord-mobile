@@ -18,6 +18,7 @@ import PluginSettings from "@plugins/ui/PluginSettings";
 import { openPage } from "@plugins/ui/pages";
 import descriptions from "@plugins/descriptions.json";
 import { MoggcordIcon, moggcordIconSource } from "./BrandIcon";
+import { startCommunity } from "./community";
 import { openInvite } from "./invite";
 
 const aliases: Record<string, string> = {
@@ -168,6 +169,15 @@ export async function initMoggcordSettings() {
     }
     saved.enabledPlugins = runtime.currentEnabled();
     if (legacy.length) await preferences.save(saved);
+    // Sharing configs and Custom Profiles in the Moggcord server, and the long-press actions for shared posts
+    Object.assign(runtime, startCommunity({
+        currentEnabled: runtime.currentEnabled,
+        setEnabled: ids => runtime.setEnabled(ids),
+        restart(now) {
+            markPluginChange();
+            if (now) void runtime.restartForPluginChanges();
+        }
+    }));
     const Screen = createMobileScreen(React, RN, preferences, runtime);
     registerSection({
         name: "Moggcord",

@@ -25,6 +25,7 @@ import {
     AVATAR_DECORATIONS, BADGES, BOOST_ICONS, BOOST_LABELS, COLLECTIBLE_PROFILE_EFFECT, type CustomProfileData, getDecorationUrl,
     GIFT_IDS, GIFT_TIER_NAMES, NITRO_LEVELS, OLD_NAME_BADGE_ICON, type SavedPreset, shopThumbnail, SPECIAL_BADGES, TIERED_BADGES
 } from "./data";
+import { shareProfile } from "./share";
 import { accountData, myId, presetsOf, repair, resetAccount, saveAccount, setPresets } from "./store";
 
 const BRAND = "#5865f2";
@@ -581,6 +582,21 @@ export default function CustomProfileEditor({ onClose }: { onClose: () => void; 
                 </TableRowGroup>}
 
                 <PresetsBar accountId={accountId} currentData={data} onLoad={setData} />
+                <TableRowGroup title={t("Community")}>
+                    <TableRow
+                        label={t("Share in #profiles")}
+                        subLabel={t("Post this look in the Moggcord server. Your names, email and phone stay private.")}
+                        icon={<TableRow.Icon source={findAssetId("ShareIcon")} />}
+                        arrow={true}
+                        onPress={() => {
+                            try {
+                                shareProfile(data);
+                            } catch (e) {
+                                toastError(e);
+                            }
+                        }}
+                    />
+                </TableRowGroup>
 
                 <TextInput label={t("Username")} value={data.username ?? ""} placeholder="my_username_00" autoCapitalize="none" autoCorrect={false} onChange={(v: string) => set("username", v)} />
                 <TextInput label={t("Display name")} value={data.globalName ?? ""} placeholder={t("My Name")} onChange={(v: string) => set("globalName", v)} />

@@ -39,6 +39,7 @@ On Android, open the launcher and choose **Install in Discord**. It creates a se
 | **Plugins** | Pick a category in the side rail, search the bundled mobile plugins and switch them on. Tap a plugin for details and its settings. Enabled plugins can add entries to supported Discord menus. |
 | **Themes** | Browse mobile themes in **Community → Themes → Open Theme Library**. Apply a JSON color theme and restart Discord. Midnight, Cobalt and Dusk style the Moggcord panel. |
 | **Community and favorites** | Browse community uploads and save favorites from the Community tab. |
+| **Share profiles and configs** | In **Settings → Share & import**, post your Custom Profile's look in #profiles or your plugin setup in #configs on the Moggcord server. You see the message first, and it is only sent once you tap **Share**. Names, email, phone, lists and IDs stay private. Long-press a shared post in any chat to preview a profile or import a config, or copy your config to send it anywhere. |
 | **Backup** | Use **Settings → Backup & Restore** to copy your colors, favorites and plugin switches as JSON and restore them later. |
 | **Signed runtime updates** | Open **Settings → Moggcord updates** for compatible plugin and UI updates. See the [loader requirements and recovery guide](docs/in-app-updates.md). |
 

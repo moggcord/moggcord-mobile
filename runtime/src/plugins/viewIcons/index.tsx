@@ -15,6 +15,7 @@ import { Image, Pressable } from "react-native";
 
 import { definePlugin } from "../api";
 import { afterRender, getStore, moduleAt } from "../common";
+import { addChannelAction, addGuildAction } from "../sheetActions";
 
 const { openMediaModal } = lazyDestructure(() => findByProps("openMediaModal"));
 const { hideActionSheet } = lazyDestructure(() => findByProps("openLazy", "hideActionSheet"));
@@ -83,6 +84,31 @@ const plugin = definePlugin({
             return url && res ? <Viewable url={url}>{res}</Viewable> : res;
         });
         if (unpatchGuildIcon) cleanup(unpatchGuildIcon);
+
+        // Like Moggcord PC's View Icon and View Banner in the server and group DM menus
+        cleanup(
+            addGuildAction({
+                key: "view-icons-icon",
+                icon: "ImageIcon",
+                label: () => t("View Icon"),
+                visible: guild => !!guildIconUrl(guild),
+                onPress: guild => open(guildIconUrl(guild)!),
+            }),
+            addGuildAction({
+                key: "view-icons-banner",
+                icon: "ImageIcon",
+                label: () => t("View Banner"),
+                visible: guild => !!guildBannerUrl(guild),
+                onPress: guild => open(guildBannerUrl(guild)!),
+            }),
+            addChannelAction({
+                key: "view-icons",
+                icon: "ImageIcon",
+                label: () => t("View Icon"),
+                visible: channel => !!groupIconUrl(channel),
+                onPress: channel => open(groupIconUrl(channel)!),
+            }),
+        );
     },
 });
 
@@ -125,6 +151,17 @@ function guildAvatarUrl(props: any): string | undefined {
 function guildIconUrl(guild: any): string | null {
     if (!guild?.id || typeof guild.icon !== "string") return null;
     return `https://cdn.discordapp.com/icons/${guild.id}/${guild.icon}.${ext(guild.icon)}?size=${plugin.store.size}`;
+}
+
+function guildBannerUrl(guild: any): string | null {
+    if (!guild?.id || typeof guild.banner !== "string") return null;
+    return `https://cdn.discordapp.com/banners/${guild.id}/${guild.banner}.${ext(guild.banner)}?size=${plugin.store.size}`;
+}
+
+/** A group DM's own picture; other channels have none */
+function groupIconUrl(channel: any): string | null {
+    if (channel?.type !== 3 || typeof channel.icon !== "string") return null;
+    return `https://cdn.discordapp.com/channel-icons/${channel.id}/${channel.icon}.${ext(channel.icon)}?size=${plugin.store.size}`;
 }
 
 function open(url: string, event?: { pageX?: number; pageY?: number; }) {

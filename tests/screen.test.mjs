@@ -1,6 +1,9 @@
 import assert from "node:assert/strict";
 import test from "node:test";
+import { nativeModule } from "./native-host.mjs";
 import { byLabel, byTestID, createRuntime, mountScreen } from "./screen-host.mjs";
+
+const supportServer = "https://discord.gg/moggcord";
 
 const plugins = [
   { id: "moggcord.message-logger", title: "MessageLogger", tags: ["Chat", "Utility"], priority: 2, iconName: "TrashIcon",
@@ -74,4 +77,52 @@ test("the plugin menu filters by category, switches plugins and opens details", 
   await app.refresh();
   assert(app.find(byTestID("plugin-moggcord.clear-urls")));
   assert(!app.find(byTestID("plugin-moggcord.oneko")));
+});
+
+test("Home offers the support server on first start and leaves joining to Discord's invite screen", async () => {
+  const runtime = createRuntime(plugins);
+  const app = await mountScreen(runtime);
+  const card = app.find(byTestID("home-support"));
+  assert(card, "the card shows on first start");
+  assert(app.text(card).includes("Join the Moggcord server"));
+  assert.deepEqual(runtime.calls, [], "showing the card opens nothing");
+
+  await app.press(byLabel("Join the Moggcord server"));
+  assert.deepEqual(runtime.calls, [["openInvite", supportServer]], "the button only opens the invite");
+  assert(!app.find(byTestID("home-support")), "the card is done once the invite opened");
+});
+
+test("Not now hides the support server card for good, and Settings keeps the link", async () => {
+  const runtime = createRuntime(plugins);
+  const app = await mountScreen(runtime);
+  await app.press(byLabel("Not now"));
+  assert(!app.find(byTestID("home-support")));
+  assert(app.text().includes("You can join later from Settings."));
+  assert.deepEqual(runtime.calls, [], "Not now opens nothing");
+
+  const remounted = await mountScreen(runtime);
+  assert(!remounted.find(byTestID("home-support")), "the card stays hidden after a remount");
+  await remounted.press(byTestID("nav-settings"));
+  await remounted.press(byTestID("settings-support"));
+  assert.deepEqual(runtime.calls, [["openInvite", supportServer]]);
+});
+
+test("the runtime hands invites to Discord's own link handler and never looks up a way to join", async () => {
+  const lookups = [];
+  const opened = [];
+  let discordLinks = { openURL: async url => opened.push(["Discord", url]), openURLExternally: async () => assert.fail("invites stay in Discord") };
+  const { openInvite } = await nativeModule("runtime/src/moggcord/invite.ts", {
+    "@metro": { findByProps: (...props) => { lookups.push(props); return discordLinks; } },
+    "react-native": { Linking: { openURL: async url => opened.push(["system", url]) } }
+  });
+
+  await openInvite(supportServer);
+  discordLinks = undefined;
+  await openInvite(supportServer);
+  assert.deepEqual(opened, [["Discord", supportServer], ["system", supportServer]], "without Discord's handler the system opens it");
+  assert.deepEqual(lookups, [["openURL", "openURLExternally"], ["openURL", "openURLExternally"]], "Discord's invite actions are never looked up");
+
+  for (const url of ["https://example.com/discord.gg/moggcord", "discord://-/invite/moggcord", supportServer + "/../channels"])
+    await assert.rejects(openInvite(url), /Only Discord invite links/);
+  assert.equal(opened.length, 2, "anything but an invite link stays closed");
 });

@@ -18,6 +18,7 @@ import PluginSettings from "@plugins/ui/PluginSettings";
 import { openPage } from "@plugins/ui/pages";
 import descriptions from "@plugins/descriptions.json";
 import { MoggcordIcon, moggcordIconSource } from "./BrandIcon";
+import { openInvite } from "./invite";
 
 const aliases: Record<string, string> = {
     messagelogger: "moggcord.message-logger",
@@ -138,6 +139,7 @@ const runtime = {
         const { LibraryPage } = await import("@plugins/themeLibrary");
         openPage("Theme Library", LibraryPage);
     },
+    openInvite,
     async restartForPluginChanges() {
         if (!reloadDiscord || (pluginRestart !== "pending" && pluginRestart !== "failed")) return;
         pluginRestart = "restarting";

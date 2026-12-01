@@ -29,7 +29,9 @@ export function normalizePreferences(input) {
       saved.push(entry);
     }
   }
-  return { schema: 1, palette, saved, enabledPlugins: normalizePluginIds(input?.enabledPlugins) };
+  return { schema: 1, palette, saved, enabledPlugins: normalizePluginIds(input?.enabledPlugins),
+    // Set once the user opened the support server invite or chose "Not now", so Home stops offering it
+    supportCardDismissed: input?.supportCardDismissed === true };
 }
 
 export function readBackup(text) {

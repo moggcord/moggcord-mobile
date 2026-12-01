@@ -3,6 +3,8 @@ import { nativeModule } from "./native-host.mjs";
 import * as preferences from "../shared/preferences.js";
 
 const same = (left, right) => left.length === right.length && left.every((value, index) => Object.is(value, right[index]));
+// What each runtime's screen saved, so a remount reads it back the way Discord's storage would
+const stored = new WeakMap();
 
 class AnimatedValue {
   constructor(value) { this.value = value; }
@@ -157,6 +159,7 @@ export function createRuntime(plugins, enabledIds = []) {
     iconSource: name => name ? { uri: "icon:" + name } : undefined,
     settingsComponent: () => () => null,
     openThemeLibrary: async () => calls.push(["openThemeLibrary"]),
+    openInvite: async url => calls.push(["openInvite", url]),
     checkForUpdates: async () => calls.push(["checkForUpdates"]),
     installUpdate: async () => {},
     restartApp: async () => {},
@@ -176,6 +179,7 @@ export async function mountScreen(runtime, { palette = "midnight", uploads = [],
   };
   const { createMobileScreen } = await nativeModule("shared/screen.js", {
     "../runtime/src/assets/icons/moggcord.png": "data:image/png;base64,logo",
+    "../runtime/src/lib/utils/constants": { DISCORD_SERVER: "https://discord.gg/moggcord" },
     "./icons.js": {
       uiIcons: Object.fromEntries(["home", "plugins", "community", "appearance", "backup", "update", "settings", "arrow", "external",
         "chevron", "clock", "status"].map(name => [name, "ui:" + name])),
@@ -185,7 +189,8 @@ export async function mountScreen(runtime, { palette = "midnight", uploads = [],
     "./preferences.js": preferences
   }, { MOGGCORD_MOBILE_VERSION: version, setTimeout: (callback, delay) => { if (delay <= 300) callback(); return 0; }, clearTimeout() {},
     setInterval: () => 0, clearInterval() {} });
-  const store = { persistent: true, load: async () => ({ schema: 1, palette, saved: [], enabledPlugins: runtime.currentEnabled() }), save: async () => {} };
+  const store = { persistent: true, load: async () => stored.get(runtime) ?? { schema: 1, palette, saved: [], enabledPlugins: runtime.currentEnabled() },
+    save: async value => { stored.set(runtime, value); } };
   const Screen = createMobileScreen(React, RN, store, runtime);
   const root = React.createElement(Screen);
   let tree = await settle(root);

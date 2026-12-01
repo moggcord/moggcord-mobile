@@ -1,10 +1,17 @@
 import { normalizeEntry } from "./community.js";
 import { normalizePluginIds } from "./plugins.js";
 
+// The moggcord.cc look: near-black surfaces, a periwinkle accent and lavender controls with dark labels
 export const palettes = Object.freeze({
-  midnight: { name: "Midnight", background: "#080f1d", panel: "#101c30", accent: "#84a9ff", primary: "#205bf5", onPrimary: "#ffffff", border: "#2c4165", muted: "#abbad4", text: "#f4f7ff" },
-  cobalt: { name: "Cobalt", background: "#081326", panel: "#10233e", accent: "#91b7ff", primary: "#225dff", onPrimary: "#ffffff", border: "#344f78", muted: "#b2c3e0", text: "#f2f7ff" },
-  dusk: { name: "Dusk", background: "#140e20", panel: "#221831", accent: "#d9b4ff", primary: "#7944c4", onPrimary: "#ffffff", border: "#513a6c", muted: "#bfaecc", text: "#fbf4ff" }
+  midnight: { name: "Midnight", background: "#030407", panel: "#0c0e17", raised: "#151826", accent: "#83a3ff", primary: "#bcbbfb",
+    primaryLight: "#e6edff", onPrimary: "#15192d", glow: "#8ea4ff", border: "#232738", line: "#ffffff14", lineBright: "#8eaaff61",
+    muted: "#9aa2b6", faint: "#666f87", text: "#f5f7fb" },
+  cobalt: { name: "Cobalt", background: "#02050c", panel: "#0a1120", raised: "#111b2f", accent: "#6f9bff", primary: "#8fb2ff",
+    primaryLight: "#dfe9ff", onPrimary: "#0b1630", glow: "#5c8cff", border: "#1c2840", line: "#ffffff14", lineBright: "#6f9bff6b",
+    muted: "#a3b1cc", faint: "#5f6f8f", text: "#f2f7ff" },
+  dusk: { name: "Dusk", background: "#060409", panel: "#120d1b", raised: "#1b1427", accent: "#c3a2ff", primary: "#d4b1ff",
+    primaryLight: "#f6ebff", onPrimary: "#1f1430", glow: "#be96ff", border: "#2a2038", line: "#ffffff14", lineBright: "#c3a2ff66",
+    muted: "#b8a9c9", faint: "#75668a", text: "#fbf4ff" }
 });
 const storageKey = "cc.moggcord.mobile.preferences.v1";
 const maxBackupLength = 65536;

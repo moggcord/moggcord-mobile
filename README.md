@@ -35,7 +35,8 @@ On Android, open the launcher and choose **Install in Discord**. It creates a se
 
 | Feature | Where to find it |
 | --- | --- |
-| **Plugins** | Search the bundled mobile plugins and manage switches and per-plugin settings. Enabled plugins can add entries to supported Discord menus. |
+| **Home** | See how many plugins are running, switch popular plugins from **Quick toggles** and hold one for its details. |
+| **Plugins** | Pick a category in the side rail, search the bundled mobile plugins and switch them on. Tap a plugin for details and its settings. Enabled plugins can add entries to supported Discord menus. |
 | **Themes** | Browse mobile themes in **Community → Themes → Open Theme Library**. Apply a JSON color theme and restart Discord. Midnight, Cobalt and Dusk style the Moggcord panel. |
 | **Community and favorites** | Browse community uploads and save favorites from the Community tab. |
 | **Backup and profiles** | Use Settings to export your color profile, favorites and plugin switches or restore saved preferences for the account you use. |

@@ -5,6 +5,7 @@ import { createMobileScreen } from "../../../shared/screen";
 import { createPreferenceStore } from "../../../shared/preferences";
 import { createMobileUpdater } from "../../../shared/updates";
 import { BundleUpdaterManager, NativeCacheModule, NativeFileModule } from "@lib/api/native/modules";
+import { findAssetId } from "@lib/api/assets";
 import { writeDocument } from "@lib/api/native/fs";
 import { flushStorages } from "@lib/api/storage";
 import { flushStorage } from "@core/vendetta/storage";
@@ -33,6 +34,17 @@ let updates = Promise.resolve();
 let pluginRestart: "idle" | "pending" | "restarting" | "failed" = "idle";
 const changedStores = new Set<object>();
 const enabledPluginIds = () => manifest.filter(info => isPluginEnabled(info.id)).map(info => info.id);
+const iconIds = new Map<string, number | undefined>();
+
+/** Discord's own icon for a name from the plugin manifest, looked up once when the menu first shows it */
+function iconSource(name: string) {
+    if (!iconIds.has(name)) {
+        let id: unknown;
+        try { id = findAssetId(name); } catch { id = undefined; }
+        iconIds.set(name, typeof id === "number" ? id : undefined);
+    }
+    return iconIds.get(name);
+}
 const reloadDiscord = typeof BundleUpdaterManager?.reload === "function" ? async () => {
     await updates;
     await Promise.all([flushStorages(), ...Array.from(changedStores, store => flushStorage(store))]);
@@ -61,7 +73,7 @@ const runtime = {
         plugins: manifest.map(info => ({
             id: info.id, title: info.name, priority: info.popular ?? 10000,
             mark: info.name.replace(/[^A-Z]/g, "").slice(0, 2) || info.name.slice(0, 2),
-            category: info.tags?.join(" · ") || "Utility",
+            category: info.tags?.join(" · ") || "Utility", tags: info.tags ?? [], iconName: info.icon,
             description: (descriptions as Record<string, string>)[info.id] || "",
             enabled: isPluginEnabled(info.id),
             active: isMoggcordPluginRunning(info.id),
@@ -122,6 +134,7 @@ const runtime = {
         };
     },
     currentEnabled: enabledPluginIds,
+    iconSource,
     settingsComponent(id: string) {
         const plugin = loadMoggcordPlugin(id);
         return () => createElement(PluginSettings, { plugin, onChange: markPluginChange });

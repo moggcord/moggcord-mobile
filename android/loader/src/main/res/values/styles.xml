@@ -149,8 +149,6 @@
         <item name="android:paddingHorizontal">20dp</item>
         <item name="android:paddingVertical">12dp</item>
         <item name="android:background">@drawable/launcher_button_ghost</item>
-        <!-- The shine on primary buttons covers the whole pill, not just the text area. -->
-        <item name="android:foregroundInsidePadding">false</item>
         <item name="android:stateListAnimator">@animator/launcher_press</item>
         <item name="android:outlineAmbientShadowColor">@color/launcher_glow</item>
         <item name="android:outlineSpotShadowColor">@color/launcher_glow</item>

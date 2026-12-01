@@ -9,10 +9,9 @@
 import { t, tx } from "@core/i18n";
 import { promptThemeRestart } from "@core/ui/settings/pages/Themes/restart";
 import { useProxy } from "@core/vendetta/storage";
-import { canApplyThemes, downloadTheme, getCurrentTheme, installTheme, selectTheme, ThemeDownloadError, themes, themeUnavailableMessage } from "@lib/addons/themes";
+import { canApplyThemes, downloadTheme, installTheme, removeTheme, selectTheme, ThemeDownloadError, themes, themeUnavailableMessage } from "@lib/addons/themes";
 import { marketplacePreview } from "@lib/addons/themes/marketplace";
 import { findAssetId } from "@lib/api/assets";
-import { usesMobileThemeColors } from "@lib/api/native/loader";
 import { showToast } from "@lib/ui/toasts";
 import { safeFetch } from "@lib/utils";
 import { Button, Card, Stack, Text } from "@metro/common/components";
@@ -143,7 +142,7 @@ const ThemeCard = memo(function ThemeCard({ theme, width, palette }: {
     theme: LibraryTheme; width: number; palette?: ThemePreviewPalette;
 }) {
     const installed = useProxy(themes);
-    const [busy, setBusy] = useState(false);
+    const [busy, setBusy] = useState<"apply" | "remove" | null>(null);
     const entry = installed[theme.installUrl];
     const savedPalette = useMemo(() => entry?.data ? themePreviewPalette(entry.data) : undefined, [entry?.data]);
     const preview = bundledPreviews.get(theme.installUrl);
@@ -151,7 +150,7 @@ const ThemeCard = memo(function ThemeCard({ theme, width, palette }: {
     const applied = canApply && !!entry?.selected;
 
     const apply = async () => {
-        setBusy(true);
+        setBusy("apply");
         try {
             if (!entry) await installTheme(theme.installUrl);
             if (!canApplyThemes()) {
@@ -163,7 +162,33 @@ const ThemeCard = memo(function ThemeCard({ theme, width, palette }: {
         } catch (e) {
             showToast(t("Couldn't install the theme: {error}", { error: describeError(e) }), findAssetId("CircleXIcon-primary"));
         } finally {
-            setBusy(false);
+            setBusy(null);
+        }
+    };
+
+    // Back to Discord's own colors, keeping the theme to apply again later
+    const turnOff = async () => {
+        setBusy("apply");
+        try {
+            await selectTheme(null);
+            promptThemeRestart();
+        } catch (e) {
+            showToast(describeError(e), findAssetId("CircleXIcon-primary"));
+        } finally {
+            setBusy(null);
+        }
+    };
+
+    const remove = async () => {
+        setBusy("remove");
+        try {
+            const wasInUse = await removeTheme(theme.installUrl);
+            showToast(t("Theme removed"), findAssetId("TrashIcon"));
+            if (wasInUse) promptThemeRestart();
+        } catch (e) {
+            showToast(t("Couldn't remove the theme: {error}", { error: describeError(e) }), findAssetId("CircleXIcon-primary"));
+        } finally {
+            setBusy(null);
         }
     };
 
@@ -172,23 +197,59 @@ const ThemeCard = memo(function ThemeCard({ theme, width, palette }: {
             <ThemePreview imageUrl={theme.previewUrl} localImage={preview?.image} palette={savedPalette ?? palette ?? preview?.palette} />
             <View>
                 <Text variant="heading-md/semibold">{theme.name}</Text>
+                {applied && <Text variant="text-sm/semibold" color="text-strong">{t("In use")}</Text>}
                 {!!theme.authors?.length && <Text variant="text-sm/medium" color="text-muted">
                     {t("by {authors}", { authors: theme.authors.join(", ") })}
                 </Text>}
             </View>
             {!!theme.description && <Text variant="text-md/medium">{t(theme.description)}</Text>}
         </Stack>
-        <Button
-            text={applied ? t(usesMobileThemeColors() ? "Selected" : "Applied")
-                : entry ? t(canApply ? "Apply" : "Downloaded") : t(canApply ? "Download and apply" : "Download")}
-            variant={applied ? "secondary" : "primary"}
-            size="md"
-            disabled={applied || !!entry && !canApply}
-            loading={busy}
-            onPress={apply}
-        />
+        <Stack spacing={8}>
+            <Button
+                text={applied ? t("Turn off")
+                    : entry ? t(canApply ? "Apply" : "Downloaded") : t(canApply ? "Download and apply" : "Download")}
+                variant={applied ? "secondary" : "primary"}
+                size="md"
+                disabled={busy !== null || !applied && !!entry && !canApply}
+                loading={busy === "apply"}
+                onPress={applied ? turnOff : apply}
+            />
+            {entry && <Button
+                text={t("Remove")}
+                variant="destructive"
+                size="md"
+                icon={findAssetId("TrashIcon")}
+                disabled={busy !== null}
+                loading={busy === "remove"}
+                onPress={remove}
+            />}
+        </Stack>
     </Card>;
 });
+
+/** A theme installed from outside the library, such as by link, described from what was saved */
+function installedTheme(url: string, info: any): LibraryTheme {
+    const data = info?.data && typeof info.data === "object" ? info.data : {};
+    const display = data.display && typeof data.display === "object" ? data.display : data;
+    const authors = Array.isArray(display.authors)
+        ? display.authors.map((a: any) => typeof a === "string" ? a : a?.name).filter((name: unknown): name is string => typeof name === "string")
+        : undefined;
+    return {
+        name: typeof display.name === "string" && display.name.trim() ? display.name.trim().slice(0, 100) : t("Installed theme"),
+        description: typeof display.description === "string" ? display.description.slice(0, 600) : undefined,
+        authors,
+        installUrl: url,
+    };
+}
+
+/** Installed themes first, the one in use on top, then the rest of the library without them */
+export function arrangeLibrary(listed: LibraryTheme[], installed: Record<string, { selected?: boolean; } | undefined>) {
+    const fromLibrary = new Map(listed.map(theme => [theme.installUrl, theme]));
+    const mine = Object.keys(installed).filter(url => installed[url] && typeof installed[url] === "object")
+        .map(url => fromLibrary.get(url) ?? installedTheme(url, installed[url]))
+        .sort((a, b) => Number(!!installed[b.installUrl]?.selected) - Number(!!installed[a.installUrl]?.selected) || a.name.localeCompare(b.name));
+    return { mine, others: listed.filter(theme => !installed[theme.installUrl]) };
+}
 
 function catalogEntries(items: unknown): LibraryTheme[] {
     if (!Array.isArray(items)) return [];
@@ -281,12 +342,15 @@ function Library() {
     const { results, unavailable } = useThemeChecks(useMemo(() => listed.map(theme => theme.installUrl), [listed]));
 
     // Not memoized: `installed` is the same object as it changes, and the list is a few dozen themes
+    const { mine, others } = arrangeLibrary(listed, installed);
     const q = query.trim().toLowerCase();
-    const shown = listed.filter(theme =>
-        // Installed themes stay, since they apply from what was saved when they were installed
-        (!unavailable.has(theme.installUrl) || installed[theme.installUrl])
+    const shown = others.filter(theme => !unavailable.has(theme.installUrl)
         && (!q || [theme.name, theme.description && t(theme.description), ...theme.authors ?? []]
             .some(text => text?.toLowerCase().includes(q))));
+    const card = (theme: LibraryTheme) => {
+        const result = results[theme.installUrl];
+        return <ThemeCard key={theme.installUrl} theme={theme} width={cardWidth} palette={typeof result === "string" ? undefined : result} />;
+    };
 
     return <Stack spacing={12}>
         <Text variant="text-sm/medium" color="text-muted">
@@ -294,25 +358,15 @@ function Library() {
                 ? t("Download mobile color themes. Restart Discord to apply them.")
                 : themeUnavailableMessage()}
         </Text>
-        {canApplyThemes() && getCurrentTheme() && <Button
-            text={t("Use default theme")}
-            variant="secondary"
-            onPress={async () => {
-                try {
-                    await selectTheme(null);
-                    promptThemeRestart();
-                } catch (error) {
-                    showToast(describeError(error), findAssetId("CircleXIcon-primary"));
-                }
-            }}
-        />}
+        {/* Installed themes stay listed, since they apply from what was saved when they were installed */}
+        {width > 0 && mine.length > 0 && <Stack spacing={8}>
+            <Text variant="heading-lg/bold">{t("Your themes")}</Text>
+            <View style={{ flexDirection: "row", flexWrap: "wrap", gap: GAP }}>{mine.map(card)}</View>
+        </Stack>}
+        {mine.length > 0 && <Text variant="heading-lg/bold">{t("More themes")}</Text>}
         <Search placeholder={t("Search for a theme...")} onChangeText={setQuery} />
         <View style={{ flexDirection: "row", flexWrap: "wrap", gap: GAP }} onLayout={e => setWidth(e.nativeEvent.layout.width)}>
-            {width > 0 && shown.map(theme => {
-                const result = results[theme.installUrl];
-                return <ThemeCard key={theme.installUrl} theme={theme} width={cardWidth}
-                    palette={typeof result === "string" ? undefined : result} />;
-            })}
+            {width > 0 && shown.map(card)}
         </View>
         {!shown.length && <Text variant="text-md/medium" color="text-muted" style={{ textAlign: "center" }}>{t("No results")}</Text>}
     </Stack>;

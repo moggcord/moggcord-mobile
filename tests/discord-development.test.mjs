@@ -116,6 +116,11 @@ test("a change to the Android launcher shows the launcher screenshot", t => {
         /with the Android screenshot/);
 });
 
+test("a change to how the launcher is captured shows the launcher screenshot", t => {
+    assert.match(run(t, "preview", { files: [filename, panel], changed: ["scripts/capture-android-launcher.sh"], expected: filename }),
+        /with the Android screenshot/);
+});
+
 test("development updates still post when no screenshot was produced", t => {
     assert.match(run(t, "text"), /one development update/);
 });

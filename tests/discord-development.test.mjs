@@ -88,6 +88,8 @@ function run(t, mode, { files = mode === "preview" ? [filename] : [], changed, e
         env: {
             ...process.env,
             GITHUB_EVENT_PATH: event,
+            // Keeps the test offline: in Actions the script would ask git for the files a push without lists changed
+            GITHUB_ACTIONS: "",
             GITHUB_REPOSITORY: "caedesdev/moggcord-mobile",
             GITHUB_SERVER_URL: "https://github.com",
             GITHUB_SHA: revision,

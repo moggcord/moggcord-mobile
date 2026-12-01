@@ -1,3 +1,4 @@
+import { execFileSync } from "node:child_process";
 import { createPublicKey, verify } from "node:crypto";
 import { appendFileSync, readFileSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
@@ -80,9 +81,27 @@ function readPreview(name) {
     return undefined;
 }
 
+/**
+ * The files the push changed. The push event can leave out its commits' file lists, so in Actions git compares the
+ * pushed range instead, fetching the commit before it into the shallow checkout.
+ */
+function changedFiles() {
+    const listed = (event.commits ?? []).flatMap(commit => [...commit.added ?? [], ...commit.modified ?? [], ...commit.removed ?? []]);
+    if (listed.length || env.GITHUB_ACTIONS !== "true" || !revisionPattern.test(event.before ?? "") || !revisionPattern.test(event.after ?? "")) {
+        return listed;
+    }
+    try {
+        const git = args => execFileSync("git", args, { encoding: "utf8", stdio: ["ignore", "pipe", "ignore"], timeout: 30_000 });
+        git(["fetch", "--quiet", "--no-tags", "--depth=1", "origin", event.before]);
+        return git(["diff", "--name-only", event.before, event.after]).split("\n").filter(Boolean);
+    } catch {
+        return [];
+    }
+}
+
 /** The launcher's screenshot when the push changed the Android app, otherwise the panel's; the other one if that is missing */
 function pickPreview() {
-    const changed = (event.commits ?? []).flatMap(commit => [...commit.added ?? [], ...commit.modified ?? [], ...commit.removed ?? []]);
+    const changed = changedFiles();
     const order = changed.some(file => typeof file === "string" && file.startsWith("android/")) ? ["launcher", "panel"] : ["panel", "launcher"];
     for (const kind of order) {
         const image = readPreview(previews[kind].name);

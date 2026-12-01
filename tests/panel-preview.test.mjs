@@ -16,7 +16,7 @@ function render(t, event) {
     writeFileSync(eventPath, JSON.stringify(event));
   }
   const result = spawnSync(process.execPath, ["scripts/render-panel-preview.mjs", output],
-    { encoding: "utf8", timeout: 60_000, env: { ...process.env, GITHUB_EVENT_PATH: eventPath } });
+    { encoding: "utf8", timeout: 60_000, env: { ...process.env, GITHUB_EVENT_PATH: eventPath, GITHUB_ACTIONS: "" } });
   assert.equal(result.status, 0, result.stderr);
   return readFileSync(output, "utf8");
 }
@@ -38,6 +38,7 @@ test("a push that changed themes shows Discord with the bundled themes instead o
   }
   assert(!html.includes("Turn off"));
   assert.equal(html.match(/class="tile/g)?.length, 8);
-  // Other pushes keep the open plugin
+  // A change to the gallery itself shows it; other pushes keep the open plugin
+  assert(render(t, { commits: [{ added: ["scripts/theme-gallery.mjs"] }] }).includes("Themes for Discord"));
   assert(render(t, { commits: [{ modified: ["shared/screen.js"] }] }).includes("Turn off"));
 });

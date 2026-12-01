@@ -2,9 +2,12 @@
 // screenshots for the Discord development updates. It approximates React Native layout with CSS: close, not exact.
 // When the push changed themes (or with --themes), the last frame shows Discord with the bundled themes instead.
 //   node scripts/render-panel-preview.mjs dist/panel-preview.html [--themes]
+import { execFileSync } from "node:child_process";
 import { mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import path from "node:path";
 import { fileURLToPath, pathToFileURL } from "node:url";
+
+import { galleryStyles, themePaths, themesFrame } from "./theme-gallery.mjs";
 
 const root = fileURLToPath(new URL("../", import.meta.url));
 const output = path.resolve(process.argv[2] ?? "dist/panel-preview.html");
@@ -135,40 +138,60 @@ async function frame(title, prepare) {
         + `<div class="root">${app.tree.map(node => html(node)).join("")}</div></div></figure>`;
 }
 
-/** Whether the push this preview is for changed theme code, from the GitHub event CI runs in */
-function pushChangedThemes() {
+const revision = /^(?!0{40}$)[a-f0-9]{40}$/;
+
+/** Files changed between a commit and this checkout, fetching that commit when the shallow CI checkout lacks it */
+function changedSince(base) {
+    const git = args => execFileSync("git", args, { cwd: root, encoding: "utf8", stdio: ["ignore", "pipe", "ignore"], timeout: 30_000 });
+    try {
+        try {
+            git(["cat-file", "-e", base + "^{commit}"]);
+        } catch {
+            git(["fetch", "--quiet", "--no-tags", "--depth=1", "origin", base]);
+        }
+        return git(["diff", "--name-only", base, "HEAD"]).split("\n").filter(Boolean);
+    } catch {
+        return [];
+    }
+}
+
+/** The commit of the Android runtime that moggcord.cc serves now */
+async function liveRevision() {
+    try {
+        const response = await fetch("https://moggcord.cc/mobile/updates/android/manifest.json", { signal: AbortSignal.timeout(10_000) });
+        const manifest = JSON.parse(Buffer.from((await response.json()).payload, "base64").toString("utf8"));
+        return revision.test(manifest.revision) ? manifest.revision : undefined;
+    } catch {
+        return undefined;
+    }
+}
+
+/**
+ * Whether the push this preview is for changed theme code, from the GitHub event CI runs in. The event can leave out
+ * the commits' file lists, so in Actions git compares the pushed range. A push that sets a new runtime version counts
+ * everything since the runtime that is live now, so a release's picture shows what it brings.
+ */
+async function pushChangedThemes() {
     let event;
     try {
         event = JSON.parse(readFileSync(process.env.GITHUB_EVENT_PATH ?? "", "utf8"));
     } catch {
         return false;
     }
-    return (event?.commits ?? []).flatMap(commit => [...commit.added ?? [], ...commit.modified ?? [], ...commit.removed ?? []])
-        .some(file => typeof file === "string" && /(^|\/)(themes|themeLibrary)\//i.test(file));
-}
-
-// Theme Library's bundled themes, each as its author's screenshot of Discord with the theme on
-const favorites = ["purple-serenity", "ukiyo", "cutie-rikka", "glorious-sunset", "ataraxia", "rosiedark", "pyontheme", "dos-terminal"];
-function themesFrame() {
-    const source = read("runtime/src/plugins/themeLibrary/bundled-previews.ts");
-    const files = new Map([...source.matchAll(/import (preview\d+) from "\.\/previews\/([\w-]+)\.jpg"/g)].map(match => [match[1], match[2]]));
-    const byUrl = new Map([...source.matchAll(/\["([^"]+)", \{ image: (preview\d+) \}\]/g)].map(match => [match[1], files.get(match[2])]));
-    const named = new Map(JSON.parse(read("runtime/src/plugins/themeLibrary/bundled-catalog.json"))
-        .filter(theme => byUrl.has(theme.installUrl)).map(theme => [byUrl.get(theme.installUrl), theme.name]));
-    const tiles = favorites.filter(file => named.has(file)).map((file, index) => {
-        const image = "data:image/jpeg;base64," + readFileSync(path.join(root, "runtime/src/plugins/themeLibrary/previews", file + ".jpg")).toString("base64");
-        return `<div class="tile${index ? "" : " on"}"><img src="${image}" alt=""><span>${escape(named.get(file))}</span></div>`;
-    });
-    return `<figure><figcaption>Themes</figcaption><div class="phone"><div class="bar">‹&nbsp; Theme Library</div>`
-        + `<div class="gallery"><p class="lead"><b>Themes for Discord</b><span>From the Theme Library. Pick one and restart Discord.</span></p>`
-        + `<div class="grid">${tiles.join("")}</div></div></div></figure>`;
+    let files = (event?.commits ?? []).flatMap(commit => [...commit.added ?? [], ...commit.modified ?? [], ...commit.removed ?? []]);
+    if (process.env.GITHUB_ACTIONS === "true" && revision.test(event?.before ?? "")) {
+        if (!files.length) files = changedSince(event.before);
+        const live = files.includes("package.json") ? await liveRevision() : undefined;
+        if (live) files = [...files, ...changedSince(live)];
+    }
+    return files.some(file => typeof file === "string" && themePaths.test(file));
 }
 
 mkdirSync(path.dirname(output), { recursive: true });
 const frames = [
     await frame("Home"),
     await frame("Plugins", app => app.press(byTestID("nav-plugins"))),
-    process.argv.includes("--themes") || pushChangedThemes() ? themesFrame() : await frame("Plugin details", async app => {
+    process.argv.includes("--themes") || await pushChangedThemes() ? themesFrame(root, escape) : await frame("Plugin details", async app => {
         await app.press(byTestID("nav-plugins"));
         await app.press(byTestID("plugin-row-moggcord.message-logger"));
     }),
@@ -182,12 +205,6 @@ figure{margin:0}figcaption{margin:0 0 10px 6px}
 .root{flex:1;min-height:0;display:flex;flex-direction:column;position:relative}
 .root div{display:flex;flex-direction:column;position:relative;box-sizing:border-box;flex-shrink:0;min-width:0;min-height:0;border:0 solid transparent}
 .root div.t{display:block}
-.root img{display:block;flex-shrink:0}
-.gallery{padding:16px 14px 0;color:#f5f7fb}.lead{margin:0}.lead b{display:block;font-size:24px;font-weight:800;letter-spacing:-.04em}
-.lead span{display:block;margin-top:4px;color:#9aa2b6;font-weight:500;font-size:13px}
-.grid{display:grid;grid-template-columns:1fr 1fr;gap:12px 10px;margin-top:16px}
-.tile img{display:block;width:100%;aspect-ratio:16/9;object-fit:cover;border-radius:12px;border:1px solid #ffffff1f}
-.tile.on img{border-color:#83a3ff;box-shadow:0 0 0 2px #83a3ff66,0 8px 24px -8px #8ea4ff}
-.tile span{display:block;margin:6px 2px 0;font-size:12px;color:#e3e8fd;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.root img{display:block;flex-shrink:0}${galleryStyles}
 </style>${frames.join("")}`);
 console.log("Wrote " + path.relative(root, output) + " for Moggcord Mobile " + version);

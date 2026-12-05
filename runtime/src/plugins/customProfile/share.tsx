@@ -9,9 +9,13 @@ import { t } from "@core/i18n";
 import { findAssetId } from "@lib/api/assets";
 import { dismissAlert, openAlert } from "@lib/ui/alerts";
 import { showToast } from "@lib/ui/toasts";
+import { findByProps } from "@metro";
+import { FluxUtils } from "@metro/common";
 import { AlertActionButton, AlertModal, Button, Stack, Text } from "@metro/common/components";
+import { useEffect } from "react";
 import { Image, View } from "react-native";
 
+import { getStore } from "../common";
 import { toastError } from "../hooks";
 import { askToJoin } from "../shared/community";
 import { BADGES, type CustomProfileData, hasAnyCustomData } from "./data";
@@ -53,8 +57,38 @@ export async function shareMyProfile(manual = false) {
 }
 
 const hex = (color: number) => "#" + color.toString(16).padStart(6, "0");
+const COLLECTIBLE_PROFILE_EFFECT = 1;
+const COLLECTIBLE_PROFILE_FRAME = 3;
+const BANNER_SIZE = 600;
+const AVATAR_SIZE = 128;
 
-function Preview({ look }: { look: CustomProfileData; }) {
+// The shop item behind a skuId, as Discord has it. Discord looks up a single product the same way when a profile shows it
+function useShopItem(skuId: string | undefined): any {
+    const store = getStore("CollectiblesCategoryStore");
+    const item = FluxUtils.useStateFromStores(store ? [store] : [], () => skuId ? store?.getProduct?.(skuId)?.items?.[0] : undefined);
+    useEffect(() => {
+        if (!skuId || item) return;
+        Promise.resolve().then(() => findByProps("fetchCollectiblesProduct")?.fetchCollectiblesProduct?.(skuId))
+            .catch(e => console.error("[Moggcord] CustomProfile couldn't load a shop product", e));
+    }, [skuId]);
+    return item;
+}
+
+// A profile frame is drawn from layers around the profile; the preview shows the ornament on top, like Moggcord PC's tiles
+function frameUrl(skuId: string, layers: any[] | undefined) {
+    const placed = (anchor: string) => layers?.find(layer => layer?.type === "staple" && layer.anchor === anchor);
+    const layer = placed("top") ?? placed("bottom") ?? layers?.find(layer => layer?.type === "staple") ?? layers?.[0];
+    return layer?.id ? `https://cdn.discordapp.com/media/v1/collectibles-shop/${skuId}/${layer.id}/static` : undefined;
+}
+
+function Preview({ look, from }: { look: CustomProfileData; from: string; }) {
+    // What the look leaves unset shows as on the author's own Discord profile, like it does in their profile
+    const profileStore = getStore("UserProfileStore");
+    const profile = FluxUtils.useStateFromStores(profileStore ? [profileStore] : [], () => profileStore?.getUserProfile?.(from));
+    const author = getStore("UserStore")?.getUser?.(from);
+    const effect = useShopItem(look.profileEffectId);
+    const frame = useShopItem(look.profileFrameId);
+
     const badges = BADGES.filter(badge => (look.badgeFlags ?? 0) & badge.flag).length + (look.customBadgeIds?.length ?? 0)
         + Object.values(look.tieredBadges ?? {}).filter(tier => tier >= 0).length;
     const details = [
@@ -63,18 +97,27 @@ function Preview({ look }: { look: CustomProfileData; }) {
         look.nitro || (look.nitroLevel ?? -1) >= 0 ? t("Nitro") : "",
         look.decorationAsset ? t("Avatar decoration") : "",
         look.profileEffectId ? t("Profile effect") : "",
+        look.profileFrameId ? t("Profile frame") : "",
         look.createdAt ? t("Member since {date}", { date: look.createdAt }) : "",
     ].filter(Boolean).join(" · ");
-    const background = look.accentColor !== undefined ? hex(look.accentColor) : "#5865f2";
+    const [top, bottom] = look.accentColor != null ? [look.accentColor, look.accentColor2] : profile?.themeColors ?? [profile?.accentColor];
+    const banner = look.banner ?? (typeof profile?.banner === "string" && !profile.banner.startsWith("moggcord_")
+        ? findByProps("getUserBannerURL")?.getUserBannerURL?.({ id: from, banner: profile.banner, canAnimate: false, size: BANNER_SIZE })
+        : undefined);
+    const avatar = look.avatar ?? author?.getAvatarURL?.(undefined, AVATAR_SIZE);
+    const effectSrc = effect?.type === COLLECTIBLE_PROFILE_EFFECT ? effect.staticFrameSrc || effect.reducedMotionSrc || effect.thumbnailPreviewSrc : undefined;
+    const frameSrc = frame?.type === COLLECTIBLE_PROFILE_FRAME && look.profileFrameId ? frameUrl(look.profileFrameId, frame.layers) : undefined;
     return <Stack spacing={10}>
-        <View style={{ height: 96, borderRadius: 12, overflow: "hidden", backgroundColor: background }}>
-            {look.banner ? <Image source={{ uri: look.banner }} style={{ width: "100%", height: "100%" }} resizeMode="cover" /> : null}
-            {!look.banner && look.accentColor2 !== undefined
-                ? <View style={{ position: "absolute", right: 0, top: 0, bottom: 0, width: "45%", backgroundColor: hex(look.accentColor2) }} />
+        <View style={{ height: 96, borderRadius: 12, overflow: "hidden", backgroundColor: top != null ? hex(top) : "#5865f2" }}>
+            {banner ? <Image source={{ uri: banner }} style={{ width: "100%", height: "100%" }} resizeMode="cover" /> : null}
+            {!banner && bottom != null
+                ? <View style={{ position: "absolute", right: 0, top: 0, bottom: 0, width: "45%", backgroundColor: hex(bottom) }} />
                 : null}
+            {frameSrc ? <Image source={{ uri: frameSrc }} style={{ position: "absolute", width: "100%", height: "100%" }} resizeMode="contain" /> : null}
+            {effectSrc ? <Image source={{ uri: effectSrc }} style={{ position: "absolute", width: "100%", aspectRatio: 450 / 880 }} resizeMode="cover" /> : null}
         </View>
-        {look.avatar || look.decorationAsset ? <View style={{ marginTop: -46, marginLeft: 12, width: 72, height: 72 }}>
-            {look.avatar ? <Image source={{ uri: look.avatar }} style={{ position: "absolute", left: 6, top: 6, width: 60, height: 60, borderRadius: 30 }} /> : null}
+        {avatar || look.decorationAsset ? <View style={{ marginTop: -46, marginLeft: 12, width: 72, height: 72 }}>
+            {avatar ? <Image source={{ uri: avatar }} style={{ position: "absolute", left: 6, top: 6, width: 60, height: 60, borderRadius: 30 }} /> : null}
             {look.decorationAsset ? <Image source={{ uri: decorationUrl(look.decorationAsset) }} style={{ width: 72, height: 72 }} /> : null}
         </View> : null}
         {details ? <Text variant="text-sm/semibold" color="text-default">{details}</Text> : null}
@@ -114,7 +157,7 @@ export function previewSharedProfile(title: string, look: CustomProfileData, fro
     };
     openAlert(id, <AlertModal
         title={title || t("Shared profile")}
-        extraContent={<Preview look={look} />}
+        extraContent={<Preview look={look} from={from} />}
         actions={<Stack>
             <Button text={t("Use as my profile")} variant="primary" onPress={run(() => apply(look, from, enableCustomProfile))} />
             <Button text={t("Save as preset")} variant="secondary" onPress={run(() => saveAsPreset(title, look, from))} />

@@ -140,6 +140,8 @@ function fakeUser(user: any, forceMe?: boolean) {
             setProp("avatarDecoration", decoration);
             setProp("avatarDecorationData", decoration);
         }
+        if (pd.nameplate) setProp("collectibles", { ...real.collectibles, nameplate: { ...pd.nameplate, expiresAt: null } });
+        if (pd.displayNameStyles) setProp("displayNameStyles", pd.displayNameStyles);
         const flags = pd.badgeFlags != null && pd.badgeFlags > 0 ? pd.badgeFlags : undefined;
         setProp("publicFlags", flags ?? real.publicFlags);
         setProp("flags", flags ?? real.flags);
@@ -196,6 +198,10 @@ function hookProfile(profile: any, userId: string) {
         if (pd.profileEffectId) {
             merged.profileEffectId = pd.profileEffectId;
             merged.profileEffect = { expireAt: null, skuId: pd.profileEffectId };
+            merged.premiumType ??= 2;
+        }
+        if (pd.profileFrameId) {
+            merged.profileFrame = { expiresAt: null, skuId: pd.profileFrameId };
             merged.premiumType ??= 2;
         }
 

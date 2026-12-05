@@ -9,6 +9,7 @@ import { findAssetId } from "@lib/api/assets";
 import { writeDocument } from "@lib/api/native/fs";
 import { flushStorages } from "@lib/api/storage";
 import { flushStorage } from "@core/vendetta/storage";
+import { t } from "@core/i18n";
 import { registerSection } from "@ui/settings";
 import { disablePlugin, enablePlugin, isPluginEnabled, registeredPlugins, pluginSettings } from "@lib/addons/plugins";
 import { loadMoggcordPlugin } from "@plugins";
@@ -69,6 +70,7 @@ updater.subscribe(announce);
 export const confirmRuntimeUpdate = () => nativeUpdater?.confirm(MOGGCORD_MOBILE_VERSION);
 
 const runtime = {
+    t,
     snapshot: () => ({
         plugins: manifest.map(info => ({
             id: info.id, title: info.name, priority: info.popular ?? 10000,

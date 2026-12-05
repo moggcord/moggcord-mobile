@@ -9,14 +9,11 @@ const warning = "#ffcb84";
 const error = "#ff9aa6";
 const hot = "#f28bb7";
 const tabs = ["Home", "Plugins", "Community", "Settings"];
-const sections = [["plugin", "Plugins"], ["theme", "Themes"], ["saved", "Saved"]];
-const pluginFilters = [["all", "All"], ["on", "On"], ["off", "Off"], ["settings", "Settings"]];
 // Category tabs of the plugin menu, drawn with Discord's own icons
 const categories = [["All", ""], ["Chat", "ChatIcon"], ["Utility", "WrenchIcon"], ["Fun", "SparklesIcon"], ["Voice", "VoiceNormalIcon"],
   ["Privacy", "ShieldIcon"], ["Media", "ImageIcon"], ["Servers", "ServerIcon"], ["Friends", "FriendsIcon"],
   ["Appearance", "PaintPaletteIcon"], ["Customisation", "PencilIcon"], ["Notifications", "BellIcon"], ["Emotes", "ReactionIcon"]];
 const categoryIcons = Object.fromEntries(categories);
-const railLabels = { Customisation: "Custom", Notifications: "Alerts" };
 const railItem = 66;
 const runningChips = 20;
 const emptyResults = { entries: [], total: 0, next: 0, error: "" };
@@ -29,7 +26,7 @@ const digitRows = (() => {
     random() < 0.46 ? glyphs[Math.floor(random() * glyphs.length)] : " ").join(" "));
 })();
 
-function useResults(React, key, offset, retry, load) {
+function useResults(React, key, offset, retry, load, t) {
   const [value, setValue] = React.useState({ key: "", ...emptyResults, loading: false });
   React.useEffect(() => {
     if (!key) return;
@@ -41,7 +38,7 @@ function useResults(React, key, offset, retry, load) {
     const timeout = setTimeout(() => {
       current = false;
       controller?.abort();
-      setValue(old => ({ ...old, loading: false, error: "The catalog took too long to respond." }));
+      setValue(old => ({ ...old, loading: false, error: t("The catalog took too long to respond.") }));
     }, 10000);
     const timer = setTimeout(() => {
       load(controller?.signal).then(result => {
@@ -53,7 +50,7 @@ function useResults(React, key, offset, retry, load) {
             loading: false, error: "" };
         });
       }).catch(() => {
-        if (current) setValue(old => ({ ...old, loading: false, error: "Could not load the catalog." }));
+        if (current) setValue(old => ({ ...old, loading: false, error: t("Could not load the catalog.") }));
       }).finally(() => clearTimeout(timeout));
     }, offset ? 0 : 220);
     return () => {
@@ -263,6 +260,7 @@ function stylesFor(color, ios) {
 }
 
 export function createMobileScreen(React, RN, store, runtime) {
+  const t = runtime.t ?? ((text, vars) => vars ? text.replace(/\{(\w+)\}/g, (match, key) => key in vars ? String(vars[key]) : match) : text);
   const h = React.createElement;
   const { View, Text, Image, Pressable, ScrollView, TextInput, ActivityIndicator, Linking, Modal } = RN;
   const ios = RN.Platform?.OS === "ios";
@@ -390,9 +388,9 @@ export function createMobileScreen(React, RN, store, runtime) {
       h(View, { style: s.heroBody },
         h(Rise, { delay: 120, style: s.countRow },
           h(AText, { style: [s.count, pop ? { transform: [{ scale: pop }] } : null], testID: "home-enabled-count", accessibilityLiveRegion: "polite",
-            accessibilityLabel: ready ? count + " of " + total + " plugins running" : "Loading" }, ready ? String(count) : "–"),
+            accessibilityLabel: ready ? t("{count} of {total} plugins running", { count, total }) : t("Loading") }, ready ? String(count) : "–"),
           h(Text, { style: s.countTotal }, "/ " + total)),
-        h(Rise, { delay: 230 }, h(Text, { style: s.countLabel }, "plugins running")),
+        h(Rise, { delay: 230 }, h(Text, { style: s.countLabel }, t("plugins running"))),
         h(Rise, { delay: 320, style: s.heroActions }, children)));
   }
 
@@ -418,11 +416,11 @@ export function createMobileScreen(React, RN, store, runtime) {
       if (first.current) { first.current = false; return; }
       animate(highlight, plugin.enabled ? 1 : 0, { duration: 280 });
     }, [plugin.enabled]);
-    const detail = plugin.busy ? ["Applying…", warning] : plugin.failed ? ["Could not start", error]
-      : unavailable ? ["Waiting for Discord", color.faint] : [plugin.description, color.muted];
+    const detail = plugin.busy ? [t("Applying…"), warning] : plugin.failed ? [t("Could not start"), error]
+      : unavailable ? [t("Waiting for Discord"), color.faint] : [t(plugin.description), color.muted];
     return h(Pressable, {
       onPress: () => onOpen(plugin), onLongPress: () => onOpen(plugin), accessibilityRole: "button",
-      accessibilityLabel: plugin.title, accessibilityHint: "Shows details", testID: "plugin-row-" + plugin.id,
+      accessibilityLabel: plugin.title, accessibilityHint: t("Shows details"), testID: "plugin-row-" + plugin.id,
       style: ({ pressed }) => [s.plugin, pressed && { backgroundColor: color.text + "08" }]
     },
     h(AView, { pointerEvents: "none", style: [fill, s.pluginOn, { opacity: highlight || (plugin.enabled ? 1 : 0) }] }),
@@ -467,7 +465,7 @@ export function createMobileScreen(React, RN, store, runtime) {
     const community = tab === "Community" && section !== "saved";
     const requestKey = community ? JSON.stringify(["community", section, communitySearch]) : "";
     const results = useResults(React, requestKey, 0, retry, async signal =>
-      ({ entries: await loadLibrary(section, communitySearch, { signal }), total: 0, next: 0 }));
+      ({ entries: await loadLibrary(section, communitySearch, { signal }), total: 0, next: 0 }), t);
     const enter = useValue(1);
     const dockPosition = useValue(0);
     const railPosition = useValue(0);
@@ -498,7 +496,7 @@ export function createMobileScreen(React, RN, store, runtime) {
         preferencesRef.current = next;
         setPreferences(next);
       }).catch(() => {
-        if (mounted) setNotice("Could not load saved preferences.");
+        if (mounted) setNotice(t("Could not load saved preferences."));
       }).finally(() => {
         if (mounted) setReady(true);
       });
@@ -550,10 +548,10 @@ export function createMobileScreen(React, RN, store, runtime) {
       try {
         const restored = !updatePlugins || await runtime.setEnabled(next.enabledPlugins);
         await store.save(next);
-        if (current === writeId.current) setNotice(store.persistent ? message : "Changes apply for this session.");
+        if (current === writeId.current) setNotice(store.persistent ? message : t("Changes apply for this session."));
         return restored !== false;
       } catch {
-        if (current === writeId.current) setNotice("Preferences could not be saved.");
+        if (current === writeId.current) setNotice(t("Preferences could not be saved."));
         return false;
       }
     }
@@ -588,13 +586,13 @@ export function createMobileScreen(React, RN, store, runtime) {
 
     async function open(url) {
       try { await Linking.openURL(url); }
-      catch { setNotice("Could not open this link."); }
+      catch { setNotice(t("Could not open this link.")); }
     }
 
     // Discord shows its own invite screen and the user decides there whether to join. Nothing here accepts an invite.
     async function openSupportServer() {
       try { await (runtime.openInvite ? runtime.openInvite(DISCORD_SERVER) : Linking.openURL(DISCORD_SERVER)); }
-      catch { setNotice("Could not open the invite."); return; }
+      catch { setNotice(t("Could not open the invite.")); return; }
       if (!preferencesRef.current.supportCardDismissed) void apply({ ...preferencesRef.current, supportCardDismissed: true });
     }
 
@@ -616,18 +614,18 @@ export function createMobileScreen(React, RN, store, runtime) {
     const restarting = state.pluginRestart === "restarting";
 
     function restartContent() {
-      const text = restarting ? "Saving changes and restarting Discord…"
-        : state.pluginRestart === "failed" ? "Could not restart. Try again or reopen Discord."
-        : state.canRestartDiscord ? "Apply your plugin changes." : "Close and reopen Discord to apply your plugin changes.";
+      const text = restarting ? t("Saving changes and restarting Discord…")
+        : state.pluginRestart === "failed" ? t("Could not restart. Try again or reopen Discord.")
+        : state.canRestartDiscord ? t("Apply your plugin changes.") : t("Close and reopen Discord to apply your plugin changes.");
       return [
         restarting ? h(ActivityIndicator, { key: "icon", color: hot, size: "small" }) : h(View, { key: "icon" }, icon("update", 20, hot)),
         h(View, { key: "text", style: [s.grow, { marginLeft: 12, marginRight: 8 }] },
-          h(Text, { style: [s.label, { fontSize: 13.5 }] }, restarting ? "Restarting Discord" : "Restart Discord"),
+          h(Text, { style: [s.label, { fontSize: 13.5 }] }, restarting ? t("Restarting Discord") : t("Restart Discord")),
           h(Text, { style: s.caption, numberOfLines: 2, accessibilityLiveRegion: "polite" }, text)),
-        state.canRestartDiscord ? h(View, { key: "action" }, button("Restart", () => {
+        state.canRestartDiscord ? h(View, { key: "action" }, button(t("Restart"), () => {
           RN.Keyboard?.dismiss?.();
           void runtime.restartForPluginChanges();
-        }, { primary: true, disabled: restarting, accessibilityLabel: "Restart now" })) : null
+        }, { primary: true, disabled: restarting, accessibilityLabel: t("Restart now") })) : null
       ];
     }
 
@@ -659,8 +657,8 @@ export function createMobileScreen(React, RN, store, runtime) {
           autoCorrect: false, autoCapitalize: "none", returnKeyType: "search", maxLength: 100,
           style: [s.searchInput, { marginLeft: 10 }], testID
         }),
-        value ? h(Pressable, { onPress: () => onChangeText(""), accessibilityRole: "button", accessibilityLabel: "Clear search",
-          style: ({ pressed }) => [s.clear, pressed && s.pressed] }, h(Text, { style: [s.caption, { fontWeight: "600" }] }, "Clear")) : null);
+        value ? h(Pressable, { onPress: () => onChangeText(""), accessibilityRole: "button", accessibilityLabel: t("Clear search"),
+          style: ({ pressed }) => [s.clear, pressed && s.pressed] }, h(Text, { style: [s.caption, { fontWeight: "600" }] }, t("Clear"))) : null);
     }
 
     function status(text) {
@@ -680,7 +678,7 @@ export function createMobileScreen(React, RN, store, runtime) {
     function changePlugin(plugin, enable) {
       if (runtime.setPluginEnabled) {
         void runtime.setPluginEnabled(plugin.id, enable).then(() => apply(preferencesRef.current))
-          .catch(() => setNotice("Could not save this plugin change."));
+          .catch(() => setNotice(t("Could not save this plugin change.")));
         return;
       }
       const current = preferencesRef.current;
@@ -706,27 +704,27 @@ export function createMobileScreen(React, RN, store, runtime) {
 
     function openPluginSettings(plugin) {
       try { setPluginSettings(() => runtime.settingsComponent(plugin.id)); }
-      catch { setNotice("Could not open this plugin's settings."); }
+      catch { setNotice(t("Could not open this plugin's settings.")); }
     }
 
     function pluginStatus(plugin) {
-      if (plugin.busy) return ["Applying…", warning];
-      if (plugin.failed) return ["Could not start", error];
-      if (plugin.active) return ["Running", success];
-      if (!plugin.available) return ["Waiting for Discord", color.muted];
-      if (plugin.enabled) return ["Waiting to start", warning];
-      return ["Off", color.muted];
+      if (plugin.busy) return [t("Applying…"), warning];
+      if (plugin.failed) return [t("Could not start"), error];
+      if (plugin.active) return [t("Running"), success];
+      if (!plugin.available) return [t("Waiting for Discord"), color.muted];
+      if (plugin.enabled) return [t("Waiting to start"), warning];
+      return [t("Off"), color.muted];
     }
 
     function pluginSheet() {
       const plugin = sheet && byId.get(sheet);
       if (!plugin || !Modal) return null;
       const [label, tone] = pluginStatus(plugin);
-      const extra = plugin.active && plugin.id === "calltimer" ? (state.callStarted == null ? "No active call" : duration(state.callStarted, time))
+      const extra = plugin.active && plugin.id === "calltimer" ? (state.callStarted == null ? t("No active call") : duration(state.callStarted, time))
         : plugin.active && plugin.id === "fakedeafen" ? state.fakeStatus : "";
       return h(Modal, { visible: true, transparent: true, animationType: "none", statusBarTranslucent: true, onRequestClose: () => closeSheet() },
         h(AView, { style: [s.backdrop, sheetShown ? { opacity: sheetShown } : null] },
-          h(Pressable, { style: fill, onPress: () => closeSheet(), accessibilityRole: "button", accessibilityLabel: "Close details" })),
+          h(Pressable, { style: fill, onPress: () => closeSheet(), accessibilityRole: "button", accessibilityLabel: t("Close details") })),
         h(AView, { style: [s.sheet, sheetShown ? { transform: [{ translateY: mix(sheetShown, 420, 0) }] } : null], accessibilityViewIsModal: true },
           h(View, { style: s.grab }),
           h(View, { style: s.row },
@@ -734,14 +732,15 @@ export function createMobileScreen(React, RN, store, runtime) {
             h(View, { style: s.grow },
               h(Text, { style: s.sheetTitle, numberOfLines: 2, accessibilityRole: "header" }, plugin.title),
               h(View, { style: [s.metaRow, { marginTop: 6 }] }, plugin.tags.map(tag =>
-                h(View, { key: tag, style: s.meta }, h(Text, { style: s.metaText }, tag)))))),
+                h(View, { key: tag, style: s.meta }, h(Text, { style: s.metaText }, t(tag))))))),
           h(View, { style: [s.row, { marginTop: 18 }] }, badge(label, tone),
             extra ? h(Text, { style: [s.caption, { marginLeft: 10 }] }, extra) : null),
-          h(Text, { style: s.sheetDescription }, plugin.description || "No description yet."),
-          button(plugin.enabled ? "Turn off" : "Turn on", () => changePlugin(plugin, !plugin.enabled), {
-            primary: !plugin.enabled, wide: true, disabled: pluginLocked(plugin), accessibilityLabel: (plugin.enabled ? "Turn off " : "Turn on ") + plugin.title
+          h(Text, { style: s.sheetDescription }, plugin.description ? t(plugin.description) : t("No description yet.")),
+          button(plugin.enabled ? t("Turn off") : t("Turn on"), () => changePlugin(plugin, !plugin.enabled), {
+            primary: !plugin.enabled, wide: true, disabled: pluginLocked(plugin),
+            accessibilityLabel: plugin.enabled ? t("Turn off {name}", { name: plugin.title }) : t("Turn on {name}", { name: plugin.title })
           }),
-          plugin.hasSettings ? button("Plugin settings", () => closeSheet(() => setTimeout(() => openPluginSettings(plugin), 60)), {
+          plugin.hasSettings ? button(t("Plugin settings"), () => closeSheet(() => setTimeout(() => openPluginSettings(plugin), 60)), {
             wide: true, leading: h(Image, { source: gear, style: { width: 17, height: 17, tintColor: color.text, resizeMode: "contain" } })
           }) : null));
     }
@@ -762,22 +761,23 @@ export function createMobileScreen(React, RN, store, runtime) {
       const counts = { all: plugins.length, on: enabledCount, off: plugins.length - enabledCount, settings: plugins.filter(plugin => plugin.hasSettings).length };
       const row = ({ item }) => h(PluginRow, { plugin: item, ready, restarting, color, s, gear, onToggle: changePlugin, onOpen: openSheet });
       const meta = h(View, { key: "meta", style: s.listMeta },
-        h(Text, { style: [s.caption, { fontWeight: "600" }] }, category === "All" ? "All plugins" : category),
-        h(Text, { style: [s.caption, { color: color.faint }] }, visible.length + (visible.length === 1 ? " plugin" : " plugins")));
+        h(Text, { style: [s.caption, { fontWeight: "600" }] }, category === "All" ? t("All plugins") : t(category)),
+        h(Text, { style: [s.caption, { color: color.faint }] }, visible.length === 1
+          ? t("{count} plugin", { count: visible.length }) : t("{count} plugins", { count: visible.length })));
       const empty = h(View, { style: s.emptyList },
-        h(Text, { style: [s.label, { marginBottom: 6 }] }, "No plugins match"),
-        h(Text, { style: [s.text, { textAlign: "center", marginBottom: 14 }] }, "Try another name or category."),
-        button("Show all plugins", () => { setSearch(""); setCategory("All"); setPluginFilter("all"); }));
+        h(Text, { style: [s.label, { marginBottom: 6 }] }, t("No plugins match")),
+        h(Text, { style: [s.text, { textAlign: "center", marginBottom: 14 }] }, t("Try another name or category.")),
+        button(t("Show all plugins"), () => { setSearch(""); setCategory("All"); setPluginFilter("all"); }));
       return h(View, { style: s.grow },
         h(View, { style: s.pluginHead },
           h(View, { style: [s.between, { alignItems: "flex-end" }] },
-            h(View, { style: s.grow }, heading("Plugins", "Find a plugin and make it yours.")),
+            h(View, { style: s.grow }, heading(t("Plugins"), t("Find a plugin and make it yours."))),
             h(View, { style: [s.meter, { marginBottom: 22 }] },
-              h(Text, { style: s.meterValue }, String(enabledCount), h(Text, { style: s.meterTotal }, " / " + plugins.length + " on")),
+              h(Text, { style: s.meterValue }, String(enabledCount), h(Text, { style: s.meterTotal }, " / " + t("{count} on", { count: plugins.length }))),
               h(View, { style: s.meterBar }, h(View, { style: [s.meterFill, { width: Math.max(3, enabledCount / Math.max(1, plugins.length) * 100) + "%" }] })))),
-          searchBox(search, setSearch, "Search " + plugins.length + " plugins", "plugin-search"),
+          searchBox(search, setSearch, t("Search {count} plugins", { count: plugins.length }), "plugin-search"),
           h(Segmented, { s, color, value: pluginFilter, onChange: setPluginFilter,
-            items: pluginFilters.map(([id, label]) => [id, label, counts[id]]) })),
+            items: [["all", t("All")], ["on", t("On")], ["off", t("Off")], ["settings", t("Settings")]].map(([id, label]) => [id, label, counts[id]]) })),
         h(View, { style: s.menu },
           h(ScrollView, { style: s.rail, contentContainerStyle: s.railContent, showsVerticalScrollIndicator: false, accessibilityRole: "tablist" },
             h(AView, { pointerEvents: "none", style: [s.railIndicator, { transform: [{ translateY: railPosition
@@ -786,10 +786,11 @@ export function createMobileScreen(React, RN, store, runtime) {
               const selected = name === category;
               const active = name === "All" ? 0 : plugins.filter(plugin => plugin.enabled && plugin.tags.includes(name)).length;
               const tint = selected ? color.accent : color.faint;
-              return h(Pressable, { key: name, onPress: () => setCategory(name), accessibilityRole: "tab", accessibilityLabel: name,
+              return h(Pressable, { key: name, onPress: () => setCategory(name), accessibilityRole: "tab", accessibilityLabel: t(name),
                 accessibilityState: { selected }, testID: "category-" + name.toLowerCase(), style: ({ pressed }) => [s.railButton, pressed && { opacity: 0.7 }] },
               iconName ? discordIcon(iconName, "plugins", 21, tint) : icon("plugins", 21, tint),
-              h(Text, { style: [s.railText, selected && { color: color.text }], numberOfLines: 1 }, railLabels[name] || name),
+              h(Text, { style: [s.railText, selected && { color: color.text }], numberOfLines: 1 },
+                name === "Customisation" ? t("Custom") : name === "Notifications" ? t("Alerts") : t(name)),
               active ? h(View, { style: s.railBadge }, h(Text, { style: s.railBadgeText }, String(active))) : null);
             })),
           FlatList ? h(FlatList, { style: s.list, contentContainerStyle: s.listContent, data: visible, renderItem: row,
@@ -804,19 +805,19 @@ export function createMobileScreen(React, RN, store, runtime) {
       const entries = section === "saved" ? preferences.saved : results.entries;
       const bookmark = iconSource("BookmarkIcon");
       return h(React.Fragment, null,
-        heading("Community", "Browse uploads and save your favorites on this device."),
+        heading(t("Community"), t("Browse uploads and save your favorites on this device.")),
         h(Segmented, { s, color, value: section, onChange: id => { setCommunitySearch(""); setSection(id); },
-          items: sections.map(([id, label]) => [id, label, id === "saved" && preferences.saved.length ? preferences.saved.length : null]) }),
+          items: [["plugin", t("Plugins")], ["theme", t("Themes")], ["saved", t("Saved")]].map(([id, label]) => [id, label, id === "saved" && preferences.saved.length ? preferences.saved.length : null]) }),
         section === "theme" && runtime.openThemeLibrary ? h(View, { style: s.libraryCard },
           h(Glow, { color: color.accent, opacity: 0.25, style: { position: "absolute", top: -90, right: -90, width: 240, height: 240 } }),
-          h(Text, { style: [s.label, { fontWeight: "700" }] }, "Mobile themes"),
-          h(Text, { style: [s.text, { marginTop: 4, marginBottom: 14 }] }, "Download colors for Discord on Android and iOS. Restart Discord to apply a theme."),
-          button("Open Theme Library", () => void runtime.openThemeLibrary().catch(() => setNotice("Could not open Theme Library.")),
+          h(Text, { style: [s.label, { fontWeight: "700" }] }, t("Mobile themes")),
+          h(Text, { style: [s.text, { marginTop: 4, marginBottom: 14 }] }, t("Download colors for Discord on Android and iOS. Restart Discord to apply a theme.")),
+          button(t("Open Theme Library"), () => void runtime.openThemeLibrary().catch(() => setNotice(t("Could not open Theme Library."))),
             { primary: true, wide: true, disabled: restarting })) : null,
-        community ? h(View, { style: { marginTop: 14 } }, searchBox(communitySearch, setCommunitySearch, "Search uploads", "community-search")) : null,
+        community ? h(View, { style: { marginTop: 14 } }, searchBox(communitySearch, setCommunitySearch, t("Search uploads"), "community-search")) : null,
         h(View, { style: { height: 14 } }),
-        results.loading ? h(ActivityIndicator, { color: color.accent, accessibilityLabel: "Loading uploads", style: { marginVertical: 16 } }) : null,
-        results.error ? h(View, { style: [s.panel, s.padded] }, status(results.error), button("Try again", () => setRetry(value => value + 1))) : null,
+        results.loading ? h(ActivityIndicator, { color: color.accent, accessibilityLabel: t("Loading uploads"), style: { marginVertical: 16 } }) : null,
+        results.error ? h(View, { style: [s.panel, s.padded] }, status(results.error), button(t("Try again"), () => setRetry(value => value + 1))) : null,
         entries.map(entry => {
           const saved = preferences.saved.some(item => item.id === entry.id);
           const bundledId = bundledPluginId(entry);
@@ -826,30 +827,30 @@ export function createMobileScreen(React, RN, store, runtime) {
             h(View, { style: [s.row, { alignItems: "flex-start" }] },
               h(View, { style: s.grow },
                 h(Text, { style: s.uploadName }, entry.name),
-                h(View, { style: s.metaRow }, [entry.kind === "theme" ? "Theme" : "Plugin", entry.version && "v" + entry.version,
-                  entry.author && "by " + entry.author].filter(Boolean).map(text => h(View, { key: text, style: s.meta }, h(Text, { style: s.metaText }, text))))),
+                h(View, { style: s.metaRow }, [entry.kind === "theme" ? t("Theme") : t("Plugin"), entry.version && "v" + entry.version,
+                  entry.author && t("by {author}", { author: entry.author })].filter(Boolean).map(text => h(View, { key: text, style: s.meta }, h(Text, { style: s.metaText }, text))))),
               h(Pressable, {
                 onPress: () => void apply(toggleSaved(preferencesRef.current, entry)), disabled: !ready || restarting,
-                accessibilityRole: "button", accessibilityLabel: (saved ? "Remove " : "Save ") + entry.name, accessibilityState: { selected: saved },
+                accessibilityRole: "button", accessibilityLabel: saved ? t("Remove {name}", { name: entry.name }) : t("Save {name}", { name: entry.name }), accessibilityState: { selected: saved },
                 style: ({ pressed }) => [s.save, saved && { borderColor: color.primaryLight }, pressed && s.pressed]
               }, saved ? h(Fill, { from: color.primaryLight, to: color.primary }) : null,
               bookmark != null ? h(Image, { source: bookmark, style: { width: 15, height: 15, marginRight: 6, resizeMode: "contain",
                 tintColor: saved ? color.onPrimary : color.muted } }) : null,
-              h(Text, { style: [s.buttonText, { fontSize: 12.5 }, saved && { color: color.onPrimary }] }, saved ? "Saved" : "Save"))),
+              h(Text, { style: [s.buttonText, { fontSize: 12.5 }, saved && { color: color.onPrimary }] }, saved ? t("Saved") : t("Save")))),
             entry.description ? h(Text, { style: [s.text, { marginTop: 10 }], numberOfLines: 4 }, entry.description) : null,
             h(View, { style: [s.filters, { marginTop: 12, marginBottom: -8 }] },
-              plugin ? button(canEnable ? "Enable mobile plugin" : "View mobile plugin", () => {
+              plugin ? button(canEnable ? t("Enable mobile plugin") : t("View mobile plugin"), () => {
                 setSearch(plugin.title);
                 setCategory("All");
                 setPluginFilter("all");
                 go("Plugins");
                 if (canEnable) changePlugin(plugin, true);
               }, { primary: true, filter: true, disabled: !ready || plugin.busy }) : null,
-              button("View upload", () => void open(libraryUrl(entry.kind, entry.name)), { filter: true,
+              button(t("View upload"), () => void open(libraryUrl(entry.kind, entry.name)), { filter: true,
                 leading: icon("external", 15, color.muted) })));
         }),
         !entries.length && !results.loading && !results.error
-          ? status(section === "saved" ? "Your saved uploads will appear here. Tap Save on any upload to keep it." : "No uploads found.") : null);
+          ? status(section === "saved" ? t("Your saved uploads will appear here. Tap Save on any upload to keep it.") : t("No uploads found.")) : null);
     }
 
     function settingsView() {
@@ -857,34 +858,34 @@ export function createMobileScreen(React, RN, store, runtime) {
       const updating = update && ["checking", "downloading", "restarting"].includes(update.phase);
       const updateTone = update?.phase === "error" ? error : update?.phase === "available" || update?.phase === "pending" ? color.accent
         : update?.supported ? success : color.muted;
-      const updatePill = update?.phase === "available" ? "Version " + update.availableVersion + " available"
-        : update?.phase === "pending" ? "Restart to finish" : "v" + update?.version + " installed";
+      const updatePill = update?.phase === "available" ? t("Version {version} available", { version: update.availableVersion })
+        : update?.phase === "pending" ? t("Restart to finish") : t("v{version} installed", { version: update?.version });
       const check = iconSource("CheckmarkLargeIcon");
       return h(React.Fragment, null,
-        heading("Settings", "Personalize Moggcord and back up your preferences."),
+        heading(t("Settings"), t("Personalize Moggcord and back up your preferences.")),
         update ? h(View, { style: s.updateCard, onLayout: sectionLayout("updates"), testID: "settings-updates" },
           h(Glow, { color: color.accent, opacity: 0.22, style: { position: "absolute", top: -120, right: -110, width: 300, height: 300 } }),
           h(View, { style: s.row },
             h(View, { style: s.updateLogo }, h(Image, { source: { uri: logo }, style: { width: 38, height: 38, resizeMode: "contain" }, accessible: false })),
             h(View, { style: s.grow },
-              h(Text, { style: s.cardTitle }, "Moggcord updates"),
+              h(Text, { style: s.cardTitle }, t("Moggcord updates")),
               h(View, { style: { marginTop: 6 } }, badge(updatePill, updateTone)))),
           h(Text, { style: [s.text, { marginTop: 14 }], accessibilityLiveRegion: "polite" }, update.message),
           update.recoveryNotice ? h(Text, { style: [s.caption, { marginTop: 8 }] }, update.recoveryNotice) : null,
           h(View, { style: [s.filters, { marginTop: 16, marginBottom: -8, alignItems: "center" }] },
             updating ? h(ActivityIndicator, { color: color.accent, style: { marginRight: 12, marginBottom: 8 } }) : null,
-            update.supported ? update.phase === "available" ? null : button("Check for updates", () => void runtime.checkForUpdates(), {
+            update.supported ? update.phase === "available" ? null : button(t("Check for updates"), () => void runtime.checkForUpdates(), {
               filter: true, disabled: updating || update.phase === "pending", leading: icon("update", 17, color.text)
-            }) : button("Downloads", () => void open(origin + "/#download"), { filter: true, leading: icon("external", 15, color.muted) }),
-            update.phase === "available" ? button("Update and restart", () => void runtime.installUpdate(), { primary: true, filter: true }) : null,
-            update.phase === "pending" ? button("Restart now", () => void runtime.restartApp(), { primary: true, filter: true }) : null)) : null,
+            }) : button(t("Downloads"), () => void open(origin + "/#download"), { filter: true, leading: icon("external", 15, color.muted) }),
+            update.phase === "available" ? button(t("Update and restart"), () => void runtime.installUpdate(), { primary: true, filter: true }) : null,
+            update.phase === "pending" ? button(t("Restart now"), () => void runtime.restartApp(), { primary: true, filter: true }) : null)) : null,
         h(View, { onLayout: sectionLayout("appearance"), testID: "settings-appearance" },
-          sectionHead("Appearance", h(Text, { style: s.hint }, "Colors for this panel")),
+          sectionHead(t("Appearance"), h(Text, { style: s.hint }, t("Colors for this panel"))),
           h(View, { style: s.palettes, accessibilityRole: "radiogroup" }, Object.entries(palettes).map(([id, palette], index) => {
             const selected = preferences.palette === id;
             return h(Pressable, {
               key: id, disabled: !ready,
-              onPress: () => void apply({ ...preferencesRef.current, palette: id }, palette.name + " selected."),
+              onPress: () => void apply({ ...preferencesRef.current, palette: id }, t("{name} selected.", { name: palette.name })),
               accessibilityRole: "radio", accessibilityLabel: palette.name, accessibilityState: { checked: selected, selected, disabled: !ready },
               style: ({ pressed }) => [s.palette, index > 0 && { marginLeft: 10 }, selected && s.paletteSelected, pressed && s.pressed]
             }, h(View, { style: [s.palettePreview, { backgroundColor: palette.background }] },
@@ -903,38 +904,38 @@ export function createMobileScreen(React, RN, store, runtime) {
 
         runtime.shareConfig ? h(View, { style: [s.panel, { marginBottom: 20 }], onLayout: sectionLayout("share"), testID: "settings-share" },
           h(Text, { style: [s.caption, { paddingHorizontal: 16, paddingTop: 14, paddingBottom: 4 }] },
-            "Share with Moggcord users on phone and PC. Long-pressing a shared post previews a profile or imports a config."),
-          actionRow("appearance", "Share my Custom Profile", "Saving shares it in #profiles. Email and phone stay private.", () => runtime.shareProfile(), {
+            t("Share with Moggcord users on phone and PC. Long-pressing a shared post previews a profile or imports a config.")),
+          actionRow("appearance", t("Share my Custom Profile"), t("Saving shares it in #profiles. Email and phone stay private."), () => runtime.shareProfile(), {
             testID: "share-profile"
           }),
-          actionRow("plugins", "Share my config", "Your plugins and simple settings in #configs", () => runtime.shareConfig(), {
+          actionRow("plugins", t("Share my config"), t("Your plugins and simple settings in #configs"), () => runtime.shareConfig(), {
             divider: true, testID: "share-config"
           }),
-          actionRow("backup", "Copy my config", "To send it to a friend or keep it", () => runtime.copyConfig(), { divider: true, testID: "copy-config" }),
-          actionRow("update", "Import a config", "Paste one and see what changes first", () => runtime.importConfig(), {
+          actionRow("backup", t("Copy my config"), t("To send it to a friend or keep it"), () => runtime.copyConfig(), { divider: true, testID: "copy-config" }),
+          actionRow("update", t("Import a config"), t("Paste one and see what changes first"), () => runtime.importConfig(), {
             divider: true, testID: "import-config"
           })) : null,
         h(View, { style: s.panel, onLayout: sectionLayout("backup"), testID: "settings-backup" },
-          actionRow("backup", "Backup & Restore", "Color, saved items and plugin switches.", () => setBackupOpen(value => !value), {
+          actionRow("backup", t("Backup & Restore"), t("Color, saved items and plugin switches."), () => setBackupOpen(value => !value), {
             expanded: backupOpen
           }),
           backupOpen ? h(View, { style: [s.padded, s.divider] },
             h(TextInput, {
               style: [s.input, { minHeight: 118, textAlignVertical: "top", fontSize: 12.5 }], value: backup, onChangeText: setBackup,
-              multiline: true, maxLength: 65536, autoCapitalize: "none", autoCorrect: false, placeholder: "Paste your mobile backup",
-              placeholderTextColor: color.faint, accessibilityLabel: "Moggcord Mobile backup JSON"
+              multiline: true, maxLength: 65536, autoCapitalize: "none", autoCorrect: false, placeholder: t("Paste your mobile backup"),
+              placeholderTextColor: color.faint, accessibilityLabel: t("Moggcord Mobile backup JSON")
             }),
             h(View, { style: [s.filters, { marginBottom: -8 }] },
-              button("Show backup", () => setBackup(JSON.stringify(preferencesRef.current, null, 2)), { filter: true, disabled: !ready }),
-              button("Restore", () => {
-                try { void apply(readBackup(backup), "Mobile settings restored.", true); }
-                catch { setNotice("Choose valid Moggcord Mobile backup JSON."); }
+              button(t("Show backup"), () => setBackup(JSON.stringify(preferencesRef.current, null, 2)), { filter: true, disabled: !ready }),
+              button(t("Restore"), () => {
+                try { void apply(readBackup(backup), t("Mobile settings restored."), true); }
+                catch { setNotice(t("Choose valid Moggcord Mobile backup JSON.")); }
               }, { primary: true, filter: true, disabled: !ready || !backup.trim() }))) : null,
-          actionRow("status", "Service status", "Moggcord services", () => void open(origin + "/status"), { trailing: "external", divider: true }),
-          actionRow("community", "Support server", "Help, update news and bug reports", () => void openSupportServer(), {
+          actionRow("status", t("Service status"), t("Moggcord services"), () => void open(origin + "/status"), { trailing: "external", divider: true }),
+          actionRow("community", t("Support server"), t("Help, update news and bug reports"), () => void openSupportServer(), {
             divider: true, testID: "settings-support"
           })),
-        h(Text, { style: s.about }, "Moggcord Mobile " + MOGGCORD_MOBILE_VERSION + "\nAn independent project. Not affiliated with Discord."));
+        h(Text, { style: s.about }, "Moggcord Mobile " + MOGGCORD_MOBILE_VERSION + "\n" + t("An independent project. Not affiliated with Discord.")));
     }
 
     function homeView() {
@@ -942,8 +943,8 @@ export function createMobileScreen(React, RN, store, runtime) {
         .sort((a, b) => (a.priority ?? 10000) - (b.priority ?? 10000) || a.title.localeCompare(b.title));
       const quick = [...plugins].sort((a, b) => (a.priority ?? 10000) - (b.priority ?? 10000) || a.title.localeCompare(b.title)).slice(0, 8);
       const update = state.updater;
-      const updateLabel = update?.phase === "available" ? "Update available"
-        : update?.phase === "pending" ? "Update ready" : "Check for updates";
+      const updateLabel = update?.phase === "available" ? t("Update available")
+        : update?.phase === "pending" ? t("Update ready") : t("Check for updates");
 
       function homeLink(name, label, description, onPress, { external = false, divider = true } = {}) {
         return h(Pressable, { onPress, accessibilityRole: external ? "link" : "button", accessibilityLabel: label,
@@ -964,29 +965,29 @@ export function createMobileScreen(React, RN, store, runtime) {
             h(View, { style: s.supportIcon }, h(Fill, { from: color.primaryLight, to: color.primary, radius: 15 }),
               discordIcon("ClydeIcon", "community", 24, color.onPrimary)),
             h(View, { style: s.grow },
-              h(Text, { style: s.cardTitle, accessibilityRole: "header" }, "Join the Moggcord server"),
+              h(Text, { style: s.cardTitle, accessibilityRole: "header" }, t("Join the Moggcord server")),
               h(Text, { style: [s.caption, { marginTop: 2 }] }, DISCORD_SERVER.replace(/^https:\/\//, "")))),
-          h(View, { style: [s.metaRow, { marginTop: 14 }] }, ["Help", "Update news", "Bug reports"].map(text =>
+          h(View, { style: [s.metaRow, { marginTop: 14 }] }, [t("Help"), t("Update news"), t("Bug reports")].map(text =>
             h(View, { key: text, style: s.meta }, h(Text, { style: s.metaText }, text)))),
           h(View, { style: [s.filters, { marginTop: 12, marginBottom: -8 }] },
-            button("Join server", () => void openSupportServer(), { primary: true, filter: true, accessibilityLabel: "Join the Moggcord server" }),
-            button("Not now", () => void apply({ ...preferencesRef.current, supportCardDismissed: true }, "You can join later from Settings."),
+            button(t("Join server"), () => void openSupportServer(), { primary: true, filter: true, accessibilityLabel: t("Join the Moggcord server") }),
+            button(t("Not now"), () => void apply({ ...preferencesRef.current, supportCardDismissed: true }, t("You can join later from Settings.")),
               { filter: true })),
-          h(Text, { style: [s.hint, { marginTop: 10 }] }, "Opens Discord's invite screen. You decide there whether to join.")));
+          h(Text, { style: [s.hint, { marginTop: 10 }] }, t("Opens Discord's invite screen. You decide there whether to join."))));
       }
 
       return h(React.Fragment, null,
         h(Hero, { count: enabled.length, total: plugins.length, ready, color, s },
-          button("Open plugins", () => go("Plugins"), { primary: true, filter: true, accessibilityLabel: "Browse plugins" }),
+          button(t("Open plugins"), () => go("Plugins"), { primary: true, filter: true, accessibilityLabel: t("Browse plugins") }),
           button(updateLabel, () => {
             go("Settings", "updates");
             if (update?.supported && update.phase !== "idle") void runtime.checkForUpdates();
           }, { filter: true, selected: update?.phase === "available" || update?.phase === "pending" })),
         state.callStarted == null ? null : h(View, { style: [s.panel, { marginTop: 4 }] },
-          actionRow("clock", "Call Timer", "Current call · " + duration(state.callStarted, time), () => go("Plugins"))),
+          actionRow("clock", "Call Timer", t("Current call · {duration}", { duration: duration(state.callStarted, time) }), () => go("Plugins"))),
         supportCard(),
-        sectionHead("Running now", h(Pressable, { onPress: () => { setPluginFilter("on"); setCategory("All"); go("Plugins"); },
-          accessibilityRole: "button", hitSlop: 8 }, h(Text, { style: s.link }, "Manage"))),
+        sectionHead(t("Running now"), h(Pressable, { onPress: () => { setPluginFilter("on"); setCategory("All"); go("Plugins"); },
+          accessibilityRole: "button", hitSlop: 8 }, h(Text, { style: s.link }, t("Manage")))),
         enabled.length ? h(ScrollView, { horizontal: true, showsHorizontalScrollIndicator: false, style: { marginHorizontal: -16 },
           contentContainerStyle: s.chips }, [...enabled.slice(0, runningChips).map(plugin => h(Pressable, {
           key: plugin.id, onPress: () => openSheet(plugin), accessibilityRole: "button", accessibilityLabel: plugin.title,
@@ -994,11 +995,11 @@ export function createMobileScreen(React, RN, store, runtime) {
         }, h(PluginIcon, { plugin, size: 16, on: true, color, style: s.chipIcon }),
         h(Text, { style: s.chipText }, plugin.title), h(View, { style: s.chipDot }))),
         enabled.length > runningChips ? h(Pressable, { key: "more", onPress: () => { setPluginFilter("on"); setCategory("All"); go("Plugins"); },
-          accessibilityRole: "button", accessibilityLabel: "Show all running plugins", style: ({ pressed }) => [s.chip, { paddingLeft: 14 }, pressed && s.pressed] },
-        h(Text, { style: [s.chipText, { color: color.accent }] }, "+" + (enabled.length - runningChips) + " more")) : null])
-          : h(View, { style: s.emptyRun }, h(Text, { style: [s.text, s.grow] }, ready ? "Nothing is running yet." : "Loading…"),
-            button("Open plugins", () => go("Plugins"), { primary: true })),
-        sectionHead("Quick toggles", h(Text, { style: s.hint }, "Hold for details")),
+          accessibilityRole: "button", accessibilityLabel: t("Show all running plugins"), style: ({ pressed }) => [s.chip, { paddingLeft: 14 }, pressed && s.pressed] },
+        h(Text, { style: [s.chipText, { color: color.accent }] }, t("+{count} more", { count: enabled.length - runningChips }))) : null])
+          : h(View, { style: s.emptyRun }, h(Text, { style: [s.text, s.grow] }, ready ? t("Nothing is running yet.") : t("Loading…")),
+            button(t("Open plugins"), () => go("Plugins"), { primary: true })),
+        sectionHead(t("Quick toggles"), h(Text, { style: s.hint }, t("Hold for details"))),
         h(View, { style: s.quickGrid }, quick.map(plugin => h(Pressable, {
           key: plugin.id, onPress: () => changePlugin(plugin, !plugin.enabled), onLongPress: () => openSheet(plugin), delayLongPress: 380,
           disabled: pluginLocked(plugin), accessibilityRole: "switch", accessibilityLabel: plugin.title,
@@ -1008,16 +1009,17 @@ export function createMobileScreen(React, RN, store, runtime) {
           style: [s.pluginIcon, { width: 32, height: 32, borderRadius: 10, marginRight: 0 }, plugin.enabled && s.pluginIconOn] }),
         h(View, null,
           h(Text, { style: s.quickName, numberOfLines: 2, accessible: false }, plugin.title.replace(/([a-z])([A-Z])/g, "$1​$2")),
-          h(Text, { style: [s.quickState, plugin.enabled && { color: color.accent }] }, plugin.busy ? "Applying…" : plugin.enabled ? "On" : "Off"))))),
-        sectionHead("More", null),
+          h(Text, { style: [s.quickState, plugin.enabled && { color: color.accent }] }, plugin.busy ? t("Applying…") : plugin.enabled ? t("On") : t("Off")))))),
+        sectionHead(t("More"), null),
         h(View, { style: s.panel },
-          homeLink("community", "Community", ready ? preferences.saved.length + " saved" : "Loading…", () => go("Community"), { divider: false }),
-          homeLink("appearance", "Appearance", color.name, () => go("Settings", "appearance")),
-          runtime.shareConfig ? homeLink("plugins", "Share & import", "Profiles and configs with other Moggcord users", () => go("Settings", "share")) : null,
-          homeLink("backup", "Backup & restore", "Plugin switches, colors and saved items", () => go("Settings", "backup")),
-          homeLink("external", "moggcord.cc", "Plugins, themes and downloads", () => void open(origin), { external: true })));
+          homeLink("community", t("Community"), ready ? t("{count} saved", { count: preferences.saved.length }) : t("Loading…"), () => go("Community"), { divider: false }),
+          homeLink("appearance", t("Appearance"), color.name, () => go("Settings", "appearance")),
+          runtime.shareConfig ? homeLink("plugins", t("Share & import"), t("Profiles and configs with other Moggcord users"), () => go("Settings", "share")) : null,
+          homeLink("backup", t("Backup & restore"), t("Plugin switches, colors and saved items"), () => go("Settings", "backup")),
+          homeLink("external", "moggcord.cc", t("Plugins, themes and downloads"), () => void open(origin), { external: true })));
     }
 
+    const tabLabels = { Home: t("Home"), Plugins: t("Plugins"), Community: t("Community"), Settings: t("Settings") };
     const content = tab === "Plugins" ? pluginView() : tab === "Community" ? communityView()
       : tab === "Settings" ? settingsView() : homeView();
     const motion = enter ? { opacity: enter, transform: [{ translateY: mix(enter, 10, 0) }] } : null;
@@ -1034,16 +1036,16 @@ export function createMobileScreen(React, RN, store, runtime) {
           dockWidth ? h(AView, { pointerEvents: "none", style: [s.dockIndicator, { width: (dockWidth - 8) / tabs.length,
             transform: [{ translateX: dockPosition || tabs.indexOf(tab) * ((dockWidth - 8) / tabs.length) }] }] }) : null,
           tabs.map(name => h(Pressable, {
-            key: name, onPress: () => go(name), accessibilityRole: "tab", accessibilityLabel: name, accessibilityState: { selected: name === tab },
+            key: name, onPress: () => go(name), accessibilityRole: "tab", accessibilityLabel: tabLabels[name], accessibilityState: { selected: name === tab },
             testID: "nav-" + name.toLowerCase(), style: ({ pressed }) => [s.tab, pressed && { opacity: 0.7 }]
           }, icon(name.toLowerCase(), 23, name === tab ? color.accent : color.faint),
-          h(Text, { numberOfLines: 1, style: [s.tabText, name === tab && { color: color.text }] }, name))))),
+          h(Text, { numberOfLines: 1, style: [s.tabText, name === tab && { color: color.text }] }, tabLabels[name]))))),
       pluginSheet(),
       pluginSettings && Modal ? h(Modal, {
         visible: true, animationType: "slide", presentationStyle: "pageSheet", onRequestClose: () => setPluginSettings(null)
       }, h(View, { style: s.page },
-        h(View, { style: [s.between, s.padded] }, h(Text, { style: s.cardTitle }, "Plugin settings"),
-          button("Done", () => setPluginSettings(null), { primary: true })),
+        h(View, { style: [s.between, s.padded] }, h(Text, { style: s.cardTitle }, t("Plugin settings")),
+          button(t("Done"), () => setPluginSettings(null), { primary: true })),
         pendingRestart ? h(View, { style: s.restartInline }, ...restartContent()) : null,
         h(View, { style: s.grow, pointerEvents: restarting ? "none" : "auto" }, h(pluginSettings)))) : null);
   }
@@ -1058,7 +1060,7 @@ export function createMobileScreen(React, RN, store, runtime) {
     render() {
       return this.state.failed
         ? h(View, { style: { flex: 1, padding: 18, backgroundColor: palettes.midnight.background } },
-          h(Text, { accessibilityRole: "alert", style: { color: palettes.midnight.text } }, "Moggcord settings could not open in this Discord build."))
+          h(Text, { accessibilityRole: "alert", style: { color: palettes.midnight.text } }, t("Moggcord settings could not open in this Discord build.")))
         : h(Screen);
     }
   }

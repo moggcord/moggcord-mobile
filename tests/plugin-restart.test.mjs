@@ -26,6 +26,7 @@ test("plugin changes queue independently and restart only after saved settings",
       if (rejectWrite) throw Error("Write failed");
       actions.push("options saved");
     } },
+    "@core/i18n": { t: text => text },
     "@ui/settings": { registerSection() {} },
     "@lib/addons/plugins": {
       registeredPlugins: new Set([first, second]), pluginSettings: {},

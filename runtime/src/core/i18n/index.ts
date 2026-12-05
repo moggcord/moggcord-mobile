@@ -7,27 +7,76 @@ import langDefault from "./default.json";
 
 const IntlMessageFormat = findByNameLazy("MessageFormat") as typeof import("intl-messageformat").default;
 
-export type MoggcordLanguage = "en" | "tr" | "ru" | "es" | "fr";
-
-/** The languages Moggcord is translated into, the same five as Moggcord PC */
-export const LANGUAGES: { code: MoggcordLanguage; nativeName: string; }[] = [
-    { code: "en", nativeName: "English" },
-    { code: "tr", nativeName: "Türkçe" },
-    { code: "ru", nativeName: "Русский" },
-    { code: "es", nativeName: "Español" },
-    { code: "fr", nativeName: "Français" },
-];
-
-type Translated = Exclude<MoggcordLanguage, "en">;
-
 // Built from Moggcord PC's translations by scripts/i18n-sync.mjs. Only the language in use is loaded: the others stay
 // unparsed in the bundle, which matters on slower phones.
-const loaders: Record<Translated, () => Record<string, string>> = {
-    tr: () => require("./compiled/tr.json"),
-    ru: () => require("./compiled/ru.json"),
+const loaders = {
+    bg: () => require("./compiled/bg.json"),
+    cs: () => require("./compiled/cs.json"),
+    da: () => require("./compiled/da.json"),
+    de: () => require("./compiled/de.json"),
+    el: () => require("./compiled/el.json"),
     es: () => require("./compiled/es.json"),
+    fi: () => require("./compiled/fi.json"),
     fr: () => require("./compiled/fr.json"),
-};
+    hi: () => require("./compiled/hi.json"),
+    hr: () => require("./compiled/hr.json"),
+    hu: () => require("./compiled/hu.json"),
+    id: () => require("./compiled/id.json"),
+    it: () => require("./compiled/it.json"),
+    ja: () => require("./compiled/ja.json"),
+    ko: () => require("./compiled/ko.json"),
+    lt: () => require("./compiled/lt.json"),
+    nl: () => require("./compiled/nl.json"),
+    no: () => require("./compiled/no.json"),
+    pl: () => require("./compiled/pl.json"),
+    "pt-BR": () => require("./compiled/pt-BR.json"),
+    ro: () => require("./compiled/ro.json"),
+    ru: () => require("./compiled/ru.json"),
+    "sv-SE": () => require("./compiled/sv-SE.json"),
+    th: () => require("./compiled/th.json"),
+    tr: () => require("./compiled/tr.json"),
+    uk: () => require("./compiled/uk.json"),
+    vi: () => require("./compiled/vi.json"),
+    "zh-CN": () => require("./compiled/zh-CN.json"),
+    "zh-TW": () => require("./compiled/zh-TW.json"),
+} satisfies Record<string, () => Record<string, string>>;
+
+type Translated = keyof typeof loaders;
+export type MoggcordLanguage = "en" | Translated;
+
+/** Every language Discord offers, as Moggcord PC; Discord's codes, except Spanish, which covers both of Discord's */
+export const LANGUAGES: { code: MoggcordLanguage; nativeName: string; }[] = [
+    { code: "en", nativeName: "English" },
+    { code: "bg", nativeName: "Български" },
+    { code: "cs", nativeName: "Čeština" },
+    { code: "da", nativeName: "Dansk" },
+    { code: "de", nativeName: "Deutsch" },
+    { code: "el", nativeName: "Ελληνικά" },
+    { code: "es", nativeName: "Español" },
+    { code: "fi", nativeName: "Suomi" },
+    { code: "fr", nativeName: "Français" },
+    { code: "hi", nativeName: "हिन्दी" },
+    { code: "hr", nativeName: "Hrvatski" },
+    { code: "hu", nativeName: "Magyar" },
+    { code: "id", nativeName: "Bahasa Indonesia" },
+    { code: "it", nativeName: "Italiano" },
+    { code: "ja", nativeName: "日本語" },
+    { code: "ko", nativeName: "한국어" },
+    { code: "lt", nativeName: "Lietuvių" },
+    { code: "nl", nativeName: "Nederlands" },
+    { code: "no", nativeName: "Norsk" },
+    { code: "pl", nativeName: "Polski" },
+    { code: "pt-BR", nativeName: "Português do Brasil" },
+    { code: "ro", nativeName: "Română" },
+    { code: "ru", nativeName: "Русский" },
+    { code: "sv-SE", nativeName: "Svenska" },
+    { code: "th", nativeName: "ไทย" },
+    { code: "tr", nativeName: "Türkçe" },
+    { code: "uk", nativeName: "Українська" },
+    { code: "vi", nativeName: "Tiếng Việt" },
+    { code: "zh-CN", nativeName: "中文（简体）" },
+    { code: "zh-TW", nativeName: "中文（繁體）" },
+];
 const tables: Partial<Record<Translated, Record<string, string>>> = {};
 
 /** FNV-1a of the English text, the key of the compiled tables; must match textHash in scripts/i18n-sync.mjs */
@@ -77,11 +126,11 @@ function discordLocale(): string | undefined {
 }
 
 export function normalizeLanguage(locale?: string | null): MoggcordLanguage {
-    const code = locale?.toLowerCase().trim() ?? "";
-    for (const lang of ["tr", "ru", "es", "fr"] as const) {
-        if (code === lang || code.startsWith(`${lang}-`) || code.startsWith(`${lang}_`)) return lang;
-    }
-    return "en";
+    const code = locale?.toLowerCase().trim().replace("_", "-") ?? "";
+    const base = code.split("-")[0];
+    return LANGUAGES.find(lang => lang.code.toLowerCase() === code)?.code
+        ?? LANGUAGES.find(lang => lang.code.toLowerCase().split("-")[0] === base)?.code
+        ?? "en";
 }
 
 /** The language Moggcord is shown in: the one picked in Moggcord's settings, or Discord's own */

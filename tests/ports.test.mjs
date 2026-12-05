@@ -241,7 +241,7 @@ test("the mobile screen opens the real list without desktop catalog selectors", 
   assert(!screen.includes("Desktop catalog"));
   assert(!screen.includes("Mobile ·"));
   assert(!screen.includes("loadPluginCatalog"));
-  assert(screen.includes('heading("Plugins", "Find a plugin and make it yours.")'));
+  assert(screen.includes('heading(t("Plugins"), t("Find a plugin and make it yours."))'));
   assert(screen.includes("plugin.busy"));
 });
 

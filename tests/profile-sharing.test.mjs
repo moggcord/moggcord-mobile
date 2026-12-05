@@ -185,3 +185,21 @@ test("sharing waits for the Moggcord server and the channel's slow mode", async 
   assert(slow.sharingRetryAt() > Date.now() + 30000);
   assert.equal(hooks.attempts, 1);
 });
+
+test("a decoration is drawn from its asset, and an older profile's shop product is looked up for it", async () => {
+  const SKU = "1144307957425778779";
+  const products = new Map([[SKU, { skuId: SKU, items: [{ type: 0, asset: "a_shopasset" }] }]]);
+  const drawn = [];
+  const decorations = await nativeModule("runtime/src/plugins/customProfile/decorations.ts", {
+    "@metro": { findByProps: () => ({ getAvatarDecorationURL: opts => (drawn.push(opts), `decoration/${opts.avatarDecoration.asset}`) }) },
+    "../common": { getStore: () => ({ products }) }
+  });
+
+  assert.deepEqual(plain(decorations.avatarDecoration("a_shared")), { asset: "a_shared", skuId: "a_shared" }, "an mcp1 asset is used as is");
+  assert.deepEqual(plain(decorations.avatarDecoration(SKU)), { asset: "a_shopasset", skuId: SKU });
+  assert.equal(decorations.decorationUrl(SKU, 48), "decoration/a_shopasset");
+  assert.deepEqual(plain(drawn), [{ avatarDecoration: { asset: "a_shopasset", skuId: SKU }, size: 48, canAnimate: false }]);
+
+  const shared = format.readProfileMessage(format.writeProfileMessage({ decorationAsset: "a_shared" }).content, []);
+  assert.equal(decorations.decorationUrl(shared.decorationAsset), "decoration/a_shared", "a shared profile's decoration reaches Discord unchanged");
+});

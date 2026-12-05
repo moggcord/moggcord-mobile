@@ -22,9 +22,10 @@ import { getStore } from "../common";
 import { toastError } from "../hooks";
 import { choose, pickColor, pickDate, prompt } from "../ui/dialogs";
 import {
-    AVATAR_DECORATIONS, BADGES, BOOST_ICONS, BOOST_LABELS, COLLECTIBLE_PROFILE_EFFECT, type CustomProfileData, getDecorationUrl,
+    BADGES, BOOST_ICONS, BOOST_LABELS, COLLECTIBLE_PROFILE_EFFECT, type CustomProfileData,
     GIFT_IDS, GIFT_TIER_NAMES, NITRO_LEVELS, OLD_NAME_BADGE_ICON, type SavedPreset, shopThumbnail, SPECIAL_BADGES, TIERED_BADGES
 } from "./data";
+import { avatarDecoration, COLLECTIBLE_AVATAR_DECORATION, decorationUrl } from "./decorations";
 import { shareMyProfile } from "./share";
 import { accountData, myId, presetsOf, repair, resetAccount, saveAccount, setPresets } from "./store";
 
@@ -364,95 +365,101 @@ const BadgePicker = memo(function BadgePicker({ set, ...data }: BadgeData & { se
     </Stack>;
 });
 
+const EFFECT_TILE = { width: 64, height: 86 };
+const DECORATION_TILE = { width: 52, height: 52 };
+const SHOP_GAP = 6;
+const SHOP_BOX_HEIGHT = 300;
+// Profile effects are drawn for a 450×880 profile; asking for that shape keeps the proxy from stretching them. The
+// tiles grow a little to fill the row, hence the room above their nominal width.
+const EFFECT_ASPECT = 880 / 450;
+const EFFECT_THUMB_WIDTH = PixelRatio.getPixelSizeForLayoutSize(EFFECT_TILE.width + SHOP_GAP);
+const DECORATION_THUMB = PixelRatio.getPixelSizeForLayoutSize(DECORATION_TILE.width + SHOP_GAP);
+
+interface ShopItem {
+    /** What a profile saves: an effect's skuId, a decoration's asset */
+    id: string;
+    name: string;
+    thumbnail?: string;
+}
+
+const ShopTile = memo(function ShopTile({ item, size, active, named, onPick }: { item: ShopItem; size: { width: number; height: number; }; active: boolean; named: boolean; onPick: (id: string) => void; }) {
+    const styles = useStyles();
+    return <Pressable
+        accessibilityLabel={item.name}
+        accessibilityState={{ selected: active }}
+        onPress={() => onPick(item.id)}
+        style={[styles.tile, size, styles.effectTile, active && styles.pillOn]}
+    >
+        {item.thumbnail && <Image source={{ uri: item.thumbnail }} style={styles.effectImage} resizeMode={named ? "cover" : "contain"} resizeMethod="resize" />}
+        {/* Moggcord PC names the effect when the pointer rests on it; a touch screen has no pointer */}
+        {named && <PlainText numberOfLines={2} style={styles.effectName}>{item.name}</PlainText>}
+    </Pressable>;
+});
+
+// The shop has hundreds of effects and decorations: a list that only draws the rows on screen, in a box like Moggcord PC's
+const ShopGrid = memo(function ShopGrid({ items, tileSize, named, selected, onPick }: { items: ShopItem[]; tileSize: { width: number; height: number; }; named: boolean; selected?: string; onPick: (id: string) => void; }) {
+    const [width, setWidth] = useState(0);
+    const columns = Math.max(1, Math.floor((width + SHOP_GAP) / (tileSize.width + SHOP_GAP)));
+    // The row's leftover width goes to the tiles, so the grid fills the box edge to edge
+    const tileWidth = (width - SHOP_GAP * (columns - 1)) / columns;
+    const tile = useMemo(() => ({ width: tileWidth, height: tileWidth * tileSize.height / tileSize.width }), [tileWidth, tileSize]);
+    const rowHeight = tile.height + SHOP_GAP;
+
+    return <View style={{ height: SHOP_BOX_HEIGHT }} onLayout={e => setWidth(e.nativeEvent.layout.width)}>
+        {width > 0 && <FlatList
+            key={columns}
+            data={items}
+            extraData={selected}
+            numColumns={columns}
+            nestedScrollEnabled={true}
+            // With columns, the list counts rows: a box's worth to start with, then a couple at a time
+            initialNumToRender={Math.ceil(SHOP_BOX_HEIGHT / rowHeight)}
+            maxToRenderPerBatch={2}
+            windowSize={3}
+            getItemLayout={(_, index) => ({ length: rowHeight, offset: rowHeight * index, index })}
+            keyExtractor={item => item.id}
+            columnWrapperStyle={columns > 1 ? { gap: SHOP_GAP } : undefined}
+            contentContainerStyle={{ gap: SHOP_GAP }}
+            renderItem={({ item }) => <ShopTile item={item} size={tile} named={named} active={selected === item.id} onPick={onPick} />}
+        />}
+    </View>;
+});
+
 const DecorationPicker = memo(function DecorationPicker({ selected, set }: { selected?: string; set: Setter; }) {
     const styles = useStyles();
+    const shop = useShop();
+    // Earlier picks saved the shop product rather than the decoration
+    const asset = selected && avatarDecoration(selected).asset;
+    const pick = useCallback((id: string) => set("decorationAsset", asset === id ? undefined : id), [asset, set]);
     return <Stack spacing={10}>
         <SectionLabel>{t("Avatar decoration")}</SectionLabel>
         <View style={styles.wrap}>
             <Pill label={t("None")} active={!selected} onPress={() => set("decorationAsset", undefined)} />
-            {AVATAR_DECORATIONS.map(dec => <Pressable
-                key={`${dec.id}-${dec.label}`}
-                accessibilityLabel={dec.label}
-                onPress={() => set("decorationAsset", selected === dec.id ? undefined : dec.id)}
-                style={[styles.tile, { width: 52, height: 52, borderRadius: 6 }, selected === dec.id && styles.pillOn]}
-            >
-                <Image source={{ uri: shopThumbnail(getDecorationUrl(dec.id), DECORATION_THUMB, DECORATION_THUMB) }} style={{ width: 46, height: 46 }} resizeMode="contain" resizeMethod="resize" />
-            </Pressable>)}
         </View>
+        {shop.decorations.length > 0 && <ShopGrid items={shop.decorations} tileSize={DECORATION_TILE} named={false} selected={asset || undefined} onPick={pick} />}
+        {shop.loading && <Text variant="text-xs/medium" color="text-muted">{t("Loading the Discord shop…")}</Text>}
+        {shop.failed && <Text variant="text-xs/medium" color="text-muted">{t("Couldn't load the Discord shop. Close this window and try again.")}</Text>}
     </Stack>;
 });
 
-const EFFECT_TILE = { width: 64, height: 86 };
-const EFFECT_GAP = 6;
-// Profile effects are drawn for a 450×880 profile; asking for that shape keeps the proxy from stretching them. The
-// tiles grow a little to fill the row, hence the room above their nominal width.
-const EFFECT_ASPECT = 880 / 450;
-const EFFECT_THUMB_WIDTH = PixelRatio.getPixelSizeForLayoutSize(EFFECT_TILE.width + EFFECT_GAP);
-const DECORATION_THUMB = PixelRatio.getPixelSizeForLayoutSize(46);
-
-const EffectTile = memo(function EffectTile({ effect, size, active, onPick }: { effect: ShopProfileEffect; size: { width: number; height: number; }; active: boolean; onPick: (skuId: string) => void; }) {
-    const styles = useStyles();
-    return <Pressable
-        accessibilityLabel={effect.name}
-        accessibilityState={{ selected: active }}
-        onPress={() => onPick(effect.skuId)}
-        style={[styles.tile, size, styles.effectTile, active && styles.pillOn]}
-    >
-        {effect.thumbnail && <Image source={{ uri: effect.thumbnail }} style={styles.effectImage} resizeMode="cover" resizeMethod="resize" />}
-        {/* Moggcord PC names the effect when the pointer rests on it; a touch screen has no pointer */}
-        <PlainText numberOfLines={2} style={styles.effectName}>{effect.name}</PlainText>
-    </Pressable>;
-});
-
-// The shop has hundreds of effects: a list that only draws the rows on screen, in a box like Moggcord PC's
 const EffectPicker = memo(function EffectPicker({ selected, set }: { selected?: string; set: Setter; }) {
     const styles = useStyles();
-    const shopEffects = useShopProfileEffects();
-    const [width, setWidth] = useState(0);
-    const columns = Math.max(1, Math.floor((width + EFFECT_GAP) / (EFFECT_TILE.width + EFFECT_GAP)));
-    // The row's leftover width goes to the tiles, so the grid fills the box edge to edge
-    const tileWidth = (width - EFFECT_GAP * (columns - 1)) / columns;
-    const tile = useMemo(() => ({ width: tileWidth, height: tileWidth * EFFECT_TILE.height / EFFECT_TILE.width }), [tileWidth]);
-    const rowHeight = tile.height + EFFECT_GAP;
+    const shop = useShop();
     const pick = useCallback((skuId: string) => set("profileEffectId", selected === skuId ? undefined : skuId), [selected, set]);
-
     return <Stack spacing={10}>
         <SectionLabel>{t("Profile Effect")}</SectionLabel>
         <View style={styles.wrap}>
             <Pill label={t("None")} active={!selected} onPress={() => set("profileEffectId", undefined)} />
         </View>
-        {shopEffects.effects.length > 0 && <View style={{ height: 300 }} onLayout={e => setWidth(e.nativeEvent.layout.width)}>
-            {width > 0 && <FlatList
-                key={columns}
-                data={shopEffects.effects}
-                extraData={selected}
-                numColumns={columns}
-                nestedScrollEnabled={true}
-                // With columns, the list counts rows: a box's worth to start with, then a couple at a time
-                initialNumToRender={Math.ceil(300 / rowHeight)}
-                maxToRenderPerBatch={2}
-                windowSize={3}
-                getItemLayout={(_, index) => ({ length: rowHeight, offset: rowHeight * index, index })}
-                keyExtractor={eff => eff.skuId}
-                columnWrapperStyle={columns > 1 ? { gap: EFFECT_GAP } : undefined}
-                contentContainerStyle={{ gap: EFFECT_GAP }}
-                renderItem={({ item }) => <EffectTile effect={item} size={tile} active={selected === item.skuId} onPick={pick} />}
-            />}
-        </View>}
-        {shopEffects.loading && <Text variant="text-xs/medium" color="text-muted">{t("Loading effects from the Discord shop…")}</Text>}
-        {shopEffects.failed && <Text variant="text-xs/medium" color="text-muted">{t("Couldn't load effects from the Discord shop. Close this window and try again.")}</Text>}
+        {shop.effects.length > 0 && <ShopGrid items={shop.effects} tileSize={EFFECT_TILE} named={true} selected={selected} onPick={pick} />}
+        {shop.loading && <Text variant="text-xs/medium" color="text-muted">{t("Loading effects from the Discord shop…")}</Text>}
+        {shop.failed && <Text variant="text-xs/medium" color="text-muted">{t("Couldn't load effects from the Discord shop. Close this window and try again.")}</Text>}
     </Stack>;
 });
 
-interface ShopProfileEffect {
-    skuId: string;
-    name: string;
-    thumbnail?: string;
-}
-
-// Discord draws a profile effect only when its SKU is a shop product it can look up, so the choices come from its own
-// shop catalog: always current, in the user's language, with previews
-function useShopProfileEffects() {
+// Discord draws a profile effect only when its SKU is a shop product it can look up, and a decoration from its asset,
+// so the choices come from its own shop catalog: always current, in the user's language, with previews
+function useShop() {
     const store = getStore("CollectiblesCategoryStore");
     const fetchedAt = FluxUtils.useStateFromStores(store ? [store] : [], () => store?.lastSuccessfulFetch);
     const fetchError = FluxUtils.useStateFromStores(store ? [store] : [], () => store?.lastErrorTimestamp);
@@ -469,25 +476,31 @@ function useShopProfileEffects() {
         Promise.resolve().then(() => fetchCategories({})).catch(() => setFailed(true));
     }, []);
 
-    const effects = useMemo(() => {
+    const lists = useMemo(() => {
+        const effects: ShopItem[] = [];
+        const decorations: ShopItem[] = [];
         const seen = new Set<string>();
-        const list: ShopProfileEffect[] = [];
         const products = store?.products;
         const all: any[] = products instanceof Map ? [...products.values()] : Object.values(products ?? {});
         for (const product of all) {
             const item = product?.items?.length === 1 ? product.items[0] : null;
-            if (item?.type !== COLLECTIBLE_PROFILE_EFFECT || seen.has(product.skuId)) continue;
-            seen.add(product.skuId);
-            // The shop's preview, like Moggcord PC, but shrunk to the tile: the originals are over a megabyte each, and
-            // the list shows dozens at once
-            const preview = item.thumbnailPreviewSrc ?? item.staticFrameSrc ?? item.reducedMotionSrc;
-            list.push({ skuId: product.skuId, name: product.name, thumbnail: preview && shopThumbnail(preview, EFFECT_THUMB_WIDTH, EFFECT_THUMB_WIDTH * EFFECT_ASPECT) });
+            if (item?.type === COLLECTIBLE_PROFILE_EFFECT && !seen.has(product.skuId)) {
+                seen.add(product.skuId);
+                // The shop's preview, like Moggcord PC, but shrunk to the tile: the originals are over a megabyte each,
+                // and the list shows dozens at once
+                const preview = item.thumbnailPreviewSrc ?? item.staticFrameSrc ?? item.reducedMotionSrc;
+                effects.push({ id: product.skuId, name: product.name, thumbnail: preview && shopThumbnail(preview, EFFECT_THUMB_WIDTH, EFFECT_THUMB_WIDTH * EFFECT_ASPECT) });
+            } else if (item?.type === COLLECTIBLE_AVATAR_DECORATION && typeof item.asset === "string" && !seen.has(item.asset)) {
+                seen.add(item.asset);
+                decorations.push({ id: item.asset, name: product.name, thumbnail: decorationUrl(item.asset, DECORATION_THUMB) });
+            }
         }
-        return list;
+        return { effects, decorations };
     }, [fetchedAt]);
 
     const gaveUp = failed || !fetchedAt && fetchError >= openedAt;
-    return { effects: fetchedAt || gaveUp ? effects : [], loading: !fetchedAt && !gaveUp, failed: gaveUp };
+    const shown = fetchedAt || gaveUp;
+    return { effects: shown ? lists.effects : [], decorations: shown ? lists.decorations : [], loading: !fetchedAt && !gaveUp, failed: gaveUp };
 }
 
 function useAccounts(): any[] {

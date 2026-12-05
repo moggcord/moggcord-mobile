@@ -21,9 +21,10 @@ import { extendProfileBadges, isPluginBadge, linkedBadge } from "../profileBadge
 import { openPage } from "../ui/pages";
 import { applyLayout, PROFILE_ID_PREFIX, profileBadgeId, setBadgeLayout, setManagedBadges, startBadgeManagement } from "./badges";
 import {
-    AVATAR_DECORATIONS, BOOST_MONTHS, buildBadges, type CustomProfileData, getDecorationUrl, hasCustomBadgesConfigured,
+    BOOST_MONTHS, buildBadges, type CustomProfileData, hasCustomBadgesConfigured,
     NITRO_LEVEL_MONTHS, wantsNitroLook
 } from "./data";
+import { avatarDecoration } from "./decorations";
 import { isProfileMessage, PROFILES_CHANNEL_ID, readProfileMessage } from "./profileMessage";
 import { sharable } from "./share";
 import { getSharedProfile, startSharing, stopSharing } from "./sharing";
@@ -37,7 +38,6 @@ const BUTTON_OPTIONS = [
     { label: tx("Right of the message box"), value: "right" },
 ];
 
-const OUR_DECORATIONS = new Set(AVATAR_DECORATIONS.map(d => d.id));
 const DATE_SUFFIX = "T12:00:00Z";
 
 // The editor is loaded when it first opens, not with the plugin at startup
@@ -136,7 +136,7 @@ function fakeUser(user: any, forceMe?: boolean) {
         if (pd.createdAt) setProp("createdAt", new Date(pd.createdAt + DATE_SUFFIX));
         if (pd.decorationAsset) {
             // Discord reads both names, depending on the screen
-            const decoration = { asset: pd.decorationAsset, skuId: pd.decorationAsset };
+            const decoration = avatarDecoration(pd.decorationAsset);
             setProp("avatarDecoration", decoration);
             setProp("avatarDecorationData", decoration);
         }
@@ -189,7 +189,7 @@ function hookProfile(profile: any, userId: string) {
             merged.premiumType = 2;
         }
         if (pd.decorationAsset) {
-            const decoration = { asset: pd.decorationAsset, skuId: pd.decorationAsset };
+            const decoration = avatarDecoration(pd.decorationAsset);
             merged.avatarDecoration = decoration;
             merged.avatarDecorationData = decoration;
         }
@@ -342,13 +342,12 @@ const plugin = definePlugin({
             return bannerOf(this?.userId) ?? url;
         }));
 
-        // Avatar decorations, which are drawn from the shop's images
+        // Avatar decorations, which Discord draws from the decoration a custom profile picked
         const decorations = findByProps("getAvatarDecorationURL");
         if (typeof decorations?.getAvatarDecorationURL === "function") cleanup(instead("getAvatarDecorationURL", decorations, function (this: any, args, original) {
-            const opts = args[0];
-            const asset = getProfileDataFor(opts?.userId)?.decorationAsset ?? opts?.avatarDecoration?.asset;
-            if (typeof asset === "string" && OUR_DECORATIONS.has(asset)) return getDecorationUrl(asset);
-            return original.apply(this, args);
+            const [opts, ...rest] = args;
+            const picked = getProfileDataFor(opts?.userId)?.decorationAsset;
+            return original.apply(this, picked ? [{ ...opts, avatarDecoration: avatarDecoration(picked) }, ...rest] : args);
         }));
 
         // The account creation date

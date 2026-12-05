@@ -14,7 +14,8 @@ import { Image, View } from "react-native";
 
 import { toastError } from "../hooks";
 import { askToJoin } from "../shared/community";
-import { BADGES, type CustomProfileData, getDecorationUrl, hasAnyCustomData } from "./data";
+import { BADGES, type CustomProfileData, hasAnyCustomData } from "./data";
+import { decorationUrl } from "./decorations";
 import { withLook } from "./look";
 import { writeProfileMessage } from "./profileMessage";
 import { askJoinOnce, publishProfile, sharingRetryAt } from "./sharing";
@@ -74,7 +75,7 @@ function Preview({ look }: { look: CustomProfileData; }) {
         </View>
         {look.avatar || look.decorationAsset ? <View style={{ marginTop: -46, marginLeft: 12, width: 72, height: 72 }}>
             {look.avatar ? <Image source={{ uri: look.avatar }} style={{ position: "absolute", left: 6, top: 6, width: 60, height: 60, borderRadius: 30 }} /> : null}
-            {look.decorationAsset ? <Image source={{ uri: getDecorationUrl(look.decorationAsset) }} style={{ width: 72, height: 72 }} /> : null}
+            {look.decorationAsset ? <Image source={{ uri: decorationUrl(look.decorationAsset) }} style={{ width: 72, height: 72 }} /> : null}
         </View> : null}
         {details ? <Text variant="text-sm/semibold" color="text-default">{details}</Text> : null}
         {look.bio ? <Text variant="text-sm/medium" color="text-muted" lineClamp={4}>{look.bio}</Text> : null}

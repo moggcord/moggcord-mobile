@@ -376,7 +376,7 @@ const EFFECT_THUMB_WIDTH = PixelRatio.getPixelSizeForLayoutSize(EFFECT_TILE.widt
 const DECORATION_THUMB = PixelRatio.getPixelSizeForLayoutSize(DECORATION_TILE.width + SHOP_GAP);
 
 interface ShopItem {
-    /** What a profile saves: an effect's skuId, a decoration's asset */
+    /** What a profile saves: an effect's or decoration's skuId */
     id: string;
     name: string;
     thumbnail?: string;
@@ -428,15 +428,15 @@ const ShopGrid = memo(function ShopGrid({ items, tileSize, named, selected, onPi
 const DecorationPicker = memo(function DecorationPicker({ selected, set }: { selected?: string; set: Setter; }) {
     const styles = useStyles();
     const shop = useShop();
-    // Earlier picks saved the shop product rather than the decoration
-    const asset = selected && avatarDecoration(selected).asset;
-    const pick = useCallback((id: string) => set("decorationAsset", asset === id ? undefined : id), [asset, set]);
+    // Picks made in 0.5.4 and 0.5.5 saved the decoration's asset rather than its shop product
+    const skuId = selected && avatarDecoration(selected).skuId;
+    const pick = useCallback((id: string) => set("decorationAsset", skuId === id ? undefined : id), [skuId, set]);
     return <Stack spacing={10}>
         <SectionLabel>{t("Avatar decoration")}</SectionLabel>
         <View style={styles.wrap}>
             <Pill label={t("None")} active={!selected} onPress={() => set("decorationAsset", undefined)} />
         </View>
-        {shop.decorations.length > 0 && <ShopGrid items={shop.decorations} tileSize={DECORATION_TILE} named={false} selected={asset || undefined} onPick={pick} />}
+        {shop.decorations.length > 0 && <ShopGrid items={shop.decorations} tileSize={DECORATION_TILE} named={false} selected={skuId || undefined} onPick={pick} />}
         {shop.loading && <Text variant="text-xs/medium" color="text-muted">{t("Loading the Discord shop…")}</Text>}
         {shop.failed && <Text variant="text-xs/medium" color="text-muted">{t("Couldn't load the Discord shop. Close this window and try again.")}</Text>}
     </Stack>;
@@ -457,7 +457,7 @@ const EffectPicker = memo(function EffectPicker({ selected, set }: { selected?: 
     </Stack>;
 });
 
-// Discord draws a profile effect only when its SKU is a shop product it can look up, and a decoration from its asset,
+// Discord draws a profile effect only when its SKU is a shop product it can look up, and a decoration from its shop product,
 // so the choices come from its own shop catalog: always current, in the user's language, with previews
 function useShop() {
     const store = getStore("CollectiblesCategoryStore");
@@ -490,9 +490,9 @@ function useShop() {
                 // and the list shows dozens at once
                 const preview = item.thumbnailPreviewSrc ?? item.staticFrameSrc ?? item.reducedMotionSrc;
                 effects.push({ id: product.skuId, name: product.name, thumbnail: preview && shopThumbnail(preview, EFFECT_THUMB_WIDTH, EFFECT_THUMB_WIDTH * EFFECT_ASPECT) });
-            } else if (item?.type === COLLECTIBLE_AVATAR_DECORATION && typeof item.asset === "string" && !seen.has(item.asset)) {
-                seen.add(item.asset);
-                decorations.push({ id: item.asset, name: product.name, thumbnail: decorationUrl(item.asset, DECORATION_THUMB) });
+            } else if (item?.type === COLLECTIBLE_AVATAR_DECORATION && !seen.has(product.skuId)) {
+                seen.add(product.skuId);
+                decorations.push({ id: product.skuId, name: product.name, thumbnail: decorationUrl(product.skuId, DECORATION_THUMB) });
             }
         }
         return { effects, decorations };

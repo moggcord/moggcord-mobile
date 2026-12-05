@@ -186,20 +186,34 @@ test("sharing waits for the Moggcord server and the channel's slow mode", async 
   assert.equal(hooks.attempts, 1);
 });
 
-test("a decoration is drawn from its asset, and an older profile's shop product is looked up for it", async () => {
+test("a decoration is drawn from its shop product, and a 0.5.4 or 0.5.5 pick's asset is looked up for it", async () => {
   const SKU = "1144307957425778779";
-  const products = new Map([[SKU, { skuId: SKU, items: [{ type: 0, asset: "a_shopasset" }] }]]);
+  const BUNDLE = "1144307957425778000";
+  const decoration = { type: 0, skuId: SKU, asset: "a_shopasset" };
+  // Like Discord's catalog: a bundle lists the decoration among its items, with the decoration's own skuId
+  const products = new Map([[BUNDLE, { skuId: BUNDLE, items: [{ type: 1, skuId: "1139323093991575696" }, decoration] }], [SKU, { skuId: SKU, items: [decoration] }]]);
   const drawn = [];
+  // Like Discord: a decoration with a shop product is drawn from the shop, one without from its asset
+  const getAvatarDecorationURL = opts => {
+    drawn.push(opts);
+    const { skuId, asset } = opts.avatarDecoration;
+    return skuId ? `collectibles-shop/${skuId}/static` : `avatar-decoration-presets/${asset}.png`;
+  };
   const decorations = await nativeModule("runtime/src/plugins/customProfile/decorations.ts", {
-    "@metro": { findByProps: () => ({ getAvatarDecorationURL: opts => (drawn.push(opts), `decoration/${opts.avatarDecoration.asset}`) }) },
+    "@metro": { findByProps: () => ({ getAvatarDecorationURL }) },
     "../common": { getStore: () => ({ products }) }
   });
 
-  assert.deepEqual(plain(decorations.avatarDecoration("a_shared")), { asset: "a_shared", skuId: "a_shared" }, "an mcp1 asset is used as is");
   assert.deepEqual(plain(decorations.avatarDecoration(SKU)), { asset: "a_shopasset", skuId: SKU });
-  assert.equal(decorations.decorationUrl(SKU, 48), "decoration/a_shopasset");
-  assert.deepEqual(plain(drawn), [{ avatarDecoration: { asset: "a_shopasset", skuId: SKU }, size: 48, canAnimate: false }]);
+  assert.deepEqual(plain(decorations.avatarDecoration("a_shopasset")), { asset: "a_shopasset", skuId: SKU }, "a 0.5.4 or 0.5.5 pick finds its product, not a bundle with it");
+  assert.deepEqual(plain(decorations.avatarDecoration("a_unknown")), { asset: "a_unknown" }, "an asset the shop doesn't have is drawn from the asset");
+  assert.deepEqual(plain(decorations.avatarDecoration("1232071712695386162")), { asset: "1232071712695386162", skuId: "1232071712695386162" });
 
-  const shared = format.readProfileMessage(format.writeProfileMessage({ decorationAsset: "a_shared" }).content, []);
-  assert.equal(decorations.decorationUrl(shared.decorationAsset), "decoration/a_shared", "a shared profile's decoration reaches Discord unchanged");
+  assert.equal(decorations.decorationUrl(SKU, 48), `collectibles-shop/${SKU}/static`);
+  assert.equal(decorations.decorationUrl("a_shopasset"), `collectibles-shop/${SKU}/static`);
+  assert.equal(decorations.decorationUrl("a_unknown"), "avatar-decoration-presets/a_unknown.png");
+  assert.deepEqual(plain(drawn[0]), { avatarDecoration: { asset: "a_shopasset", skuId: SKU }, size: 48, canAnimate: false });
+
+  const shared = format.readProfileMessage(format.writeProfileMessage({ decorationAsset: SKU }).content, []);
+  assert.equal(decorations.decorationUrl(shared.decorationAsset), `collectibles-shop/${SKU}/static`, "a shared profile's decoration reaches Discord");
 });

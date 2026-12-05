@@ -25,7 +25,7 @@ import {
     AVATAR_DECORATIONS, BADGES, BOOST_ICONS, BOOST_LABELS, COLLECTIBLE_PROFILE_EFFECT, type CustomProfileData, getDecorationUrl,
     GIFT_IDS, GIFT_TIER_NAMES, NITRO_LEVELS, OLD_NAME_BADGE_ICON, type SavedPreset, shopThumbnail, SPECIAL_BADGES, TIERED_BADGES
 } from "./data";
-import { shareProfile } from "./share";
+import { shareMyProfile } from "./share";
 import { accountData, myId, presetsOf, repair, resetAccount, saveAccount, setPresets } from "./store";
 
 const BRAND = "#5865f2";
@@ -543,6 +543,7 @@ export default function CustomProfileEditor({ onClose }: { onClose: () => void; 
             if (!id) throw new Error("No account is logged in");
             saveAccount(id, { ...data });
             showToast(t("Profile Saved"), findAssetId("CheckmarkLargeIcon"));
+            if (id === me) shareMyProfile().catch(toastError);
         } catch (e) {
             toastError(e);
         } finally {
@@ -554,6 +555,7 @@ export default function CustomProfileEditor({ onClose }: { onClose: () => void; 
         try {
             resetAccount(accountId || me);
             showToast(t("Profile Reset"), findAssetId("CheckmarkLargeIcon"));
+            if ((accountId || me) === me) shareMyProfile().catch(toastError);
         } catch (e) {
             toastError(e);
         } finally {
@@ -582,21 +584,6 @@ export default function CustomProfileEditor({ onClose }: { onClose: () => void; 
                 </TableRowGroup>}
 
                 <PresetsBar accountId={accountId} currentData={data} onLoad={setData} />
-                <TableRowGroup title={t("Community")}>
-                    <TableRow
-                        label={t("Share in #profiles")}
-                        subLabel={t("Post this look in the Moggcord server. Your names, email and phone stay private.")}
-                        icon={<TableRow.Icon source={findAssetId("ShareIcon")} />}
-                        arrow={true}
-                        onPress={() => {
-                            try {
-                                shareProfile(data);
-                            } catch (e) {
-                                toastError(e);
-                            }
-                        }}
-                    />
-                </TableRowGroup>
 
                 <TextInput label={t("Username")} value={data.username ?? ""} placeholder="my_username_00" autoCapitalize="none" autoCorrect={false} onChange={(v: string) => set("username", v)} />
                 <TextInput label={t("Display name")} value={data.globalName ?? ""} placeholder={t("My Name")} onChange={(v: string) => set("globalName", v)} />
@@ -637,8 +624,8 @@ export default function CustomProfileEditor({ onClose }: { onClose: () => void; 
                     <EffectPicker selected={data.profileEffectId} set={set} />
                 </>}
 
-                <Text variant="text-xs/medium" color="text-muted">{t("Visual and local modifications only — persistent between restarts.")}</Text>
-                <Text variant="text-xs/medium" color="text-muted">{t("Only you see these changes. Clear them before you edit your real profile, so they don't end up in it.")}</Text>
+                <Text variant="text-xs/medium" color="text-muted">{t("Moggcord users see each other's profiles through the Moggcord Discord server. Join it and save your profile again, and everyone using Moggcord sees it too.")}</Text>
+                <Text variant="text-xs/medium" color="text-muted">{t("Email and phone stay private. Clear your Custom Profile before you edit your real profile, so it doesn't end up in it.")}</Text>
             </Stack>
         </ScrollView>
         <View style={styles.footer}>

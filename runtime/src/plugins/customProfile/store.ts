@@ -48,11 +48,20 @@ export function syncFromStorage() {
 
 export const myId = (): string | undefined => getStore("AuthenticationStore")?.getId?.() ?? undefined;
 
-/** The custom profile shown for a user: one of your accounts that has one turned on */
+let othersProfile: (userId: string) => CustomProfileData | null = () => null;
+
+/** Where the profiles other Moggcord users shared come from; set again whenever they change */
+export function setSharedProfiles(lookup: (userId: string) => CustomProfileData | null) {
+    othersProfile = lookup;
+    version++;
+}
+
+/** The custom profile shown for a user: one of your accounts that has one turned on, or one another Moggcord user shared */
 export function getProfileDataFor(userId: string | null | undefined): CustomProfileData | null {
-    if (!userId || !enabled[userId]) return null;
-    const data = accounts[userId];
-    return hasAnyCustomData(data) ? data : null;
+    if (!userId) return null;
+    const data = enabled[userId] ? accounts[userId] : undefined;
+    if (hasAnyCustomData(data)) return data!;
+    return userId === myId() ? null : othersProfile(userId);
 }
 
 export const accountData = (id: string): CustomProfileData => plain(accounts[id] ?? {});

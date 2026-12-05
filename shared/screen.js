@@ -898,11 +898,13 @@ export function createMobileScreen(React, RN, store, runtime) {
                 : h(View, { style: [s.badgeDot, { backgroundColor: color.accent, marginRight: 0 }] }) : null));
           }))),
         h(View, { style: { height: 20 } }),
-        // Posted in the Moggcord server only after the user confirms the message; imports show what changes first
+        // Configs are posted only after the user confirms the message, and imports show what changes first. A Custom
+        // Profile is shared whenever it's saved, as on Moggcord PC; this shares it again, after joining the server
+
         runtime.shareConfig ? h(View, { style: [s.panel, { marginBottom: 20 }], onLayout: sectionLayout("share"), testID: "settings-share" },
           h(Text, { style: [s.caption, { paddingHorizontal: 16, paddingTop: 14, paddingBottom: 4 }] },
-            "Share with Moggcord users on phone and PC. You see the post before it goes out, and long-pressing a shared post previews or imports it."),
-          actionRow("appearance", "Share my Custom Profile", "Your look in #profiles. Names, email and phone stay private.", () => runtime.shareProfile(), {
+            "Share with Moggcord users on phone and PC. Long-pressing a shared post previews a profile or imports a config."),
+          actionRow("appearance", "Share my Custom Profile", "Saving shares it in #profiles. Email and phone stay private.", () => runtime.shareProfile(), {
             testID: "share-profile"
           }),
           actionRow("plugins", "Share my config", "Your plugins and simple settings in #configs", () => runtime.shareConfig(), {

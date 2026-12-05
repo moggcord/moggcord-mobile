@@ -105,6 +105,12 @@ function ShareAlert({ id, channel, content, notes }: { id: string; channel: any;
     />;
 }
 
+/** Offers to join the Moggcord server, where profiles and configs are shared */
+export function askToJoin() {
+    const id = `moggcord-share-${++alertCount}`;
+    openAlert(id, <JoinAlert id={id} />);
+}
+
 /**
  * Asks before posting a share in the Moggcord server, showing the message as it will be posted. `notes` say what
  * was left out. Throws, with a message to show, when the share is too long for a message.
@@ -118,7 +124,7 @@ export function shareInCommunity(kind: ShareKind, title: string, payload: unknow
     const id = `moggcord-share-${++alertCount}`;
     const target = shareChannel(kind);
     if ("channel" in target) return openAlert(id, <ShareAlert id={id} channel={target.channel} content={content} notes={notes} />);
-    if (target.problem === "not-member") return openAlert(id, <JoinAlert id={id} />);
+    if (target.problem === "not-member") return askToJoin();
     const channel = SHARE_CHANNELS[kind][0];
     showToast(target.problem === "no-channel"
         ? t("The Moggcord server has no #{channel} channel yet", { channel })

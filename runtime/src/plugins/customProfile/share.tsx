@@ -1,8 +1,8 @@
 /* Copyright (c) 2026 Moggcord contributors. SPDX-License-Identifier: GPL-3.0-or-later */
 /*
- * Sharing Custom Profiles with the community: posting your look in the Moggcord server's #profiles, and previewing
- * and applying a look someone posted (long-press their message). An applied look only changes how you see your own
- * profile, like everything else in CustomProfile; your names, email and phone stay as they are.
+ * Sharing Custom Profiles with other Moggcord users, on phones and PCs: saving shares your profile in the Moggcord
+ * server's profiles channel (see sharing.ts), and a profile someone shared can be previewed and copied by long-pressing
+ * its message. A copied look only changes how you see your own profile, and it's never shared as yours.
  */
 
 import { t } from "@core/i18n";
@@ -13,39 +13,42 @@ import { AlertActionButton, AlertModal, Button, Stack, Text } from "@metro/commo
 import { Image, View } from "react-native";
 
 import { toastError } from "../hooks";
-import { shareInCommunity } from "../shared/community";
-import { prompt } from "../ui/dialogs";
-import { BADGES, type CustomProfileData, getDecorationUrl } from "./data";
-import { lookOf, readLook, withLook } from "./look";
-import { accountData, myId, presetsOf, saveAccount, setPresets } from "./store";
+import { askToJoin } from "../shared/community";
+import { BADGES, type CustomProfileData, getDecorationUrl, hasAnyCustomData } from "./data";
+import { withLook } from "./look";
+import { writeProfileMessage } from "./profileMessage";
+import { askJoinOnce, publishProfile, sharingRetryAt } from "./sharing";
+import { accountData, getProfileDataFor, myId, presetsOf, saveAccount, setPresets } from "./store";
 
 let alertCount = 0;
-// An alert opened right after another one closes only shows once that one is gone
-const later = (run: () => void) => setTimeout(() => {
-    try {
-        run();
-    } catch (e) {
-        toastError(e);
-    }
-}, 350);
 
-/** Asks for a name, then shows the post that shares the profile's look in #profiles */
-export function shareProfile(data: CustomProfileData) {
-    const { look, leftOut } = lookOf(data);
-    if (!Object.keys(look).length) throw new Error(t("Set up your Custom Profile first, then share it"));
-    prompt({
-        title: t("Name this profile"),
-        description: t("Everyone in #profiles sees this name."),
-        placeholder: t("Neon night"),
-        confirm: t("Next"),
-        onSubmit: name => later(() => {
-            const notes = [t("Others can apply this look to their own profile. Only they see it there.")];
-            if (leftOut.includes("names")) notes.push(t("Your names stay private."));
-            if (leftOut.includes("contact")) notes.push(t("Email and phone stay private."));
-            if (leftOut.includes("pictures")) notes.push(t("Pictures from your phone aren't shared. Use image links to share them."));
-            shareInCommunity("profile", name, { v: 1, look }, notes);
-        }),
-    });
+/** A profile as it may be shared: one that's set up and isn't a copy of someone else's */
+export const sharable = (data: CustomProfileData | null | undefined) => data && !data.copiedUserId && hasAnyCustomData(data) ? data : null;
+
+/**
+ * Shares the signed-in account's profile as it's saved, or takes it back when there's none, and says how that went.
+ * `manual` when the user asked to share it, rather than saving it
+ */
+export async function shareMyProfile(manual = false) {
+    const me = myId();
+    if (!me) throw new Error(t("No account is logged in"));
+    const data = sharable(getProfileDataFor(me));
+    if (manual && !data) throw new Error(t("Set up your Custom Profile first, then share it"));
+    const result = await publishProfile(me, data);
+    if (result === "not-member") {
+        if (data && (manual || askJoinOnce())) askToJoin();
+    } else if (result === "too-long") {
+        showToast(t("Your profile is too long to share. Shorten it a little and save again."), findAssetId("CircleXIcon-primary"));
+    } else if (result === "later") {
+        const minutes = Math.max(1, Math.ceil((sharingRetryAt() - Date.now()) / 60000));
+        showToast(t("Saved. Other Moggcord users see this change in {minutes} min.", { minutes }), findAssetId("ClockIcon"));
+    } else if (result === "failed") {
+        showToast(t("Couldn't share your profile with other Moggcord users. It's saved, and it's shared the next time you save."), findAssetId("CircleXIcon-primary"));
+    } else if (data && writeProfileMessage(data).picturesLeftOut) {
+        showToast(t("Pictures from your phone aren't shared. Use links to pictures on Discord to share them."), findAssetId("CircleInformationIcon-primary"));
+    } else if (manual) {
+        showToast(t("Shared in #{channel}", { channel: "profiles" }), findAssetId("CheckmarkLargeIcon"));
+    }
 }
 
 const hex = (color: number) => "#" + color.toString(16).padStart(6, "0");
@@ -79,25 +82,25 @@ function Preview({ look }: { look: CustomProfileData; }) {
     </Stack>;
 }
 
-function apply(look: CustomProfileData, enableCustomProfile: () => unknown) {
+function apply(look: CustomProfileData, from: string, enableCustomProfile: () => unknown) {
     const me = myId();
     if (!me) throw new Error(t("No account is logged in"));
-    saveAccount(me, withLook(accountData(me), look));
+    saveAccount(me, { ...withLook(accountData(me), look), copiedUserId: from });
     enableCustomProfile();
     showToast(t("Profile applied. Only you see it."), findAssetId("CheckmarkLargeIcon"));
+    // A copy isn't shared as yours, so the profile shared before it is taken back
+    shareMyProfile().catch(toastError);
 }
 
-function saveAsPreset(title: string, look: CustomProfileData) {
+function saveAsPreset(title: string, look: CustomProfileData, from: string) {
     const me = myId();
     if (!me) throw new Error(t("No account is logged in"));
-    setPresets(me, [...presetsOf(me), { name: (title || t("Shared profile")).slice(0, 32), data: withLook(accountData(me), look) }]);
+    setPresets(me, [...presetsOf(me), { name: (title || t("Shared profile")).slice(0, 32), data: { ...withLook(accountData(me), look), copiedUserId: from } }]);
     showToast(t("Saved as a preset in Custom Profile"), findAssetId("CheckmarkLargeIcon"));
 }
 
-/** Shows a look someone shared, with buttons to apply it or keep it as a preset */
-export function previewSharedProfile(title: string, payload: Record<string, unknown>, enableCustomProfile: () => unknown) {
-    const raw = payload.look;
-    const look = readLook(raw && typeof raw === "object" && !Array.isArray(raw) ? raw as Record<string, unknown> : {});
+/** Shows a look someone shared, checked with readLook, with buttons to apply it or keep it as a preset */
+export function previewSharedProfile(title: string, look: CustomProfileData, from: string, enableCustomProfile: () => unknown) {
     if (!Object.keys(look).length) throw new Error(t("This shared profile is empty or damaged"));
     const id = `moggcord-profile-preview-${++alertCount}`;
     const run = (action: () => void) => () => {
@@ -112,8 +115,8 @@ export function previewSharedProfile(title: string, payload: Record<string, unkn
         title={title || t("Shared profile")}
         extraContent={<Preview look={look} />}
         actions={<Stack>
-            <Button text={t("Use as my profile")} variant="primary" onPress={run(() => apply(look, enableCustomProfile))} />
-            <Button text={t("Save as preset")} variant="secondary" onPress={run(() => saveAsPreset(title, look))} />
+            <Button text={t("Use as my profile")} variant="primary" onPress={run(() => apply(look, from, enableCustomProfile))} />
+            <Button text={t("Save as preset")} variant="secondary" onPress={run(() => saveAsPreset(title, look, from))} />
             <AlertActionButton text={t("Cancel")} variant="secondary" />
         </Stack>}
     />);

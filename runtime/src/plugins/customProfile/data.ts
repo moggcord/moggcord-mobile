@@ -30,6 +30,13 @@ export interface CustomProfileData {
     oldName?: string;
     decorationAsset?: string;
     profileEffectId?: string;
+    /** Set on Moggcord PC; kept so a profile shared from there reads the same here */
+    nitroSince?: string;
+    profileFrameId?: string;
+    nameplate?: { skuId: string; asset: string; label?: string; palette?: string; };
+    displayNameStyles?: { fontId: number; effectId: number; colors: number[]; };
+    /** Whose shared profile this look came from. A copied look is only shown to you and never shared as yours */
+    copiedUserId?: string;
 }
 
 export interface SavedPreset {
@@ -290,8 +297,17 @@ export interface ShownBadge {
     label: string;
 }
 
-/** The badges a profile shows, in Moggcord PC's order */
-export function buildBadges(data: CustomProfileData, translate: (s: string) => string): ShownBadge[] {
+/** When the profile's Nitro started: the date picked on Moggcord PC, or as long ago as its Nitro level says */
+function nitroSinceDate(data: CustomProfileData) {
+    const picked = data.nitroSince && /^\d{4}-\d{2}-\d{2}$/.test(data.nitroSince) ? new Date(`${data.nitroSince}T12:00:00`) : null;
+    if (picked && !Number.isNaN(picked.getTime())) return picked;
+    const since = new Date();
+    since.setMonth(since.getMonth() - (NITRO_LEVEL_MONTHS[data.nitroLevel ?? 0] ?? 0));
+    return since;
+}
+
+/** The badges a profile shows, in Moggcord PC's order and with its names */
+export function buildBadges(data: CustomProfileData, translate: (s: string, vars?: Record<string, string>) => string): ShownBadge[] {
     const out: ShownBadge[] = [];
     const f = data.badgeFlags ?? 0;
     const pushFlag = (flag: number) => {
@@ -301,8 +317,7 @@ export function buildBadges(data: CustomProfileData, translate: (s: string) => s
 
     pushFlag(FLAG.STAFF);
     if (data.nitroLevel != null && data.nitroLevel >= 0 && NITRO_LEVELS[data.nitroLevel]) {
-        const nl = NITRO_LEVELS[data.nitroLevel];
-        out.push({ key: "nitro", icon: nl.icon, label: translate(nl.label) });
+        out.push({ key: "nitro", icon: NITRO_LEVELS[data.nitroLevel].icon, label: translate("Subscriber since {date}", { date: nitroSinceDate(data).toLocaleDateString() }) });
     }
     pushFlag(FLAG.PARTNER);
     pushFlag(FLAG.MOD_ALUMNI);
@@ -312,7 +327,7 @@ export function buildBadges(data: CustomProfileData, translate: (s: string) => s
     pushFlag(FLAG.BALANCE);
     pushFlag(FLAG.EARLY_SUPPORTER);
     if (data.boostMonths != null && data.boostMonths >= 0 && BOOST_ICONS[data.boostMonths]) {
-        out.push({ key: "boost", icon: BOOST_ICONS[data.boostMonths], label: `Server Boost - ${translate(BOOST_LABELS[data.boostMonths])}` });
+        out.push({ key: "boost", icon: BOOST_ICONS[data.boostMonths], label: translate("Server boosting for {months}", { months: translate(BOOST_LABELS[data.boostMonths]) }) });
     }
     pushFlag(FLAG.BUG_HUNTER_2);
     pushFlag(FLAG.BUG_HUNTER_1);
@@ -332,7 +347,7 @@ export function buildBadges(data: CustomProfileData, translate: (s: string) => s
         }
         const sb = SPECIAL_BADGES[id];
         if (sb) {
-            const label = id === "oldname" && data.oldName ? `${translate("Old username")}: ${data.oldName}` : translate(sb.label);
+            const label = id === "oldname" && data.oldName ? translate("Originally known as {name}", { name: data.oldName }) : translate(sb.label);
             out.push({ key: `sp_${id}`, icon: sb.icon, label });
         } else {
             const found = BADGES.find(b => String(b.flag) === id);
@@ -343,7 +358,7 @@ export function buildBadges(data: CustomProfileData, translate: (s: string) => s
     for (const type of TIERED_BADGES) {
         const tier = data.tieredBadges?.[type.key];
         if (tier != null && type.tiers[tier]) {
-            out.push({ key: `tier_${type.key}`, icon: type.tiers[tier].icon, label: `${translate(type.label)} - ${translate(type.tiers[tier].label)}` });
+            out.push({ key: `tier_${type.key}`, icon: type.tiers[tier].icon, label: `${translate(type.label)}: ${translate(type.tiers[tier].label)}` });
         }
     }
     return out;

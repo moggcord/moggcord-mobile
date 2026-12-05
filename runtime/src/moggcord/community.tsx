@@ -2,13 +2,16 @@
 /*
  * Community sharing in Moggcord Mobile: sharing your config or Custom Profile in the Moggcord server, copying a
  * config to send it anywhere, and importing one. Shared posts work from any chat: long-press one to preview a profile
- * or import a config. Importing always shows what changes and waits for a tap.
+ * or import a config. Importing always shows what changes and waits for a tap; a config is only posted after the
+ * user saw the message, while a Custom Profile is shared whenever it's saved, as on Moggcord PC.
  */
 
 import { t } from "@core/i18n";
 import { mergePluginSettings, readPluginSettings } from "@core/backup";
 import { dismissAlert, openAlert } from "@lib/ui/alerts";
 import { AlertActionButton, AlertModal, Button, Stack } from "@metro/common/components";
+import { readLook } from "@plugins/customProfile/look";
+import { isProfileMessage, readProfileMessage } from "@plugins/customProfile/profileMessage";
 import { addMessageAction, copy, toastError } from "@plugins/hooks";
 import { manifest } from "@plugins/manifest";
 import { shareInCommunity } from "@plugins/shared/community";
@@ -118,15 +121,25 @@ function importConfigText(host: CommunityHost) {
     });
 }
 
-/** Opens Custom Profile's sharing with the profile of the account that's logged in */
+/** Shares the Custom Profile of the account that's logged in, as it's saved */
 async function shareProfile() {
-    const { shareProfile } = await import("@plugins/customProfile/share");
-    const { accountData, loadSaved, myId, syncFromStorage } = await import("@plugins/customProfile/store");
+    const { shareMyProfile } = await import("@plugins/customProfile/share");
+    const { loadSaved, syncFromStorage } = await import("@plugins/customProfile/store");
     await loadSaved();
     syncFromStorage();
-    const me = myId();
-    if (!me) throw new Error(t("No account is logged in"));
-    shareProfile(accountData(me));
+    await shareMyProfile(true);
+}
+
+/** The look in a long-pressed message: a profile shared on Moggcord PC or by saving (mcp1), or an older post's look */
+function sharedLook(message: any) {
+    const name = message?.author?.globalName || message?.author?.username || "";
+    if (isProfileMessage(message?.content)) {
+        const data = readProfileMessage(message.content, message.attachments);
+        return data && { title: data.globalName || name, look: readLook(data as Record<string, unknown>) };
+    }
+    const share = parseShare(message?.content);
+    const raw = share?.kind === "profile" ? share.payload.look : undefined;
+    return raw && typeof raw === "object" && !Array.isArray(raw) ? { title: share!.title, look: readLook(raw as Record<string, unknown>) } : null;
 }
 
 /** Adds the long-press actions for shared posts, and returns what the Moggcord Mobile panel offers */
@@ -135,12 +148,12 @@ export function startCommunity(host: CommunityHost) {
         key: "community-profile",
         icon: "UserCircleIcon",
         label: () => t("Preview Custom Profile"),
-        visible: message => parseShare(message?.content)?.kind === "profile",
+        visible: message => isProfileMessage(message?.content) || parseShare(message?.content)?.kind === "profile",
         onPress: message => {
-            const share = parseShare(message?.content);
-            if (!share) return;
+            const shared = sharedLook(message);
+            if (!shared) return toastError(new Error(t("This shared profile is empty or damaged")));
             import("@plugins/customProfile/share")
-                .then(({ previewSharedProfile }) => previewSharedProfile(share.title, share.payload, () => {
+                .then(({ previewSharedProfile }) => previewSharedProfile(shared.title, shared.look, String(message?.author?.id ?? ""), () => {
                     if (!host.currentEnabled().includes(CUSTOM_PROFILE)) void host.setEnabled(enabled => [...enabled, CUSTOM_PROFILE]);
                 }))
                 .catch(toastError);

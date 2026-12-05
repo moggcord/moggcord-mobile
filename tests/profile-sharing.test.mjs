@@ -1,0 +1,187 @@
+import assert from "node:assert/strict";
+import test from "node:test";
+import { nativeModule } from "./native-host.mjs";
+
+const plain = value => JSON.parse(JSON.stringify(value));
+const data = await nativeModule("runtime/src/plugins/customProfile/data.ts", { "@core/i18n": { tx: text => text } });
+const format = await nativeModule("runtime/src/plugins/customProfile/profileMessage.ts", { "./data": data });
+
+const CDN = "https://cdn.discordapp.com/avatars/123/abc.png?size=512";
+const ME = "111111111111111111";
+const OTHER = "222222222222222222";
+
+test("a profile saved on the phone is written as Moggcord PC's mcp1 message and reads back the same", () => {
+  const profile = {
+    username: "neon", globalName: "Neon Night", bio: "line one\nline two", pronouns: "they/them", accentColor: 0x5865f2,
+    accentColor2: 0, badgeFlags: 1 | 64, customBadgeIds: ["quest", "gift_hero"], tieredBadges: { streaming: 3 },
+    nitro: true, nitroLevel: 4, boostMonths: 2, createdAt: "2016-05-13", decorationAsset: "a_1234", avatar: CDN,
+    profileEffectId: "1139323098643333937", email: "me@example.com", phone: "+49 123", copiedUserId: OTHER
+  };
+  const { content, fits, picturesLeftOut } = format.writeProfileMessage(profile);
+  assert(content.startsWith("mcp1 {"), "the same prefix and JSON as Moggcord PC");
+  assert(fits && !picturesLeftOut);
+  for (const secret of ["me@example.com", "+49 123", OTHER]) assert(!content.includes(secret), "never shared: " + secret);
+
+  const { email, phone, copiedUserId, ...shared } = profile;
+  assert.deepEqual(plain(format.readProfileMessage(content, [])), shared);
+  assert(format.isProfileMessage(content));
+  for (const other of ["mcp2 {}", " mcp1 {}", "mcp1 not json", "mcp1 [1,2]", "mcp1 {\"email\":\"x@y.z\"}", 42, null]) {
+    assert.equal(format.readProfileMessage(other), null, "not a profile: " + String(other));
+  }
+});
+
+test("pictures from the phone stay on it, and a long bio is shortened, then left out", () => {
+  const phone = format.writeProfileMessage({ avatar: "data:image/png;base64,AAAA", banner: "file:///sdcard/b.png", bio: "hi" });
+  assert(phone.picturesLeftOut);
+  assert.deepEqual(plain(format.readProfileMessage(phone.content)), { bio: "hi" });
+
+  const long = format.writeProfileMessage({ globalName: "Long", bio: "x".repeat(400), pronouns: "p".repeat(40) });
+  assert(long.fits && long.content.length <= format.MAX_CONTENT);
+
+  const trimmed = format.writeProfileMessage({ globalName: "Huge", bio: "y".repeat(1990) });
+  assert(trimmed.fits && trimmed.content.length <= format.MAX_CONTENT, "the bio gives way so the rest fits");
+  assert(JSON.parse(trimmed.content.slice(5)).bio.length < 1990);
+  const tooLong = format.writeProfileMessage({ globalName: "z".repeat(2100), bio: "y" });
+  assert(!tooLong.fits && !tooLong.content.includes('"bio"'), "without the bio it still doesn't fit");
+});
+
+test("a profile written by Moggcord PC, with uploaded pictures and its own fields, reads on the phone", () => {
+  const message = 'mcp1 {"globalName":"PC user","avatar":"att:avatar.png","banner":"att:missing.png","nitroSince":"2020-01-31",'
+    + '"profileFrameId":"1400000000000000000","nameplate":{"skuId":"1349849614353829990","asset":"nameplates/koi_pond/","label":"Koi","palette":"bubble_gum"},'
+    + '"displayNameStyles":{"fontId":11,"effectId":2,"colors":[16711680,"red",255]}}';
+  const read = format.readProfileMessage(message, [{ filename: "avatar.png", url: "https://cdn.discordapp.com/attachments/1/2/avatar.png?ex=1&is=2&hm=3&" }]);
+  assert.deepEqual(plain(read), {
+    globalName: "PC user", avatar: "https://cdn.discordapp.com/attachments/1/2/avatar.png?ex=1&is=2&hm=3&", nitroSince: "2020-01-31",
+    profileFrameId: "1400000000000000000",
+    nameplate: { skuId: "1349849614353829990", asset: "nameplates/koi_pond/", label: "Koi", palette: "bubble_gum" },
+    displayNameStyles: { fontId: 11, effectId: 2, colors: [16711680, 255] }
+  });
+});
+
+test("every field of someone else's profile is checked as strictly as on Moggcord PC", () => {
+  const read = format.sanitizeShared({
+    username: "x".repeat(33), globalName: String.fromCharCode(0x202E) + "evil" + String.fromCharCode(0x200B) + " name", bio: "keeps\nnew lines\u0007", pronouns: "   ",
+    avatar: "https://cdn.discordapp.com/a.png\")", banner: "https://evil.example/b.png", oldName: 5,
+    accentColor: 0x1000000, accentColor2: 1.5, badgeFlags: 1 | 4096 | (1 << 20), nitroLevel: 21, boostMonths: -1,
+    createdAt: "2023-02-30", nitroSince: "soon", nitro: "yes", decorationAsset: "a b", profileEffectId: "12ab",
+    profileFrameId: "1".repeat(26), email: "x@y.z", phone: "1", copiedUserId: "1",
+    customBadgeIds: ["quest", "constructor", "__proto__", "toString", "1", "64", "quest", 7],
+    tieredBadges: { streaming: 9, game_time: 10, account_age: -1, constructor: 1, __proto__: { polluted: 1 } },
+    nameplate: { skuId: "1", asset: "../../x" }, displayNameStyles: { fontId: 1, effectId: 1, colors: [1, 2, 3, 4, 5] }
+  });
+  assert.deepEqual(plain(read), {
+    globalName: "evil name", bio: "keeps\nnew lines", badgeFlags: 1, customBadgeIds: ["quest", "1", "64"], tieredBadges: { streaming: 9 }
+  });
+  assert.equal({}.polluted, undefined);
+  assert.equal(format.sanitizeShared({ email: "x@y.z", avatar: "javascript:alert(1)" }), null, "nothing left is no profile");
+  for (const raw of [null, "text", [], 1]) assert.equal(format.sanitizeShared(raw), null);
+});
+
+/** Starts sharing with Discord's API and stores stood in for, recording what was posted and deleted */
+async function startSharing({ channel = [], published = {}, member = true } = {}) {
+  const state = { posts: [], deletes: [], changes: [], listeners: new Map(), storage: { published } };
+  const sharing = await nativeModule("runtime/src/plugins/customProfile/sharing.ts", {
+    "@core/vendetta/storage": {
+      awaitStorage: async () => { }, createMMKVBackend: () => ({}), createStorage: async () => state.storage, wrapSync: () => state.storage
+    },
+    "../common": {
+      getStore: () => undefined,
+      subscribe: (type, listener) => { state.listeners.set(type, listener); return () => state.listeners.delete(type); }
+    },
+    "../hooks": {
+      getGuild: id => member && id === format.PROFILES_GUILD_ID ? { id } : undefined,
+      async api(method, url, body) {
+        if (method === "get") {
+          const query = new URL(url, "https://discord.com");
+          const after = query.searchParams.get("after");
+          return after ? channel.filter(message => BigInt(message.id) > BigInt(after)) : channel;
+        }
+        if (method === "post") {
+          state.posts.push({ url, body });
+          return { id: "900000000000000000", content: body.content };
+        }
+        state.deletes.push(url);
+      }
+    },
+    "./profileMessage": format
+  }, { setInterval: () => 0, clearInterval() { }, clearTimeout() { } });
+  await sharing.startSharing({
+    read: true, mine: () => null, changed: ids => state.changes.push(...ids), logger: { warn() { }, error(...args) { throw args[1]; } }
+  });
+  return { sharing, state };
+}
+
+test("reading the profiles channel keeps everyone's newest valid profile and follows new and deleted messages", async () => {
+  const channel = [
+    { id: "500000000000000003", author: { id: OTHER }, content: 'mcp1 {"globalName":"Newest"}' },
+    { id: "500000000000000002", author: { id: ME }, content: "hello, not a profile" },
+    { id: "500000000000000001", author: { id: OTHER }, content: 'mcp1 {"globalName":"Older"}' },
+    { id: "500000000000000000", author: { id: ME }, content: 'mcp1 {"bio":"mine","email":"me@example.com"}' }
+  ];
+  const { sharing, state } = await startSharing({ channel });
+  await sharing.syncSoon();
+  assert.deepEqual(plain(sharing.getSharedProfile(OTHER)), { globalName: "Newest" });
+  assert.deepEqual(plain(sharing.getSharedProfile(ME)), { bio: "mine" });
+  assert.deepEqual(plain(state.storage.cache.profiles[OTHER]), { m: "500000000000000003", d: { globalName: "Newest" } });
+
+  state.listeners.get("MESSAGE_CREATE")({ channelId: format.PROFILES_CHANNEL_ID,
+    message: { id: "500000000000000004", author: { id: OTHER }, content: 'mcp1 {"globalName":"Live"}' } });
+  assert.equal(sharing.getSharedProfile(OTHER).globalName, "Live");
+  state.listeners.get("MESSAGE_CREATE")({ channelId: "1", message: { id: "500000000000000005", author: { id: OTHER }, content: 'mcp1 {"bio":"elsewhere"}' } });
+  assert.equal(sharing.getSharedProfile(OTHER).globalName, "Live", "only the profiles channel counts");
+
+  state.listeners.get("MESSAGE_DELETE")({ channelId: format.PROFILES_CHANNEL_ID, id: "500000000000000004" });
+  assert.equal(sharing.getSharedProfile(OTHER), null);
+  assert(state.changes.includes(OTHER));
+
+  sharing.stopSharing();
+  assert.equal(sharing.getSharedProfile(ME), null);
+  assert.equal(state.listeners.size, 0);
+});
+
+test("saving posts one quiet mcp1 message, deletes the one it replaces, and taking the profile back deletes it", async () => {
+  const channel = [{ id: "500000000000000000", author: { id: ME }, content: 'mcp1 {"bio":"old"}' }];
+  const { sharing, state } = await startSharing({ channel, published: { [ME]: { f: "x", m: "400000000000000000" } } });
+  await sharing.syncSoon();
+
+  assert.equal(await sharing.publishProfile(ME, { bio: "new", email: "me@example.com", avatar: "data:image/png;base64,AAAA" }), "published");
+  assert.equal(state.posts.length, 1);
+  const [{ url, body }] = state.posts;
+  assert.equal(url, `/channels/${format.PROFILES_CHANNEL_ID}/messages`);
+  assert.deepEqual(plain(body), { content: 'mcp1 {"bio":"new"}', flags: 4 | 4096, allowed_mentions: { parse: [] } });
+  assert.deepEqual(state.deletes.sort(), [
+    `/channels/${format.PROFILES_CHANNEL_ID}/messages/400000000000000000`,
+    `/channels/${format.PROFILES_CHANNEL_ID}/messages/500000000000000000`
+  ]);
+  assert.equal(sharing.getSharedProfile(ME).bio, "new");
+  assert.equal(state.storage.published[ME].m, "900000000000000000");
+
+  state.deletes.length = 0;
+  assert.equal(await sharing.publishProfile(ME, null), "published");
+  assert.deepEqual(state.deletes, [`/channels/${format.PROFILES_CHANNEL_ID}/messages/900000000000000000`]);
+  assert.equal(sharing.getSharedProfile(ME), null);
+
+});
+
+test("sharing waits for the Moggcord server and the channel's slow mode", async () => {
+  const outside = await startSharing({ member: false });
+  assert.equal(await outside.sharing.publishProfile(ME, { bio: "hi" }), "not-member");
+  assert.equal(outside.state.posts.length, 0);
+
+  const hooks = { attempts: 0 };
+  const slow = await nativeModule("runtime/src/plugins/customProfile/sharing.ts", {
+    "@core/vendetta/storage": { awaitStorage: async () => { }, createMMKVBackend: () => ({}), createStorage: async () => ({ published: {} }), wrapSync: () => ({ published: {} }) },
+    "../common": { getStore: () => undefined, subscribe: () => () => { } },
+    "../hooks": {
+      getGuild: () => ({}),
+      async api() {
+        hooks.attempts++;
+        throw { status: 429, body: { retry_after: 30 } };
+      }
+    },
+    "./profileMessage": format
+  }, { setTimeout: () => 0, setInterval: () => 0, clearInterval() { }, clearTimeout() { } });
+  assert.equal(await slow.publishProfile(ME, { bio: "hi" }), "later");
+  assert(slow.sharingRetryAt() > Date.now() + 30000);
+  assert.equal(hooks.attempts, 1);
+});

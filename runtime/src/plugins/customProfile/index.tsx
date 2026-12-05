@@ -16,7 +16,7 @@ import { Button } from "@metro/common/components";
 
 import { definePlugin } from "../api";
 import { addChatButton, addToolboxAction, getChatInputActionButton, getStore, moduleAt, subscribe } from "../common";
-import { generatedIcon, onMessageRow, redrawChannel, RowOrder, toastError } from "../hooks";
+import { generatedIcon, onMessageRow, redrawChannel, RowOrder, textNode, toastError } from "../hooks";
 import { extendProfileBadges, isPluginBadge, linkedBadge } from "../profileBadges";
 import { openPage } from "../ui/pages";
 import { applyLayout, PROFILE_ID_PREFIX, profileBadgeId, setBadgeLayout, setManagedBadges, startBadgeManagement } from "./badges";
@@ -24,7 +24,12 @@ import {
     AVATAR_DECORATIONS, BOOST_MONTHS, buildBadges, type CustomProfileData, getDecorationUrl, hasCustomBadgesConfigured,
     NITRO_LEVEL_MONTHS, wantsNitroLook
 } from "./data";
-import { dataVersion, getProfileDataFor, layoutOf, loadSaved, myId, saveAccount, saved, saveLayout, setChangeHandler, syncFromStorage } from "./store";
+import { isProfileMessage, PROFILES_CHANNEL_ID, readProfileMessage } from "./profileMessage";
+import { sharable } from "./share";
+import { getSharedProfile, startSharing, stopSharing } from "./sharing";
+import {
+    dataVersion, getProfileDataFor, layoutOf, loadSaved, myId, saveAccount, saved, saveLayout, setChangeHandler, setSharedProfiles, syncFromStorage
+} from "./store";
 
 const BUTTON_OPTIONS = [
     { label: tx("Hidden"), value: "none" },
@@ -228,6 +233,7 @@ const plugin = definePlugin({
     tags: ["Appearance", "Customisation"],
     settings: {
         button: { type: "select", label: tx("Chat bar button"), default: "right", options: BUTTON_OPTIONS },
+        showOthers: { type: "boolean", label: tx("Show the profiles other Moggcord users made with CustomProfile"), default: true },
     },
     SettingsComponent: OpenButton,
     async start({ store, cleanup, logger }) {
@@ -413,6 +419,34 @@ const plugin = definePlugin({
             redrawChannel();
         };
         setChangeHandler(redraw);
+
+        // Profiles other Moggcord users shared, on phones and PCs, and this account's own going out when it changes
+        const showOthers = (userId: string) => store.showOthers ? getSharedProfile(userId) : null;
+        optional("Shared profiles", () => {
+            startSharing({
+                read: store.showOthers,
+                mine: () => {
+                    const id = myId();
+                    return id ? { id, data: sharable(getProfileDataFor(id)) } : null;
+                },
+                changed: () => {
+                    setSharedProfiles(showOthers);
+                    redraw();
+                },
+                logger,
+            }).catch(e => logger.error("Couldn't start profile sharing", e));
+            cleanup(stopSharing, () => setSharedProfiles(() => null));
+        });
+
+        // In the profiles channel, a shared profile shows as a line to long-press rather than as its JSON
+        const parsed = new WeakMap<object, boolean>();
+        optional("Shared profile messages", () => cleanup(onMessageRow("custom-profile-shared", (row, message) => {
+            if (message?.channel_id !== PROFILES_CHANNEL_ID || !isProfileMessage(message.content)) return;
+            let valid = parsed.get(message);
+            if (valid === undefined) parsed.set(message, valid = !!readProfileMessage(message.content, message.attachments));
+            if (valid) row.content = [textNode(t("🎨 Shared their Custom Profile. Long-press to preview it."))];
+        }, RowOrder.REPLACE)));
+
         cleanup(
             () => {
                 setChangeHandler(() => { });

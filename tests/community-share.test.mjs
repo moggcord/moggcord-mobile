@@ -24,22 +24,6 @@ test("a shared profile survives the round trip through a message, without pings 
   }
 });
 
-test("sharing a profile keeps names, contact details and phone pictures private", () => {
-  const { look, leftOut } = looks.lookOf({
-    username: "real_name", globalName: "Real Name", oldName: "old", email: "me@example.com", phone: "+49 123",
-    avatar: "data:image/png;base64,AAAA", banner: "https://cdn.example.com/banner.gif", bio: "hi", pronouns: "they/them",
-    accentColor: 0x123456, badgeFlags: 1, customBadgeIds: ["quest", "oldname"], tieredBadges: { gift: 2 },
-    decorationAsset: "a_1234", profileEffectId: "1139323098643333937", nitro: true, nitroLevel: 3, boostMonths: -1,
-    createdAt: "2016-05-13"
-  });
-  assert.deepEqual(plain(look), {
-    banner: "https://cdn.example.com/banner.gif", bio: "hi", pronouns: "they/them", accentColor: 0x123456, badgeFlags: 1,
-    createdAt: "2016-05-13", nitro: true, nitroLevel: 3, boostMonths: -1, customBadgeIds: ["quest"], tieredBadges: { gift: 2 },
-    decorationAsset: "a_1234", profileEffectId: "1139323098643333937"
-  });
-  assert.deepEqual(plain(leftOut), ["names", "contact", "pictures"]);
-});
-
 test("a posted look is checked field by field and applied under the account's own names", () => {
   const look = looks.readLook({
     avatar: "http://insecure.example.com/a.png", banner: "javascript:alert(1)", bio: "x".repeat(401), accentColor: -5,

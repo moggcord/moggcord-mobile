@@ -1,8 +1,8 @@
 /* Copyright (c) 2026 Moggcord contributors. SPDX-License-Identifier: GPL-3.0-or-later */
 /*
- * The part of a Custom Profile that can be shared: how it looks. Names, the old username, email and phone belong to
- * the account and never leave it, and so do pictures picked from the phone (they're stored in the profile itself and
- * too large for a message). Reading a shared look checks every field, since anyone can post one.
+ * The part of a shared Custom Profile that can be copied: how it looks. Names, the old username, email and phone belong
+ * to the account and stay as they are when a shared look is applied. Reading a shared look checks every field, since
+ * anyone can post one.
  */
 
 import type { CustomProfileData } from "./data";
@@ -15,16 +15,6 @@ const isInt = (value: unknown, min: number, max: number): value is number =>
     typeof value === "number" && Number.isInteger(value) && value >= min && value <= max;
 const isShortText = (value: unknown, max: number): value is string => typeof value === "string" && value.length <= max;
 const ID = /^[a-z0-9_-]{1,32}$/i;
-
-/** What sharing a profile posts, and which of its parts stay behind */
-export function lookOf(data: CustomProfileData): { look: CustomProfileData; leftOut: ("names" | "contact" | "pictures")[]; } {
-    const look = readLook(data as Record<string, unknown>);
-    const leftOut: ("names" | "contact" | "pictures")[] = [];
-    if (data.username || data.globalName || data.oldName) leftOut.push("names");
-    if (data.email || data.phone) leftOut.push("contact");
-    if ((data.avatar && !look.avatar) || (data.banner && !look.banner)) leftOut.push("pictures");
-    return { look, leftOut };
-}
 
 /** The look in a shared profile, with everything checked and anything unknown or invalid left out */
 export function readLook(input: Record<string, unknown>): CustomProfileData {

@@ -25,6 +25,13 @@ async function loadBackup(stored = {}) {
     } },
     "@lib/api/settings": { settings: { language: "de" } },
     "@lib/api/storage": { awaitStorage: async () => { }, flushStorages: async () => calls.push("flush") },
+    "@plugins": { loadMoggcordPlugin: id => ({
+      "moggcord.show-me-your-name": { settings: {
+        mode: { type: "select", options: [{ value: "user" }, { value: "nick-user" }] },
+        friendNicknames: { type: "boolean" }, prefix: { type: "string" }, size: { type: "number", min: 1, max: 10 }, token: { type: "string" }
+      } },
+      "moggcord.message-logger": { settings: { ignoreBots: { type: "boolean" } } }
+    })[id] },
     "@plugins/manifest": { manifest: [
       { id: "moggcord.message-logger", name: "MessageLogger", hasSettings: true },
       { id: "moggcord.show-me-your-name", name: "ShowMeYourName", hasSettings: true },
@@ -66,23 +73,31 @@ test("older panel backups set exactly the plugins they list, including renamed o
   assert.equal(parsed.themes, undefined, "themes stay as they are");
 });
 
-test("Moggcord PC backups switch the plugins both apps have and leave everything else alone", async () => {
-  const { parseBackup, restoreBackup, calls, pluginSettings } = await loadBackup();
+test("Moggcord PC backups switch the plugins both apps have, with the settings both have, and leave the rest alone", async () => {
+  const stored = { "MOGGCORD_PLUGIN_moggcord.show-me-your-name": { mode: "nick-user", friendNicknames: true, token: "mine" } };
+  const { parseBackup, restoreBackup, calls, pluginSettings } = await loadBackup(stored);
   const pc = { settings: { plugins: {
-    ShowMeYourName: { enabled: true, mode: "user" }, NoTrack: { enabled: false }, FakeDeafen: { enabled: true },
+    ShowMeYourName: { enabled: true, mode: "user", friendNicknames: "yes", prefix: "@", size: 50, token: "secret", other: 1 },
+    MessageLogger: { enabled: false, ignoreBots: true }, NoTrack: { enabled: false }, FakeDeafen: { enabled: true },
     BetterFolders: { enabled: true }, Settings: { enabled: true }, Broken: "yes"
   } }, quickCss: "body{}" };
   const parsed = parseBackup(JSON.stringify(pc));
   assert.equal(parsed.source, "pc");
-  assert.deepEqual(plain(parsed.plugins), { "moggcord.show-me-your-name": true, "moggcord.no-track": false });
+  assert.deepEqual(plain(parsed.plugins), { "moggcord.show-me-your-name": true, "moggcord.message-logger": false, "moggcord.no-track": false });
   assert.equal(parsed.unknownPlugins, 3, "FakeDeafen is not a core plugin in this test, BetterFolders and Settings are PC only");
-  assert.deepEqual(plain(parsed.pluginSettings), {}, "PC settings use other names");
+  assert.deepEqual(plain(parsed.pluginSettings), {
+    "moggcord.show-me-your-name": { mode: "user", prefix: "@", size: 10 },
+    "moggcord.message-logger": { ignoreBots: true }
+  }, "only settings the phone's plugin has, with the same kind of value, and no secrets");
 
   pluginSettings["moggcord.oneko"] = { enabled: true };
   assert.equal(await restoreBackup(parsed), 0);
   assert.equal(pluginSettings["moggcord.show-me-your-name"].enabled, true);
   assert.equal(pluginSettings["moggcord.oneko"].enabled, true, "plugins the PC backup doesn't list stay on");
   assert.deepEqual(calls, ["flush"], "themes and fonts aren't touched");
+  assert.deepEqual(stored["MOGGCORD_PLUGIN_moggcord.show-me-your-name"], { mode: "user", friendNicknames: true, token: "mine", prefix: "@", size: 10 },
+    "the phone's other settings stay");
+  assert.deepEqual(stored["MOGGCORD_PLUGIN_moggcord.message-logger"], { ignoreBots: true });
 
   assert.throws(() => parseBackup(JSON.stringify({ settings: { plugins: { BetterFolders: { enabled: true } } } })), /no plugins this app has/);
 });

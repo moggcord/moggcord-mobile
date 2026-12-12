@@ -19,6 +19,7 @@ import { writeDocument } from "@lib/api/native/fs";
 import { NativeFileModule } from "@lib/api/native/modules";
 import { settings } from "@lib/api/settings";
 import { awaitStorage, flushStorages } from "@lib/api/storage";
+import { loadMoggcordPlugin } from "@plugins";
 import { manifest } from "@plugins/manifest";
 import { version } from "bunny-build-info";
 
@@ -64,7 +65,8 @@ export type JsonObject = { [key: string]: Json; };
  * Where a backup came from:
  * - "mobile": a backup file from Moggcord Mobile, with everything;
  * - "panel": the text older Moggcord Mobile panels showed, with the panel's color, saved items and plugin switches;
- * - "pc": a settings backup from Moggcord PC, of which the switches of plugins the phone also has are taken.
+ * - "pc": a settings backup from Moggcord PC, of which the switches of plugins the phone also has are taken, and those
+ *   of their settings that the phone's plugin has too, with the same kind of value.
  */
 export type BackupSource = "mobile" | "panel" | "pc";
 
@@ -211,20 +213,51 @@ function parsePanelBackup(parsed: any): ParsedBackup {
     };
 }
 
-/** The plugin switches in a Moggcord PC settings backup, for the plugins this phone has; the rest stays as it is */
+/**
+ * The settings of a Moggcord PC plugin that the phone's plugin has too, with the same kind of value. Both apps mostly
+ * name a plugin's settings the same; the others, and secrets, are left out.
+ */
+function settingsFromPc(id: string, store: Record<string, unknown>): JsonObject {
+    if (!manifest.find(p => p.id === id)?.hasSettings) return {};
+    let schema: Record<string, any> | undefined;
+    try {
+        schema = loadMoggcordPlugin(id).settings;
+    } catch {
+        return {};
+    }
+    const values: JsonObject = {};
+    for (const [key, setting] of Object.entries(schema ?? {})) {
+        const value = store[key];
+        if (value === undefined || PRIVATE_SETTING.test(key)) continue;
+        if (setting.type === "boolean" && typeof value === "boolean") values[key] = value;
+        else if (setting.type === "string" && typeof value === "string" && value.length <= 100_000) values[key] = value;
+        else if (setting.type === "number" && typeof value === "number" && Number.isFinite(value)) {
+            values[key] = Math.min(setting.max ?? value, Math.max(setting.min ?? value, value));
+        } else if (setting.type === "select" && setting.options?.some((option: any) => option.value === value)) {
+            values[key] = value as string;
+        }
+    }
+    return values;
+}
+
+/** The plugin switches in a Moggcord PC settings backup, for the plugins this phone has, with the settings both have */
 function parsePcBackup(parsed: any): ParsedBackup {
     const plugins: Record<string, boolean> = {};
+    const pluginStores: Record<string, JsonObject> = {};
     let unknownPlugins = 0;
     for (const [name, store] of Object.entries(parsed.settings.plugins as Record<string, unknown>)) {
         if (!isPlainObject(store) || typeof store.enabled !== "boolean") continue;
         const id = pluginNamed(name);
-        if (id && corePluginInstances.has(id)) plugins[id] = store.enabled;
-        else if (store.enabled) unknownPlugins++;
+        if (id && corePluginInstances.has(id)) {
+            plugins[id] = store.enabled;
+            const values = settingsFromPc(id, store);
+            if (Object.keys(values).length) pluginStores[id] = values;
+        } else if (store.enabled) unknownPlugins++;
     }
     if (!Object.keys(plugins).length) throw new Error(t("This Moggcord PC backup has no plugins this app has"));
     return {
         format: FORMAT, version: VERSION, moggcord: "PC", createdAt: "", source: "pc", unknownPlugins,
-        settings: {}, plugins, pluginSettings: {}, data: {},
+        settings: {}, plugins, pluginSettings: pluginStores, data: {},
     };
 }
 
@@ -310,7 +343,11 @@ export async function restoreBackup(backup: Backup): Promise<number> {
     await Promise.all([
         ...Object.entries(backup.pluginSettings).map(async ([id, store]) => {
             const name = `MOGGCORD_PLUGIN_${id}`;
-            await writeStore(name, { ...store, ...onlyPrivate(await readStore(name)) });
+            const current = await readStore(name);
+            // A PC backup only has the settings both apps share; the phone's other settings stay as they are
+            await writeStore(name, (backup as ParsedBackup).source === "pc"
+                ? { ...current, ...store }
+                : { ...store, ...onlyPrivate(current) });
         }),
         ...Object.entries(backup.data).map(([name, store]) => writeStore(name, store)),
     ]);

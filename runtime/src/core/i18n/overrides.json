@@ -9874,12 +9874,12 @@
         "zh-CN": "与手机和电脑上的 Moggcord 用户分享。长按分享的帖子可预览个人资料或导入配置。",
         "zh-TW": "與手機和電腦上的 Moggcord 使用者分享。長按分享的貼文可預覽個人檔案或匯入設定。"
     },
-    "This is a Moggcord PC backup. It turns {on} plugins on and {off} off, of those this phone also has, then reloads Discord. Plugin settings, themes and fonts stay as they are.": {
-        "de": "Das ist ein Backup von Moggcord PC. Es schaltet {on} Plugins ein und {off} aus, von denen, die es auch auf dem Handy gibt, und lädt Discord neu. Plugin-Einstellungen, Themes und Schriftarten bleiben, wie sie sind.",
-        "fr": "Ceci est une sauvegarde de Moggcord PC. Elle active {on} plugins et en désactive {off}, parmi ceux que ce téléphone possède aussi, puis recharge Discord. Les paramètres des plugins, les thèmes et les polices restent inchangés.",
-        "es": "Esta es una copia de seguridad de Moggcord PC. Activa {on} plugins y desactiva {off}, de los que este teléfono también tiene, y luego recarga Discord. Los ajustes de plugins, los temas y las fuentes no cambian.",
-        "ru": "Это резервная копия Moggcord PC. Она включает {on} плагинов и выключает {off} из тех, что есть и на телефоне, затем перезагружает Discord. Настройки плагинов, темы и шрифты не меняются.",
-        "tr": "Bu bir Moggcord PC yedeği. Bu telefonda da olan eklentilerden {on} tanesini açar, {off} tanesini kapatır ve Discord'u yeniden yükler. Eklenti ayarları, temalar ve yazı tipleri olduğu gibi kalır."
+    "This is a Moggcord PC backup. Of the plugins this phone also has, it turns {on} on and {off} off and takes the settings of {settings}, then reloads Discord. Themes and fonts stay as they are.": {
+        "de": "Das ist ein Backup von Moggcord PC. Von den Plugins, die es auch auf dem Handy gibt, schaltet es {on} ein und {off} aus und übernimmt die Einstellungen von {settings}. Danach lädt Discord neu. Themes und Fonts bleiben, wie sie sind.",
+        "fr": "Ceci est une sauvegarde de Moggcord PC. Parmi les plugins que ce téléphone a aussi, elle en active {on}, en désactive {off} et reprend les réglages de {settings}, puis recharge Discord. Les thèmes et les polices restent tels quels.",
+        "es": "Esta es una copia de seguridad de Moggcord PC. De los plugins que este teléfono también tiene, activa {on}, desactiva {off} y toma los ajustes de {settings}; después recarga Discord. Los temas y las fuentes se quedan como están.",
+        "ru": "Это резервная копия Moggcord PC. Из плагинов, которые есть и на телефоне, она включает {on}, выключает {off} и переносит настройки {settings}, затем перезагружает Discord. Темы и шрифты остаются как есть.",
+        "tr": "Bu bir Moggcord PC yedeği. Bu telefonda da olan eklentilerden {on} tanesini açar, {off} tanesini kapatır ve {settings} tanesinin ayarlarını alır, ardından Discord'u yeniden yükler. Temalar ve yazı tipleri olduğu gibi kalır."
     },
     "This is an older Moggcord Mobile backup with {count} plugins on. It sets which plugins are on, the panel color and your saved items, then reloads Discord.": {
         "de": "Das ist ein älteres Moggcord-Mobile-Backup mit {count} aktiven Plugins. Es stellt ein, welche Plugins an sind, die Panel-Farbe und deine gespeicherten Einträge, und lädt Discord neu.",

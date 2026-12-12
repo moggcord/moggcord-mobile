@@ -66,8 +66,8 @@ function describe(backup: ParsedBackup): string {
     const on = Object.values(backup.plugins).filter(Boolean).length;
     let text: string;
     if (backup.source === "pc") {
-        text = t("This is a Moggcord PC backup. It turns {on} plugins on and {off} off, of those this phone also has, then reloads Discord. Plugin settings, themes and fonts stay as they are.", {
-            on, off: Object.keys(backup.plugins).length - on,
+        text = t("This is a Moggcord PC backup. Of the plugins this phone also has, it turns {on} on and {off} off and takes the settings of {settings}, then reloads Discord. Themes and fonts stay as they are.", {
+            on, off: Object.keys(backup.plugins).length - on, settings: Object.keys(backup.pluginSettings).length,
         });
     } else if (backup.source === "panel") {
         text = t("This is an older Moggcord Mobile backup with {count} plugins on. It sets which plugins are on, the panel color and your saved items, then reloads Discord.", { count: on });

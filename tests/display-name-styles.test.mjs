@@ -148,3 +148,29 @@ test("on Android a row's colorString gets the number Discord's native chat parse
   assert.equal(numberRow.colorString, -12976364, "a row that already holds a number keeps getting one");
   void world;
 });
+
+test("the style's font goes into the chat row the way Discord gives it, once Discord's chat has shown it knows fonts", async () => {
+  const world = { users: { 7: { id: "7", displayNameStyles: { fontId: 16, effectId: 1, colors: [0x7a0906] } } }, channels: { dm: {}, server: { guild_id: "1" } } };
+  const { decorate } = await start({}, world);
+  const early = { usernameColor: 0 };
+  decorate(early, { channel_id: "dm", author: { id: "7" } });
+  assert.equal("displayNameStyles" in early, false, "not before a row shows Discord's chat reads the field");
+
+  decorate({ usernameColor: 0, displayNameStyles: null }, { channel_id: "dm", author: { id: "2" } });
+  const row = { usernameColor: 0 };
+  decorate(row, { channel_id: "dm", author: { id: "7" } });
+  assert.equal(JSON.stringify(row.displayNameStyles), JSON.stringify({ fontId: 16 }), "the font alone, like Discord's own rows");
+
+  const role = { usernameColor: 5, colorString: "#ff0000" };
+  decorate(role, { channel_id: "server", author: { id: "7" } });
+  assert.equal(role.displayNameStyles.fontId, 16, "a role color keeps the font");
+  assert.equal(role.colorString, "#ff0000");
+
+  const discords = { usernameColor: 0, displayNameStyles: { fontId: 3 } };
+  decorate(discords, { channel_id: "dm", author: { id: "7" } });
+  assert.equal(discords.displayNameStyles.fontId, 3, "a font Discord already gave stays");
+
+  const none = { usernameColor: 0 };
+  decorate(none, { channel_id: "dm", author: { id: "8", displayNameStyles: { fontId: -1 } } });
+  assert.equal("displayNameStyles" in none, false);
+});

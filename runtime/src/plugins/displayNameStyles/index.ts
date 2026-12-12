@@ -2,9 +2,10 @@
  * Copyright (c) 2026 Moggcord contributors
  * SPDX-License-Identifier: GPL-3.0-or-later
  *
- * Discord's display name styles give a name a Nitro font, effect and colors. Discord draws them on desktop and the
- * web, but the phone's native chat rows only draw a single name color, so the names there looked like anyone's. This
- * gives a name its style's color where no role color is drawn instead, like Moggcord PC does.
+ * Discord's display name styles give a name a Nitro font, effect and colors. The phone's native chat rows take the font
+ * as displayNameStyles: { fontId } but draw a single name color, and Discord leaves the font out where it doesn't find
+ * the style, like for Moggcord profiles. This gives a name its style's font, where that Discord's chat knows fonts, and
+ * its color where no role color is drawn, like Moggcord PC does.
  */
 
 import { tx } from "@core/i18n";
@@ -47,6 +48,16 @@ function stylesOf(row: any, message: any, guildId: string | undefined): NameStyl
     for (const key of Object.keys(row)) if (/namestyle/i.test(key) && styleColor(row[key])) return row[key];
 }
 
+/** The font of the author's style, from the same places as its color */
+function fontOf(row: any, message: any, guildId: string | undefined): number | undefined {
+    const id = message.author?.id;
+    const member = guildId ? getStore("GuildMemberStore")?.getMember?.(guildId, id) : undefined;
+    for (const source of [member, getUser(id), message.author, getStore("UserProfileStore")?.getUserProfile?.(id)]) {
+        const fontId = stylesIn(source)?.fontId;
+        if (Number.isInteger(fontId) && fontId! >= 0 && fontId! <= 1000000) return fontId;
+    }
+}
+
 /** Whether a server draws the author's name in a role color, which wins over a style like on Discord */
 function roleColored(row: any, guildId: string, id: string): boolean {
     const member = getStore("GuildMemberStore")?.getMember?.(guildId, id);
@@ -70,11 +81,20 @@ export default definePlugin({
         },
     },
     start({ store, cleanup }) {
+        // Only once a row from Discord has had displayNameStyles is the font given: an older Discord for Android would
+        // fail to draw the whole chat on a field it doesn't know
+        let chatHasFonts = false;
         // Before the plugins that pick a name color, like IrcColors, so theirs is the one shown
         cleanup(onMessageRow("display-name-styles", (row, message) => {
             const id = message.author?.id;
             if (!id) return;
             const guildId = getChannel(message.channel_id)?.guild_id;
+            if ("displayNameStyles" in row) chatHasFonts = true;
+            if (chatHasFonts && !Number.isInteger(row.displayNameStyles?.fontId)) {
+                // Discord's own shape: it gives Android's chat the font alone, and a field it doesn't know could break it
+                const fontId = fontOf(row, message, guildId);
+                if (fontId !== undefined) row.displayNameStyles = { fontId };
+            }
             // DMs have no role colors, so a color or style the row already has there doesn't stop this one: Discord's
             // chat on Android had them and still drew the name white
             if (guildId && (!store.inServers || roleColored(row, guildId, id))) return;

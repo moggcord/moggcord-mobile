@@ -10820,5 +10820,355 @@
         "es": "6 años",
         "ru": "6 лет",
         "tr": "6 yıl"
+    },
+    "Unnamed group": {
+        "de": "Unbenannte Gruppe",
+        "fr": "Groupe sans nom",
+        "es": "Grupo sin nombre",
+        "ru": "Группа без названия",
+        "tr": "Adsız grup"
+    },
+    "Only the group owner can lock or unlock the group": {
+        "de": "Nur der Gruppenbesitzer kann die Gruppe sperren oder entsperren",
+        "fr": "Seul le propriétaire du groupe peut le verrouiller ou le déverrouiller",
+        "es": "Solo el dueño del grupo puede bloquearlo o desbloquearlo",
+        "ru": "Только владелец группы может её заблокировать или разблокировать",
+        "tr": "Grubu yalnızca grup sahibi kilitleyebilir veya kilidini açabilir"
+    },
+    "Group \"{name}\" unlocked - Member adds allowed": {
+        "de": "Gruppe „{name}“ entsperrt – Hinzufügen erlaubt",
+        "fr": "Groupe « {name} » déverrouillé - ajouts autorisés",
+        "es": "Grupo «{name}» desbloqueado: se permite añadir miembros",
+        "ru": "Группа «{name}» разблокирована — добавлять участников можно",
+        "tr": "\"{name}\" grubunun kilidi açıldı - üye eklemeye izin var"
+    },
+    "Group \"{name}\" locked - Member adds blocked": {
+        "de": "Gruppe „{name}“ gesperrt – Hinzufügen blockiert",
+        "fr": "Groupe « {name} » verrouillé - ajouts bloqués",
+        "es": "Grupo «{name}» bloqueado: no se pueden añadir miembros",
+        "ru": "Группа «{name}» заблокирована — добавлять участников нельзя",
+        "tr": "\"{name}\" grubu kilitlendi - üye eklemek engellendi"
+    },
+    "Unlock group": {
+        "de": "Gruppe entsperren",
+        "fr": "Déverrouiller le groupe",
+        "es": "Desbloquear grupo",
+        "ru": "Разблокировать группу",
+        "tr": "Grubun kilidini aç"
+    },
+    "Lock group": {
+        "de": "Gruppe sperren",
+        "fr": "Verrouiller le groupe",
+        "es": "Bloquear grupo",
+        "ru": "Заблокировать группу",
+        "tr": "Grubu kilitle"
+    },
+    "Member added without permission in \"{name}\" and then removed": {
+        "de": "Ohne Erlaubnis in „{name}“ hinzugefügt und wieder entfernt",
+        "fr": "Membre ajouté sans permission dans « {name} » puis retiré",
+        "es": "Miembro añadido sin permiso en «{name}» y luego eliminado",
+        "ru": "Участник добавлен в «{name}» без разрешения и удалён",
+        "tr": "\"{name}\" grubuna izinsiz eklenen üye çıkarıldı"
+    },
+    "Filter List": {
+        "de": "Filterliste",
+        "fr": "Liste de filtres",
+        "es": "Lista de filtros",
+        "ru": "Список фильтров",
+        "tr": "Filtre listesi"
+    },
+    "Comma separated list of activity IDs to filter (Useful for filtering specific RPC activities and CustomRPC": {
+        "de": "Kommagetrennte Liste von Aktivitäts-IDs zum Filtern (nützlich für bestimmte RPC-Aktivitäten und CustomRPC",
+        "fr": "Liste d'ID d'activités à filtrer, séparés par des virgules (utile pour certaines activités RPC et CustomRPC",
+        "es": "Lista de ID de actividades a filtrar, separados por comas (útil para actividades RPC concretas y CustomRPC",
+        "ru": "Список ID активностей для фильтра через запятую (полезно для отдельных RPC-активностей и CustomRPC",
+        "tr": "Filtrelenecek etkinlik ID'lerinin virgülle ayrılmış listesi (belirli RPC etkinlikleri ve CustomRPC için kullanışlı"
+    },
+    "yourself": {
+        "de": "dich selbst",
+        "fr": "toi-même",
+        "es": "ti mismo",
+        "ru": "себя",
+        "tr": "kendini"
+    },
+    "Open DMs with {name}": {
+        "de": "DMs mit {name} öffnen",
+        "fr": "Ouvrir les MP avec {name}",
+        "es": "Abrir MD con {name}",
+        "ru": "Открыть ЛС с {name}",
+        "tr": "{name} ile DM aç"
+    },
+    "Unserver Mute {name}": {
+        "de": "Server-Stummschaltung von {name} aufheben",
+        "fr": "Annuler la sourdine serveur de {name}",
+        "es": "Quitar silencio de servidor a {name}",
+        "ru": "Снять серверное отключение микрофона: {name}",
+        "tr": "{name} için sunucu susturmasını kaldır"
+    },
+    "Server Mute {name}": {
+        "de": "{name} auf dem Server stummschalten",
+        "fr": "Mettre {name} en sourdine sur le serveur",
+        "es": "Silenciar a {name} en el servidor",
+        "ru": "Отключить микрофон {name} на сервере",
+        "tr": "{name} kişisini sunucuda sustur"
+    },
+    "Unmute {name}": {
+        "de": "Stummschaltung von {name} aufheben",
+        "fr": "Rétablir le son de {name}",
+        "es": "Dejar de silenciar a {name}",
+        "ru": "Включить звук {name}",
+        "tr": "{name} sesini aç"
+    },
+    "Mute {name}": {
+        "de": "{name} stummschalten",
+        "fr": "Mettre {name} en sourdine",
+        "es": "Silenciar a {name}",
+        "ru": "Заглушить {name}",
+        "tr": "{name} kişisini sustur"
+    },
+    "Unserver Deafen {name}": {
+        "de": "Server-Taubschaltung von {name} aufheben",
+        "fr": "Annuler l'assourdissement serveur de {name}",
+        "es": "Quitar ensordecimiento de servidor a {name}",
+        "ru": "Снять серверное отключение звука: {name}",
+        "tr": "{name} için sunucu sağırlaştırmasını kaldır"
+    },
+    "Server Deafen {name}": {
+        "de": "{name} auf dem Server taub schalten",
+        "fr": "Assourdir {name} sur le serveur",
+        "es": "Ensordecer a {name} en el servidor",
+        "ru": "Отключить звук {name} на сервере",
+        "tr": "{name} kişisini sunucuda sağırlaştır"
+    },
+    "Undeafen {name}": {
+        "de": "Taubschaltung von {name} aufheben",
+        "fr": "Ne plus assourdir {name}",
+        "es": "Dejar de ensordecer a {name}",
+        "ru": "Вернуть звук {name}",
+        "tr": "{name} sağırlaştırmasını kaldır"
+    },
+    "Deafen {name}": {
+        "de": "{name} taub schalten",
+        "fr": "Assourdir {name}",
+        "es": "Ensordecer a {name}",
+        "ru": "Отключить звук для {name}",
+        "tr": "{name} kişisini sağırlaştır"
+    },
+    "No members found.": {
+        "de": "Keine Mitglieder gefunden.",
+        "fr": "Aucun membre trouvé.",
+        "es": "No se encontraron miembros.",
+        "ru": "Участники не найдены.",
+        "tr": "Üye bulunamadı."
+    },
+    "Unknown Role": {
+        "de": "Unbekannte Rolle",
+        "fr": "Rôle inconnu",
+        "es": "Rol desconocido",
+        "ru": "Неизвестная роль",
+        "tr": "Bilinmeyen rol"
+    },
+    "See Who Has Their Roles": {
+        "de": "Zeigen, wer ihre Rollen hat",
+        "fr": "Voir qui a ses rôles",
+        "es": "Ver quién tiene sus roles",
+        "ru": "Кто ещё имеет эти роли",
+        "tr": "Rollerine kimlerin sahip olduğunu gör"
+    },
+    "Failed to get embed": {
+        "de": "Einbettung konnte nicht geladen werden",
+        "fr": "Impossible d'obtenir l'intégration",
+        "es": "No se pudo obtener la inserción",
+        "ru": "Не удалось получить встраивание",
+        "tr": "Gömme alınamadı"
+    },
+    "No embeds found": {
+        "de": "Keine Einbettungen gefunden",
+        "fr": "Aucune intégration trouvée",
+        "es": "No se encontraron inserciones",
+        "ru": "Встраивания не найдены",
+        "tr": "Gömme bulunamadı"
+    },
+    "Show Embed": {
+        "de": "Einbettung anzeigen",
+        "fr": "Afficher l'intégration",
+        "es": "Mostrar inserción",
+        "ru": "Показать встраивание",
+        "tr": "Gömmeyi göster"
+    },
+    "Remove Embed": {
+        "de": "Einbettung entfernen",
+        "fr": "Retirer l'intégration",
+        "es": "Quitar inserción",
+        "ru": "Убрать встраивание",
+        "tr": "Gömmeyi kaldır"
+    },
+    "{user} at {time}": {
+        "de": "{user} um {time}",
+        "fr": "{user} à {time}",
+        "es": "{user} a las {time}",
+        "ru": "{user} в {time}",
+        "tr": "{user}, {time}"
+    },
+    "Reaction Times": {
+        "de": "Reaktionszeiten",
+        "fr": "Heures des réactions",
+        "es": "Horas de las reacciones",
+        "ru": "Время реакций",
+        "tr": "Tepki zamanları"
+    },
+    "Shown emojis": {
+        "de": "Angezeigte Emojis",
+        "fr": "Emojis affichés",
+        "es": "Emojis mostrados",
+        "ru": "Показываемые эмодзи",
+        "tr": "Gösterilen emojiler"
+    },
+    "Alias is required.": {
+        "de": "Ein Alias ist nötig.",
+        "fr": "Un alias est requis.",
+        "es": "El alias es obligatorio.",
+        "ru": "Нужен псевдоним.",
+        "tr": "Takma ad gerekli."
+    },
+    "Alias must be 2-32 characters and only use lowercase letters, numbers, or underscores.": {
+        "de": "Ein Alias muss 2–32 Zeichen lang sein und darf nur Kleinbuchstaben, Zahlen oder Unterstriche enthalten.",
+        "fr": "L'alias doit faire 2 à 32 caractères et n'utiliser que des minuscules, chiffres ou tirets bas.",
+        "es": "El alias debe tener de 2 a 32 caracteres y solo usar minúsculas, números o guiones bajos.",
+        "ru": "Псевдоним должен быть 2–32 символа: только строчные буквы, цифры или подчёркивания.",
+        "tr": "Takma ad 2-32 karakter olmalı ve yalnızca küçük harf, rakam veya alt çizgi içermelidir."
+    },
+    "Emoji aliases": {
+        "de": "Emoji-Aliase",
+        "fr": "Alias d'emojis",
+        "es": "Alias de emojis",
+        "ru": "Псевдонимы эмодзи",
+        "tr": "Emoji takma adları"
+    },
+    "Manage your emoji aliases. One per line, like wave = 👋 or pog = <:pog:123456789012345678>": {
+        "de": "Verwalte deine Emoji-Aliase. Einer pro Zeile, z. B. wave = 👋 oder pog = <:pog:123456789012345678>",
+        "fr": "Gère tes alias d'emojis. Un par ligne, comme wave = 👋 ou pog = <:pog:123456789012345678>",
+        "es": "Gestiona tus alias de emojis. Uno por línea, como wave = 👋 o pog = <:pog:123456789012345678>",
+        "ru": "Управляйте псевдонимами эмодзи. По одному в строке, например wave = 👋 или pog = <:pog:123456789012345678>",
+        "tr": "Emoji takma adlarını yönet. Satır başına bir tane, örn. wave = 👋 veya pog = <:pog:123456789012345678>"
+    },
+    "Set alias": {
+        "de": "Alias festlegen",
+        "fr": "Définir un alias",
+        "es": "Poner alias",
+        "ru": "Задать псевдоним",
+        "tr": "Takma ad belirle"
+    },
+    "Duplicate alias": {
+        "de": "Alias schon vergeben",
+        "fr": "Alias en double",
+        "es": "Alias duplicado",
+        "ru": "Такой псевдоним уже есть",
+        "tr": "Bu takma ad zaten var"
+    },
+    "Alias set for {emoji}.": {
+        "de": "Alias für {emoji} festgelegt.",
+        "fr": "Alias défini pour {emoji}.",
+        "es": "Alias puesto para {emoji}.",
+        "ru": "Псевдоним для {emoji} задан.",
+        "tr": "{emoji} için takma ad belirlendi."
+    },
+    "Edit alias": {
+        "de": "Alias bearbeiten",
+        "fr": "Modifier l'alias",
+        "es": "Editar alias",
+        "ru": "Изменить псевдоним",
+        "tr": "Takma adı düzenle"
+    },
+    "TriviaAI: API settings are incomplete.": {
+        "de": "TriviaAI: Die API-Einstellungen sind unvollständig.",
+        "fr": "TriviaAI : les réglages de l'API sont incomplets.",
+        "es": "TriviaAI: los ajustes de la API están incompletos.",
+        "ru": "TriviaAI: настройки API заполнены не полностью.",
+        "tr": "TriviaAI: API ayarları eksik."
+    },
+    "Error getting response from AI model": {
+        "de": "Fehler beim Abrufen der Antwort vom KI-Modell",
+        "fr": "Erreur lors de la réponse du modèle d'IA",
+        "es": "Error al obtener la respuesta del modelo de IA",
+        "ru": "Ошибка при получении ответа от модели ИИ",
+        "tr": "Yapay zekâ modelinden yanıt alınamadı"
+    },
+    "System prompt": {
+        "de": "Systemanweisung",
+        "fr": "Instruction système",
+        "es": "Instrucción del sistema",
+        "ru": "Системная инструкция",
+        "tr": "Sistem talimatı"
+    },
+    "Max tokens": {
+        "de": "Max. Tokens",
+        "fr": "Tokens max.",
+        "es": "Tokens máx.",
+        "ru": "Макс. токенов",
+        "tr": "En fazla token"
+    },
+    "Endpoint": {
+        "de": "Endpunkt",
+        "fr": "Point de terminaison",
+        "es": "Endpoint",
+        "ru": "Адрес API",
+        "tr": "Uç nokta"
+    },
+    "Context": {
+        "de": "Kontext",
+        "fr": "Contexte",
+        "es": "Contexto",
+        "ru": "Контекст",
+        "tr": "Bağlam"
+    },
+    "Author names": {
+        "de": "Namen der Verfasser",
+        "fr": "Noms des auteurs",
+        "es": "Nombres de los autores",
+        "ru": "Имена авторов",
+        "tr": "Yazar adları"
+    },
+    "Your messages as the AI's": {
+        "de": "Deine Nachrichten als die der KI",
+        "fr": "Tes messages comme ceux de l'IA",
+        "es": "Tus mensajes como los de la IA",
+        "ru": "Ваши сообщения как сообщения ИИ",
+        "tr": "Mesajların yapay zekânınki olarak"
+    },
+    "Answer": {
+        "de": "Antwort",
+        "fr": "Réponse",
+        "es": "Respuesta",
+        "ru": "Ответ",
+        "tr": "Yanıt"
+    },
+    "Clyde": {
+        "de": "Clyde",
+        "fr": "Clyde",
+        "es": "Clyde",
+        "ru": "Clyde",
+        "tr": "Clyde"
+    },
+    "Images": {
+        "de": "Bilder",
+        "fr": "Images",
+        "es": "Imágenes",
+        "ru": "Изображения",
+        "tr": "Görseller"
+    },
+    "Answer With AI": {
+        "de": "Mit KI beantworten",
+        "fr": "Répondre avec l'IA",
+        "es": "Responder con IA",
+        "ru": "Ответить с помощью ИИ",
+        "tr": "Yapay zekâ ile yanıtla"
+    },
+    "Asking the AI…": {
+        "de": "Frage die KI…",
+        "fr": "Question à l'IA…",
+        "es": "Preguntando a la IA…",
+        "ru": "Спрашиваем ИИ…",
+        "tr": "Yapay zekâya soruluyor…"
     }
 }

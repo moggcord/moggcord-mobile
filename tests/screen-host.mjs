@@ -113,7 +113,7 @@ function createReact() {
   };
 }
 
-function createNative(React) {
+function createNative(React, os = "ios") {
   const animation = (value, config) => ({ start(done) { value.setValue(config.toValue); done?.({ finished: true }); }, stop() {} });
   const idle = () => ({ start() {}, stop() {} });
   function FlatList({ data, renderItem, keyExtractor, ListHeaderComponent, ListEmptyComponent, ...props }) {
@@ -126,7 +126,7 @@ function createNative(React) {
     Animated: { Value: AnimatedValue, View: "Animated.View", Text: "Animated.Text", timing: animation, spring: animation, loop: idle, sequence: idle },
     Easing: { out: easing => easing, cubic: value => value },
     AccessibilityInfo: { isReduceMotionEnabled: async () => false },
-    Linking: { openURL: async () => {} }, Keyboard: { dismiss() {} }, Platform: { OS: "ios" }
+    Linking: { openURL: async () => {} }, Keyboard: { dismiss() {} }, Platform: { OS: os }
   };
 }
 
@@ -168,9 +168,9 @@ export function createRuntime(plugins, enabledIds = []) {
   return runtime;
 }
 
-export async function mountScreen(runtime, { palette = "midnight", uploads = [], version = "0.5.0" } = {}) {
+export async function mountScreen(runtime, { palette = "midnight", uploads = [], version = "0.5.0", os = "ios" } = {}) {
   const { React, settle } = createReact();
-  const RN = createNative(React);
+  const RN = createNative(React, os);
   const community = {
     origin: "https://moggcord.cc",
     libraryUrl: (kind, name) => "https://moggcord.cc/" + kind + "/" + name,

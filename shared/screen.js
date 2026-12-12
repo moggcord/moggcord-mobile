@@ -129,9 +129,9 @@ function stylesFor(color, ios) {
     heroBody: { alignItems: "center", paddingTop: 70 },
     countRow: { flexDirection: "row", alignItems: "flex-end", marginTop: 14 },
     count: { color: color.primaryLight, fontSize: 88, lineHeight: 92, fontWeight: "800", letterSpacing: -5, fontVariant: ["tabular-nums"],
-      textShadowColor: color.glow + "aa", textShadowRadius: 26, textShadowOffset: { width: 0, height: 0 },
-      // Android cuts a text's glow off at the text's edges, which drew a box around the number: room for it, same layout
-      ...ios ? null : { padding: 30, margin: -30 } },
+      // Android cuts a text's glow off at the edges of its letters, which drew a box around the number: there the glow is an image
+      ...ios ? { textShadowColor: color.glow + "aa", textShadowRadius: 26, textShadowOffset: { width: 0, height: 0 } } : null },
+    countGlow: { position: "absolute", top: -34, bottom: -34, left: -44, right: -44 },
     countTotal: { color: color.faint, fontSize: 24, fontWeight: "700", letterSpacing: -1, marginLeft: 6, marginBottom: 14 },
     countLabel: { color: color.muted, fontSize: 15, marginTop: 4, marginBottom: 22 },
     heroActions: { flexDirection: "row", justifyContent: "center", flexWrap: "wrap" },
@@ -160,6 +160,7 @@ function stylesFor(color, ios) {
       backgroundColor: color.accent + "1a", borderWidth: 1, borderColor: color.accent + "29" },
     // Plugin menu
     pluginHead: { paddingHorizontal: 16, paddingBottom: 12 },
+    pluginHeadOver: { position: "absolute", top: 0, left: 0, right: 0, backgroundColor: color.background, borderBottomWidth: 1, borderBottomColor: color.line },
     meter: { alignItems: "flex-end" },
     meterValue: { color: color.text, fontSize: 22, fontWeight: "800", letterSpacing: -1, fontVariant: ["tabular-nums"] },
     meterTotal: { color: color.faint, fontSize: 12, fontWeight: "600", letterSpacing: 0 },
@@ -301,8 +302,8 @@ export function createMobileScreen(React, RN, store, runtime) {
         style: [fill, { width: "100%", height: "100%", tintColor: from }] }));
   }
 
-  function Glow({ color, style, opacity = 0.5 }) {
-    return h(Image, { source: { uri: uiImages.glow }, resizeMode: "stretch", accessible: false, pointerEvents: "none",
+  function Glow({ color, style, opacity = 0.5, testID }) {
+    return h(Image, { source: { uri: uiImages.glow }, resizeMode: "stretch", accessible: false, pointerEvents: "none", testID,
       style: [style, { tintColor: color, opacity }] });
   }
 
@@ -389,8 +390,10 @@ export function createMobileScreen(React, RN, store, runtime) {
         h(Badge, { label: "v" + MOGGCORD_MOBILE_VERSION, tone: color.accent, s })),
       h(View, { style: s.heroBody },
         h(Rise, { delay: 120, style: s.countRow },
-          h(AText, { style: [s.count, pop ? { transform: [{ scale: pop }] } : null], testID: "home-enabled-count", accessibilityLiveRegion: "polite",
-            accessibilityLabel: ready ? t("{count} of {total} plugins running", { count, total }) : t("Loading") }, ready ? String(count) : "–"),
+          h(View, null,
+            ios ? null : h(Glow, { color: color.glow, style: s.countGlow, opacity: 0.6, testID: "home-count-glow" }),
+            h(AText, { style: [s.count, pop ? { transform: [{ scale: pop }] } : null], testID: "home-enabled-count", accessibilityLiveRegion: "polite",
+              accessibilityLabel: ready ? t("{count} of {total} plugins running", { count, total }) : t("Loading") }, ready ? String(count) : "–")),
           h(Text, { style: s.countTotal }, "/ " + total)),
         h(Rise, { delay: 230 }, h(Text, { style: s.countLabel }, t("plugins running"))),
         h(Rise, { delay: 320, style: s.heroActions }, children)));
@@ -474,17 +477,14 @@ export function createMobileScreen(React, RN, store, runtime) {
     const restartShown = useValue(0);
     const sheetShown = useValue(0);
     const toastShown = useValue(0);
-    // The plugins' header (title, search and filters) slides away while scrolling down the list, and back on the way up
+    // The plugins' header (title, search and filters) slides away while scrolling down the list, and back on the way up.
+    // Once measured it lies over the list, so sliding it only moves it on the native thread: the list is never laid out again.
     const headShift = useValue(0);
     const [headHeight, setHeadHeight] = React.useState(0);
     const headShown = React.useRef(true);
-    const headLock = React.useRef(0);
     const lastListY = React.useRef(0);
     // Back in view whenever the list changes or is opened again
-    React.useEffect(() => {
-      lastListY.current = 0;
-      showHead(true);
-    }, [tab, category, pluginFilter, search]);
+    React.useEffect(() => { showHead(true); }, [tab, category, pluginFilter, search]);
 
     const iconSource = lookupIcon;
     const plugins = React.useMemo(() => state.plugins.map(plugin => ({ ...plugin, tags: pluginTags(plugin) })), [state.plugins]);
@@ -761,11 +761,9 @@ export function createMobileScreen(React, RN, store, runtime) {
     function showHead(shown) {
       if (headShown.current === shown) return;
       headShown.current = shown;
-      // The list grows or shrinks as the header moves, which scrolls it by itself: that isn't the user scrolling
-      headLock.current = Date.now() + 320;
       if (!headShift) return;
       if (reduceMotion) headShift.setValue(shown ? 0 : 1);
-      else Animated.timing(headShift, { toValue: shown ? 0 : 1, duration: 200, useNativeDriver: false }).start();
+      else Animated.timing(headShift, { toValue: shown ? 0 : 1, duration: 220, useNativeDriver: true }).start();
     }
 
     function onListScroll(event) {
@@ -774,9 +772,9 @@ export function createMobileScreen(React, RN, store, runtime) {
       const delta = y - lastListY.current;
       lastListY.current = y;
       if (y <= 24) return showHead(true);
-      if (Date.now() < headLock.current) return;
-      // A list that would fit without the header keeps it, rather than flickering at its end
+      // A list that would fit without the header keeps it, and bouncing at the end isn't scrolling back up
       const room = (contentSize?.height ?? 0) - (layoutMeasurement?.height ?? 0);
+      if (y >= room - 2) return;
       if (delta > 6 && room > headHeight + 48) showHead(false);
       else if (delta < -6) showHead(true);
     }
@@ -804,12 +802,13 @@ export function createMobileScreen(React, RN, store, runtime) {
         h(Text, { style: [s.label, { marginBottom: 6 }] }, t("No plugins match")),
         h(Text, { style: [s.text, { textAlign: "center", marginBottom: 14 }] }, t("Try another name or category.")),
         button(t("Show all plugins"), () => { setSearch(""); setCategory("All"); setPluginFilter("all"); }));
-      const slide = headShift && headHeight ? {
-        marginTop: headShift.interpolate({ inputRange: [0, 1], outputRange: [0, -headHeight] }),
-        opacity: headShift.interpolate({ inputRange: [0, 1], outputRange: [1, 0] })
-      } : null;
-      return h(View, { style: [s.grow, { overflow: "hidden" }] },
-        h(AView, { style: [s.pluginHead, slide], testID: "plugin-head", onLayout: event => {
+      // Measured, the header lies over the list (and the categories start under it), so both only move when it slides
+      const over = headHeight > 0;
+      const headY = over && headShift ? headShift.interpolate({ inputRange: [0, 1], outputRange: [0, -headHeight] }) : null;
+      const listContent = over ? [s.listContent, { paddingTop: 6 + headHeight }] : s.listContent;
+      const head = h(AView, { key: "head", testID: "plugin-head", style: [s.pluginHead, over && s.pluginHeadOver,
+        headY && { opacity: headShift.interpolate({ inputRange: [0, 1], outputRange: [1, 0] }), transform: [{ translateY: headY }] }],
+        onLayout: event => {
           const height = Math.round(event?.nativeEvent?.layout?.height ?? 0);
           if (height > 0 && height !== headHeight) setHeadHeight(height);
         } },
@@ -820,9 +819,11 @@ export function createMobileScreen(React, RN, store, runtime) {
               h(View, { style: s.meterBar }, h(View, { style: [s.meterFill, { width: Math.max(3, enabledCount / Math.max(1, plugins.length) * 100) + "%" }] })))),
           searchBox(search, setSearch, t("Search {count} plugins", { count: plugins.length }), "plugin-search"),
           h(Segmented, { s, color, value: pluginFilter, onChange: setPluginFilter,
-            items: [["all", t("All")], ["on", t("On")], ["off", t("Off")], ["settings", t("Settings")]].map(([id, label]) => [id, label, counts[id]]) })),
-        h(View, { style: s.menu },
-          h(ScrollView, { style: s.rail, contentContainerStyle: s.railContent, showsVerticalScrollIndicator: false, accessibilityRole: "tablist" },
+            items: [["all", t("All")], ["on", t("On")], ["off", t("Off")], ["settings", t("Settings")]].map(([id, label]) => [id, label, counts[id]]) }));
+      const menu = h(View, { key: "menu", style: [s.menu, over && { borderTopWidth: 0 }] },
+        h(AView, { testID: "plugin-rail", style: [s.rail, over && { marginTop: headHeight, marginBottom: -headHeight }, headY && { transform: [{ translateY: headY }] }] },
+          h(ScrollView, { style: s.grow, contentContainerStyle: [s.railContent, over && { paddingBottom: 140 + headHeight }],
+            showsVerticalScrollIndicator: false, accessibilityRole: "tablist" },
             h(AView, { pointerEvents: "none", style: [s.railIndicator, { transform: [{ translateY: railPosition
               || Math.max(0, categories.findIndex(item => item[0] === category)) * railItem }] }] }, h(View, { style: s.railBar })),
             categories.map(([name, iconName]) => {
@@ -835,14 +836,16 @@ export function createMobileScreen(React, RN, store, runtime) {
               h(Text, { style: [s.railText, selected && { color: color.text }], numberOfLines: 1 },
                 name === "Customisation" ? t("Custom") : name === "Notifications" ? t("Alerts") : t(name)),
               active ? h(View, { style: s.railBadge }, h(Text, { style: s.railBadgeText }, String(active))) : null);
-            })),
-          FlatList ? h(FlatList, { style: s.list, contentContainerStyle: s.listContent, data: visible, renderItem: row,
+            }))),
+          FlatList ? h(FlatList, { style: s.list, contentContainerStyle: listContent, data: visible, renderItem: row,
             keyExtractor: item => item.id, extraData: state, initialNumToRender: 12, maxToRenderPerBatch: 12, windowSize: 9,
             keyboardShouldPersistTaps: "handled", keyboardDismissMode: "on-drag", ListHeaderComponent: visible.length ? meta : null,
             ListEmptyComponent: empty, showsVerticalScrollIndicator: false, onScroll: onListScroll, scrollEventThrottle: 16, testID: "plugin-list" })
-            : h(ScrollView, { style: s.list, contentContainerStyle: s.listContent, keyboardShouldPersistTaps: "handled",
+            : h(ScrollView, { style: s.list, contentContainerStyle: listContent, keyboardShouldPersistTaps: "handled",
               onScroll: onListScroll, scrollEventThrottle: 16, testID: "plugin-list" },
-              visible.length ? [meta, ...visible.slice(0, 60).map(item => h(React.Fragment, { key: item.id }, row({ item })))] : empty)));
+              visible.length ? [meta, ...visible.slice(0, 60).map(item => h(React.Fragment, { key: item.id }, row({ item })))] : empty));
+      // Drawn after the list once it lies over it
+      return h(View, { style: [s.grow, { overflow: "hidden" }] }, over ? [menu, head] : [head, menu]);
     }
 
     function communityView() {

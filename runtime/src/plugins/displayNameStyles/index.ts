@@ -10,6 +10,7 @@
 import { tx } from "@core/i18n";
 
 import { definePlugin } from "../api";
+import { getStore } from "../common";
 import { getChannel, getUser, onMessageRow, RowOrder } from "../hooks";
 import { setNameColor } from "../shared/rows";
 
@@ -22,19 +23,36 @@ interface NameStyles {
 /** The first color of a display name style, as #rrggbb */
 export function styleColor(styles: NameStyles | null | undefined): string | undefined {
     const color = Array.isArray(styles?.colors) ? styles.colors[0] : undefined;
-    if (typeof color !== "number" || !Number.isInteger(color) || color < 0 || color > 0xffffff) return;
-    return "#" + color.toString(16).padStart(6, "0");
+    if (typeof color === "number") {
+        return Number.isInteger(color) && color >= 0 && color <= 0xffffff ? "#" + color.toString(16).padStart(6, "0") : undefined;
+    }
+    if (typeof color === "string" && /^#?[0-9a-f]{6}$/i.test(color)) return "#" + color.replace("#", "").toLowerCase();
 }
 
-/** The style of a message's author: on the message, or on the user Discord knows */
-function stylesOf(author: any): NameStyles | undefined {
-    if (!author?.id) return;
-    return author.displayNameStyles ?? author.display_name_styles ?? getUser(author.id)?.displayNameStyles ?? undefined;
+/** A style as Discord's records name it, or as its API does */
+const stylesIn = (value: any): NameStyles | undefined => value?.displayNameStyles ?? value?.display_name_styles ?? undefined;
+
+/**
+ * The style of a message's author, wherever Discord has it: the server profile, the user as Discord shows them elsewhere
+ * (with CustomProfile's style), the message, the row Discord builds for the chat or the profile. The first with a color.
+ */
+function stylesOf(row: any, message: any, guildId: string | undefined): NameStyles | undefined {
+    const id = message.author?.id;
+    const member = guildId ? getStore("GuildMemberStore")?.getMember?.(guildId, id) : undefined;
+    for (const source of [member, getUser(id), message.author, row, getStore("UserProfileStore")?.getUserProfile?.(id)]) {
+        const styles = stylesIn(source);
+        if (styleColor(styles)) return styles;
+    }
+    // Rows have named it differently between Discord versions
+    for (const key of Object.keys(row)) if (/namestyle/i.test(key) && styleColor(row[key])) return row[key];
 }
 
-/** A row whose name already has a role color, or a style Discord draws itself */
-const colored = (row: any) => Boolean(row.colorString || row.roleColor)
-    || Object.keys(row).some(key => /namestyle|fontid|effectid/i.test(key) && row[key] != null);
+/** Whether a server draws the author's name in a role color, which wins over a style like on Discord */
+function roleColored(row: any, guildId: string, id: string): boolean {
+    const member = getStore("GuildMemberStore")?.getMember?.(guildId, id);
+    if (member) return Boolean(member.colorString || member.colorStrings?.primaryColor);
+    return Boolean(row.colorString || row.roleColor);
+}
 
 export default definePlugin({
     id: "moggcord.display-name-styles",
@@ -54,9 +72,13 @@ export default definePlugin({
     start({ store, cleanup }) {
         // Before the plugins that pick a name color, like IrcColors, so theirs is the one shown
         cleanup(onMessageRow("display-name-styles", (row, message) => {
-            if (colored(row)) return;
-            if (!store.inServers && getChannel(message.channel_id)?.guild_id) return;
-            const color = styleColor(stylesOf(message.author));
+            const id = message.author?.id;
+            if (!id) return;
+            const guildId = getChannel(message.channel_id)?.guild_id;
+            // DMs have no role colors, so a color or style the row already has there doesn't stop this one: Discord's
+            // chat on Android had them and still drew the name white
+            if (guildId && (!store.inServers || roleColored(row, guildId, id))) return;
+            const color = styleColor(stylesOf(row, message, guildId));
             if (color) setNameColor(row, color);
         }, RowOrder.ADJUST));
     },

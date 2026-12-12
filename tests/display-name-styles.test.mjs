@@ -24,6 +24,7 @@ async function start(settings = {}, world = {}) {
   const module = await nativeModule("runtime/src/plugins/displayNameStyles/index.ts", {
     "@core/i18n": { tx: text => text },
     "../api": { definePlugin: definition => definition },
+    "../common": { getStore: name => world.stores?.[name] },
     "../hooks": hooks,
     "../shared/rows": rows
   });
@@ -49,10 +50,10 @@ test("a name with a display name style gets its color in chat, where there is no
   assert.equal(dm.usernameColor, "native #39ff14", "the API's own name for it works too");
 });
 
-test("role colors stay, and names without a style are left alone", async () => {
-  const { decorate } = await start();
+test("role colors stay in servers, and names without a style are left alone", async () => {
+  const { decorate } = await start({}, { channels: { server: { guild_id: "1" } } });
   const role = { usernameColor: 5, colorString: "#ff0000" };
-  decorate(role, { author: { id: "1", displayNameStyles: NEON_GREEN } });
+  decorate(role, { channel_id: "server", author: { id: "1", displayNameStyles: NEON_GREEN } });
   assert.deepEqual(role, { usernameColor: 5, colorString: "#ff0000" });
 
   const plain = { usernameColor: 0, colorString: null };
@@ -87,4 +88,43 @@ test("plugins marked on by default start on for people who never switched them",
   const manifest = await readFile("runtime/src/plugins/manifest.ts", "utf8");
   assert.match(manifest, /id: "moggcord\.display-name-styles".*enabledByDefault: true/);
   assert.match(manifest, /id: "moggcord\.no-track".*enabledByDefault: true/);
+});
+
+test("in DMs a color or style Discord already put on the row doesn't stop the style's color", async () => {
+  // Discord's chat on Android carried these and still drew the name white
+  const { decorate } = await start({}, { channels: { dm: {} } });
+  const row = { usernameColor: 0, colorString: "#ffffff", displayNameStyles: NEON_GREEN };
+  decorate(row, { channel_id: "dm", author: { id: "1", displayNameStyles: NEON_GREEN } });
+  assert.equal(row.colorString, "#39ff14");
+  assert.equal(row.usernameColor, "native #39ff14");
+});
+
+test("in servers the member's role color from Discord decides, not whatever color the row has", async () => {
+  const stores = { GuildMemberStore: { getMember: (guild, id) => ({ 1: { colorString: "#ff0000" }, 2: { colorString: null },
+    3: { colorStrings: { primaryColor: "#00ff00" } } })[id] } };
+  const { decorate } = await start({}, { channels: { server: { guild_id: "7" } }, stores });
+  const withRole = { colorString: null };
+  decorate(withRole, { channel_id: "server", author: { id: "1", displayNameStyles: NEON_GREEN } });
+  assert.equal(withRole.colorString, null);
+  const gradientRole = { colorString: null };
+  decorate(gradientRole, { channel_id: "server", author: { id: "3", displayNameStyles: NEON_GREEN } });
+  assert.equal(gradientRole.colorString, null);
+  const noRole = { colorString: "#dddddd" };
+  decorate(noRole, { channel_id: "server", author: { id: "2", displayNameStyles: NEON_GREEN } });
+  assert.equal(noRole.colorString, "#39ff14");
+});
+
+test("the style is found wherever Discord keeps it, the user as Discord shows them first", async () => {
+  const stores = { UserProfileStore: { getUserProfile: id => id === "5" ? { displayNameStyles: { colors: [0x123456] } } : undefined } };
+  const users = { 4: { id: "4", displayNameStyles: { colors: [0xabcdef] } } };
+  const { decorate } = await start({}, { channels: { dm: {} }, stores, users });
+  const shown = { colorString: null };
+  decorate(shown, { channel_id: "dm", author: { id: "4", displayNameStyles: NEON_GREEN } });
+  assert.equal(shown.colorString, "#abcdef", "as CustomProfile shows it, like the DM's header");
+  const profile = { colorString: null };
+  decorate(profile, { channel_id: "dm", author: { id: "5" } });
+  assert.equal(profile.colorString, "#123456");
+  const onRow = { colorString: null, authorNameStyle: { colors: ["#A1B2C3"] } };
+  decorate(onRow, { channel_id: "dm", author: { id: "6" } });
+  assert.equal(onRow.colorString, "#a1b2c3", "a row that names it its own way, with the color as text");
 });

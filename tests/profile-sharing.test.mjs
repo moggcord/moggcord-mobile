@@ -217,3 +217,13 @@ test("a decoration is drawn from its shop product, and a 0.5.4 or 0.5.5 pick's a
   const shared = format.readProfileMessage(format.writeProfileMessage({ decorationAsset: SKU }).content, []);
   assert.equal(decorations.decorationUrl(shared.decorationAsset), `collectibles-shop/${SKU}/static`, "a shared profile's decoration reaches Discord");
 });
+
+test("a profile with only a display name style, nameplate or frame counts, so it is shown and shared like on PC", () => {
+  assert.equal(data.hasAnyCustomData({}), false);
+  const styles = { fontId: 16, effectId: 1, colors: [0x7a0906] };
+  assert.equal(data.hasAnyCustomData({ displayNameStyles: styles }), true);
+  assert.equal(data.hasAnyCustomData({ nameplate: { skuId: "1", asset: "a" } }), true);
+  assert.equal(data.hasAnyCustomData({ profileFrameId: "2" }), true);
+  const look = format.readProfileMessage(format.writeProfileMessage({ displayNameStyles: styles }).content, []);
+  assert.equal(JSON.stringify(look.displayNameStyles), JSON.stringify(styles));
+});

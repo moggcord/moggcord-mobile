@@ -219,6 +219,9 @@ export function hasAnyCustomData(pd: CustomProfileData | null | undefined): bool
     if (!pd) return false;
     return !!(pd.username || pd.globalName || pd.avatar || pd.banner || pd.bio || pd.pronouns
         || pd.accentColor != null || pd.accentColor2 != null || pd.profileEffectId || pd.decorationAsset
+        // A name style, nameplate or frame alone is a custom profile too, like on Moggcord PC: without them it was
+        // neither shown nor shared with other Moggcord users
+        || pd.displayNameStyles || pd.nameplate || pd.profileFrameId
         || pd.badgeFlags != null && pd.badgeFlags > 0
         || pd.customBadgeIds?.length
         || pd.tieredBadges && Object.keys(pd.tieredBadges).length

@@ -11,7 +11,7 @@ static NSString *digest(NSData *data) {
 static NSString *envelope(SecKeyRef key, NSData *source, NSString *version, NSDictionary *extra) {
     NSMutableDictionary *manifest = [@{@"schema": @1, @"platform": @"ios", @"version": version,
         @"minLoader": @1, @"discordBuild": @"110861", @"sha256": digest(source), @"bytes": @(source.length),
-        @"bundle": [NSString stringWithFormat:@"https://moggcord.cc/mobile/updates/ios/%@/moggcord-mobile.js", version]} mutableCopy];
+        @"bundle": [NSString stringWithFormat:@"https://raw.githubusercontent.com/moggcord/moggcord-mobile/updates/ios/%@/moggcord-mobile.js", version]} mutableCopy];
     [manifest addEntriesFromDictionary:extra ?: @{}];
     NSData *payload = [NSJSONSerialization dataWithJSONObject:manifest options:NSJSONWritingSortedKeys error:nil];
     NSData *signature = CFBridgingRelease(SecKeyCreateSignature(key, kSecKeyAlgorithmECDSASignatureMessageX962SHA256,

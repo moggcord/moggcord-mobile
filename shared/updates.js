@@ -1,4 +1,4 @@
-const updateOrigin = "https://moggcord.cc/mobile/updates/";
+const updateOrigin = "https://raw.githubusercontent.com/moggcord/moggcord-mobile/updates/";
 const maximumBundle = 8 * 1024 * 1024;
 
 function compare(a, b) {

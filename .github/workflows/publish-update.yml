@@ -1,0 +1,161 @@
+# Publishes a release's runtime as the in-app update for iOS and Android.
+#
+# Takes moggcord-mobile.js from the release's Android APK, checks that the iOS kit carries the same file, signs it
+# for both platforms with the MOGGCORD_UPDATE_SIGNING_KEY secret and commits it to the `updates` branch, which the
+# apps read through raw.githubusercontent.com. The runtime goes up first and the manifests only once it is served,
+# so the apps never see an update whose download is missing. See docs/in-app-updates.md.
+name: Publish in-app update
+
+on:
+  release:
+    types: [published]
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: Release tag to publish, like v0.5.8
+        required: true
+
+permissions:
+  contents: write
+
+concurrency:
+  group: publish-in-app-update
+  cancel-in-progress: false
+
+jobs:
+  publish:
+    name: Sign and publish the runtime
+    if: ${{ github.event_name != 'release' || (!github.event.release.prerelease && !github.event.release.draft) }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    env:
+      TAG: ${{ github.event.release.tag_name || inputs.tag }}
+      # The Discord build Android updates are for; set the repository variable when the supported Discord changes
+      ANDROID_DISCORD_BUILD: ${{ vars.MOGGCORD_ANDROID_DISCORD_BUILD || '353011' }}
+      ORIGIN: https://raw.githubusercontent.com/${{ github.repository }}/updates/
+      GH_TOKEN: ${{ github.token }}
+    steps:
+      - name: Check the release tag
+        run: |
+          if [[ ! "$TAG" =~ ^v(0|[1-9][0-9]{0,5})\.(0|[1-9][0-9]{0,5})\.(0|[1-9][0-9]{0,5})$ ]]; then
+            echo "::error::$TAG is not a runtime release tag like v0.5.8."
+            exit 1
+          fi
+          echo "VERSION=${TAG#v}" >> "$GITHUB_ENV"
+
+      - uses: actions/checkout@v7.0.1
+        with:
+          ref: refs/tags/${{ env.TAG }}
+          persist-credentials: false
+
+      - name: Take the runtime from the release
+        run: |
+          [[ "$(node -p 'require("./package.json").version')" == "$VERSION" ]] || { echo "::error::package.json at $TAG isn't $VERSION."; exit 1; }
+          gh release download "$TAG" -R "$GITHUB_REPOSITORY" -D "$RUNNER_TEMP/release" \
+            -p Moggcord-Android.apk -p "Moggcord-Mobile-iOS-$TAG-kit.zip"
+          mkdir -p dist
+          unzip -p "$RUNNER_TEMP/release/Moggcord-Android.apk" assets/moggcord-mobile.js > dist/moggcord-mobile.js
+          unzip -p "$RUNNER_TEMP/release/Moggcord-Mobile-iOS-$TAG-kit.zip" MoggcordMobile.dylib > "$RUNNER_TEMP/MoggcordMobile.dylib"
+          node --input-type=module -e '
+            import fs from "node:fs";
+            const js = fs.readFileSync("dist/moggcord-mobile.js");
+            if (!js.length || !fs.readFileSync(process.argv[1]).includes(js)) throw new Error("The iOS kit carries another runtime than the APK.");
+            if (!js.includes(`"${process.env.VERSION}"`)) throw new Error("The runtime is not version " + process.env.VERSION + ".");
+          ' "$RUNNER_TEMP/MoggcordMobile.dylib"
+          sha256sum dist/moggcord-mobile.js
+
+      - name: Sign for iOS and Android
+        env:
+          SIGNING_KEY: ${{ secrets.MOGGCORD_UPDATE_SIGNING_KEY }}
+        run: |
+          if [[ -z "$SIGNING_KEY" ]]; then
+            echo "::error::Add the update signing key as the MOGGCORD_UPDATE_SIGNING_KEY secret."
+            exit 1
+          fi
+          python3 -m venv "$RUNNER_TEMP/venv"
+          "$RUNNER_TEMP/venv/bin/pip" install --quiet --disable-pip-version-check cryptography==51.0.1
+          umask 077
+          key="$RUNNER_TEMP/update-key.pem"
+          printf '%s\n' "$SIGNING_KEY" > "$key"
+          trap 'rm -f "$key"' EXIT
+          python="$RUNNER_TEMP/venv/bin/python"
+          # The script refuses a key that doesn't match ios/UpdatePublicKey.h, which both loaders are built with
+          "$python" scripts/sign-mobile-update.py --key "$key" --output "$RUNNER_TEMP/ios-manifest.json"
+          "$python" scripts/sign-mobile-update.py --key "$key" --platform android \
+            --discord-build "$ANDROID_DISCORD_BUILD" --output "$RUNNER_TEMP/android-manifest.json"
+
+      - uses: actions/checkout@v7.0.1
+        with:
+          ref: updates
+          path: updates-branch
+
+      - name: Publish the runtime, then the manifests
+        working-directory: updates-branch
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+
+          # Never offer an older version than the one that's out
+          for platform in ios android; do
+            if [[ -f "$platform/manifest.json" ]]; then
+              node -e '
+                const [file, wanted] = process.argv.slice(1);
+                const live = JSON.parse(Buffer.from(JSON.parse(require("fs").readFileSync(file, "utf8")).payload, "base64")).version;
+                const [a, b] = [live, wanted].map(v => v.split(".").map(Number));
+                const newer = a.findIndex((part, i) => part !== b[i]);
+                if (newer !== -1 && a[newer] > b[newer]) throw new Error(file + " already offers " + live + ".");
+              ' "$platform/manifest.json" "$VERSION"
+            fi
+          done
+
+          # Versioned runtimes never change once published
+          for platform in ios android; do
+            file="$platform/$VERSION/moggcord-mobile.js"
+            if [[ -e "$file" ]]; then
+              cmp -s "$file" ../dist/moggcord-mobile.js || { echo "::error::$file is already published with other content."; exit 1; }
+            else
+              mkdir -p "$platform/$VERSION"
+              cp ../dist/moggcord-mobile.js "$file"
+            fi
+          done
+          git add -A
+          if ! git diff --cached --quiet; then
+            git commit -q -m "Add the $VERSION runtime"
+            git push -q origin HEAD:updates
+          fi
+
+          expected="$(sha256sum ../dist/moggcord-mobile.js | cut -d' ' -f1)"
+          for platform in ios android; do
+            url="$ORIGIN$platform/$VERSION/moggcord-mobile.js"
+            for attempt in $(seq 1 40); do
+              served="$(curl -fsSL "$url" | sha256sum | cut -d' ' -f1 || true)"
+              [[ "$served" == "$expected" ]] && break
+              [[ $attempt == 40 ]] && { echo "::error::$url isn't served yet."; exit 1; }
+              sleep 15
+            done
+            echo "$url is served."
+          done
+
+          cp "$RUNNER_TEMP/ios-manifest.json" ios/manifest.json
+          cp "$RUNNER_TEMP/android-manifest.json" android/manifest.json
+          git add ios/manifest.json android/manifest.json
+          if ! git diff --cached --quiet; then
+            git commit -q -m "Offer $VERSION as the in-app update"
+            git push -q origin HEAD:updates
+          fi
+
+      - name: Check that the apps are offered the update
+        run: |
+          # raw.githubusercontent.com keeps files for up to five minutes
+          for platform in ios android; do
+            for attempt in $(seq 1 50); do
+              live="$(curl -fsSL "$ORIGIN$platform/manifest.json" | node -e '
+                let text = ""; process.stdin.on("data", d => text += d).on("end", () => {
+                  try { console.log(JSON.parse(Buffer.from(JSON.parse(text).payload, "base64")).version); } catch { console.log(""); }
+                });' || true)"
+              [[ "$live" == "$VERSION" ]] && break
+              [[ $attempt == 50 ]] && { echo "::error::The $platform manifest still offers ${live:-nothing}."; exit 1; }
+              sleep 15
+            done
+            echo "$platform offers $VERSION."
+          done

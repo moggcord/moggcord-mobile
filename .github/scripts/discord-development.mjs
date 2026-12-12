@@ -15,6 +15,8 @@ const messagePath = join(env.RUNNER_TEMP, "discord-message.json");
 const releasePath = join(env.RUNNER_TEMP, "discord-release.json");
 const noMentions = { parse: [] };
 const website = "https://moggcord.cc";
+// Signed in-app updates, published by the Publish in-app update workflow
+const updateOrigin = "https://raw.githubusercontent.com/moggcord/moggcord-mobile/updates/";
 // The picture of what a push changed: the launcher when it touched the Android app, otherwise the in-app panel,
 // rendered from this push's own code so every update shows what it looks like now
 const previews = {
@@ -173,7 +175,7 @@ async function githubRelease() {
 }
 
 async function websiteRelease() {
-    const envelope = await json(await request(website + "/mobile/updates/ios/manifest.json", "Moggcord"), "Moggcord");
+    const envelope = await json(await request(updateOrigin + "ios/manifest.json", "Moggcord updates"), "Moggcord updates");
     const header = readFileSync(new URL("../../ios/UpdatePublicKey.h", import.meta.url), "utf8");
     const raw = Buffer.from(/moggcord_update_key\s*=\s*"([A-Za-z0-9+/=]+)"/.exec(header)?.[1] ?? "", "base64");
     const key = createPublicKey({ key: { kty: "EC", crv: "P-256", x: raw.subarray(1, 33).toString("base64url"),
@@ -195,7 +197,10 @@ async function websiteRelease() {
                 response.headers.get("content-disposition") === 'attachment; filename="' + name + '"'
                 ? { label, url } : null;
         }));
-    return { version, sha: revision, downloads: downloads.filter(Boolean) };
+    const found = downloads.filter(Boolean);
+    // Downloads are on GitHub since the updates moved there; the website only mirrors some versions
+    if (!found.length) return githubRelease();
+    return { version, sha: revision, downloads: found };
 }
 
 async function lookup() {

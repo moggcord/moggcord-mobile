@@ -44,7 +44,7 @@ else:
     discord_build = args.discord_build
 manifest = {"schema": 1, "platform": args.platform, "version": version, "minLoader": loader_version,
             "discordBuild": discord_build, "revision": revision,
-            "bundle": f"https://moggcord.cc/mobile/updates/{args.platform}/{version}/moggcord-mobile.js",
+            "bundle": f"https://raw.githubusercontent.com/moggcord/moggcord-mobile/updates/{args.platform}/{version}/moggcord-mobile.js",
             "bytes": len(bundle), "sha256": hashlib.sha256(bundle).hexdigest()}
 payload = json.dumps(manifest, sort_keys=True, separators=(",", ":")).encode()
 signature = key.sign(payload, ec.ECDSA(hashes.SHA256()))

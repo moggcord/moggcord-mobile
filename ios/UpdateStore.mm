@@ -89,7 +89,7 @@ BOOL integer(id number, NSUInteger min, NSUInteger max) {
     if (![manifest[@"discordBuild"] isEqual:self.hostBuild]) {
         fail(error, @"This update targets a different Discord build. Install the latest compatible IPA."); return nil;
     }
-    NSString *url = [NSString stringWithFormat:@"https://moggcord.cc/mobile/updates/ios/%@/moggcord-mobile.js", manifest[@"version"]];
+    NSString *url = [NSString stringWithFormat:@"https://raw.githubusercontent.com/moggcord/moggcord-mobile/updates/ios/%@/moggcord-mobile.js", manifest[@"version"]];
     if (![manifest[@"bundle"] isEqual:url]) { fail(error, @"The update download address is invalid."); return nil; }
     return manifest;
 }

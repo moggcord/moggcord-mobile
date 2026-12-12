@@ -30,7 +30,7 @@ export function createAndroidUpdaterBridge(config, files, write) {
         manifest.discordBuild !== config.discordBuild || !versionPattern.test(manifest.version) ||
         !/^[a-f0-9]{64}$/.test(manifest.sha256) || !/^[a-f0-9]{40}$/.test(manifest.revision) ||
         !Number.isSafeInteger(manifest.bytes) || manifest.bytes < 1 || manifest.bytes > 8 * 1024 * 1024 ||
-        manifest.bundle !== "https://moggcord.cc/mobile/updates/android/" + manifest.version + "/moggcord-mobile.js") {
+        manifest.bundle !== "https://raw.githubusercontent.com/moggcord/moggcord-mobile/updates/android/" + manifest.version + "/moggcord-mobile.js") {
       throw Error("There is no runtime update for this Discord build. Check Downloads for a newer launcher.");
     }
     return text;

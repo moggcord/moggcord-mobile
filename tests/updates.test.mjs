@@ -7,7 +7,7 @@ import { createAndroidUpdaterBridge } from "../shared/android-updates.js";
 function host(options = {}) {
   const requests = [], stages = [], reloads = [];
   const manifest = { platform: "ios", version: "0.4.1", bytes: 18,
-    bundle: "https://moggcord.cc/mobile/updates/ios/0.4.1/moggcord-mobile.js", ...options.manifest };
+    bundle: "https://raw.githubusercontent.com/moggcord/moggcord-mobile/updates/ios/0.4.1/moggcord-mobile.js", ...options.manifest };
   const bridge = { apiVersion: 1, platform: "ios", confirm() {},
     verify(text) { assert.equal(text, "signed-envelope"); if (options.invalidSignature) throw Error("Signature failed"); return JSON.stringify(manifest); },
     stage(envelope, source) { stages.push({ envelope, source }); if (options.invalidPayload) throw Error("Payload hash mismatch"); return true; }
@@ -76,7 +76,7 @@ test("native integrity failures keep the existing runtime; restart failures keep
 
 test("current, older and unsupported loaders do not download updates", async () => {
   for (const version of ["0.4.0", "0.3.9"]) {
-    const same = host({ manifest: { version, bundle: `https://moggcord.cc/mobile/updates/ios/${version}/moggcord-mobile.js` } });
+    const same = host({ manifest: { version, bundle: `https://raw.githubusercontent.com/moggcord/moggcord-mobile/updates/ios/${version}/moggcord-mobile.js` } });
     await same.updater.check(); await same.updater.install();
     assert.equal(same.updater.snapshot().phase, "current");
     assert.equal(same.stages.length + same.reloads.length, 0);
@@ -90,7 +90,7 @@ test("Android checks its own signed feed, verifies the download, then stages and
   const { privateKey, publicKey } = generateKeyPairSync("ec", { namedCurve: "prime256v1" });
   const source = "/* Android update */";
   const digest = createHash("sha256").update(source).digest("hex");
-  const url = "https://moggcord.cc/mobile/updates/android/";
+  const url = "https://raw.githubusercontent.com/moggcord/moggcord-mobile/updates/android/";
   const manifest = { schema: 1, platform: "android", version: "0.4.15", bytes: source.length, minLoader: 1,
     discordBuild: "353011", bundle: url + "0.4.15/moggcord-mobile.js", revision: "a".repeat(40), sha256: digest };
   function signed(fields) {

@@ -158,7 +158,7 @@ function changedSince(base) {
 /** The commit of the Android runtime that moggcord.cc serves now */
 async function liveRevision() {
     try {
-        const response = await fetch("https://moggcord.cc/mobile/updates/android/manifest.json", { signal: AbortSignal.timeout(10_000) });
+        const response = await fetch("https://raw.githubusercontent.com/moggcord/moggcord-mobile/updates/android/manifest.json", { signal: AbortSignal.timeout(10_000) });
         const manifest = JSON.parse(Buffer.from((await response.json()).payload, "base64").toString("utf8"));
         return revision.test(manifest.revision) ? manifest.revision : undefined;
     } catch {

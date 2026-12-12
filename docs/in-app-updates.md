@@ -1,10 +1,10 @@
 # In-app runtime updates
 
-Signed runtime updates work with iOS loaders starting at 0.4.0 and Android launchers starting at 0.4.14. If the Android update card reports that the loader is unsupported, install launcher 0.4.19 or newer and choose **Reinstall Moggcord** once to update the loader in the Discord copy. Android checks for compatible updates when you first open **Settings**. **Moggcord updates → Update and restart** downloads the signed JavaScript runtime and reloads Discord. Updating Discord or changing the native loader still requires a new signed application.
+Signed runtime updates work with iOS loaders and Android launchers starting at 0.5.8. Loaders up to 0.5.7 trust an earlier signing key that was lost, so they don't receive updates anymore: install the 0.5.8 IPA, or the 0.5.8 launcher and choose **Reinstall Moggcord**, once. Android checks for compatible updates when you first open **Settings**. **Moggcord updates → Update and restart** downloads the signed JavaScript runtime and reloads Discord. Updating Discord or changing the native loader still requires a new signed application.
 
 ## Distribution
 
-The public update entry points are `https://moggcord.cc/mobile/updates/ios/manifest.json` and `https://moggcord.cc/mobile/updates/android/manifest.json`. An envelope contains base64-encoded `payload` and `signature` fields. The signature uses ECDSA P-256, DER encoding, and SHA-256 over the exact decoded payload bytes.
+The public update entry points are `https://raw.githubusercontent.com/moggcord/moggcord-mobile/updates/ios/manifest.json` and `https://raw.githubusercontent.com/moggcord/moggcord-mobile/updates/android/manifest.json`, on this repository's `updates` branch. Versioned runtimes sit next to them as `PLATFORM/VERSION/moggcord-mobile.js`. An envelope contains base64-encoded `payload` and `signature` fields. The signature uses ECDSA P-256, DER encoding, and SHA-256 over the exact decoded payload bytes.
 
 The signed payload specifies the schema, runtime version, minimum loader protocol, Discord build, exact download URL, byte length, SHA-256 and source revision. Both native verifiers pin the public key defined in `ios/UpdatePublicKey.h`. Application requests omit Discord credentials.
 
@@ -12,22 +12,16 @@ The native loader verifies downloaded and cached payloads. Pending updates are w
 
 ## Publish a runtime
 
-Keep the existing signing key outside the repository and all public packages. Losing the key requires a new loader and public key. Never replace the pinned public key merely to publish a normal update.
+Publishing a GitHub release publishes the in-app update. The **Publish in-app update** workflow (`.github/workflows/publish-update.yml`) runs for every published release that isn't a prerelease:
 
-1. Finish and commit the complete change, increase the three-part version, run `npm test` and build both native artifacts in GitHub Actions.
-2. Run `npm run build` from that exact commit. The bundle must match the payload embedded in the iOS artifact.
-3. With Python's `cryptography` package installed, sign the bundle using the existing private key:
+1. It takes `moggcord-mobile.js` from the release's `Moggcord-Android.apk` and checks that `Moggcord-Mobile-iOS-vVERSION-kit.zip` carries the same file and that it is the tag's version.
+2. It signs it for iOS and for Android with the `MOGGCORD_UPDATE_SIGNING_KEY` secret. `scripts/sign-mobile-update.py` refuses a key that doesn't match `ios/UpdatePublicKey.h`. Android updates are for the Discord build in the `MOGGCORD_ANDROID_DISCORD_BUILD` repository variable, 353011 when it isn't set.
+3. It commits the runtime to the `updates` branch and waits until raw.githubusercontent.com serves it, then commits the two manifests. It refuses to change a published runtime or to offer an older version than the one that's out.
+4. It waits until both manifests offer the new version. raw.githubusercontent.com keeps files for up to five minutes.
 
-   ```sh
-   python scripts/sign-mobile-update.py --key /private/path/moggcord-mobile-updates-p256.pem --output dist/manifest.json
-   ```
+To publish a release again, run the workflow by hand with its tag. A release therefore needs its version set in `package.json`, passing tests, and both native artifacts from GitHub Actions attached under the names above.
 
-   For Android, add `--platform android --discord-build VERSION_CODE` and use a separate manifest output.
-
-4. Upload `dist/moggcord-mobile.js` to `/mobile/updates/PLATFORM/VERSION/moggcord-mobile.js` and verify its public hash. Keep versioned payloads immutable.
-5. Publish the signed envelope at `/mobile/updates/PLATFORM/manifest.json` only after the versioned payload is available. Disable caching for the latest manifest.
-
-Only update manifests matching the installed Discord build and loader protocol are accepted. Publish one grouped release after the source, tests and artifacts are ready. The signing key is not a Windows code-signing certificate or an Apple signing identity.
+Keep a copy of the private key outside the repository, like in a password manager. Losing it requires a new key in `ios/UpdatePublicKey.h`, new loaders, and every user installing one of them once, as 0.5.8 did. Never replace the key merely to publish a normal update.
 
 ## Verification
 

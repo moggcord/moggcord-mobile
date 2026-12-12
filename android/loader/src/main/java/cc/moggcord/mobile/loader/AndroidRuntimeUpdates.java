@@ -30,7 +30,7 @@ final class AndroidRuntimeUpdates {
     private static final int MAX_RECORD_BYTES = 2 * MAX_BUNDLE_BYTES + 32_768;
     private static final String PUBLIC_KEY_PREFIX = "MFkwEwYHKoZIzj0CAQYIKoZIzj0DAQcDQgAE";
     private static final Pattern VERSION = Pattern.compile("(0|[1-9]\\d{0,5})\\.(0|[1-9]\\d{0,5})\\.(0|[1-9]\\d{0,5})");
-    private static final String ORIGIN = "https://moggcord.cc/mobile/updates/android/";
+    private static final String ORIGIN = "https://raw.githubusercontent.com/moggcord/moggcord-mobile/updates/android/";
 
     record Selection(String prefix, byte[] source) {}
     private record Update(String version, String hash, byte[] source) {}

@@ -56,7 +56,7 @@ final class AndroidRuntimeUpdates {
         Path confirmation = dir.resolve("confirmed.txt");
         String recovery = "";
         if (Files.exists(candidate)) {
-            Update attempted = verified(candidate, build, publicKey);
+            Update attempted = verified(candidate, publicKey);
             if (attempted != null && Files.exists(confirmation) && Files.size(confirmation) == 64 &&
                     attempted.hash.equals(new String(Files.readAllBytes(confirmation), StandardCharsets.US_ASCII))) {
                 move(candidate, confirmed);
@@ -67,9 +67,9 @@ final class AndroidRuntimeUpdates {
             Files.deleteIfExists(confirmation);
         }
 
-        Update active = verified(confirmed, build, publicKey);
+        Update active = verified(confirmed, publicKey);
         if (active != null && compare(active.version, embeddedVersion) <= 0) active = null;
-        Update staged = verified(pending, build, publicKey);
+        Update staged = verified(pending, publicKey);
         if (staged != null && compare(staged.version, active == null ? embeddedVersion : active.version) > 0) {
             Files.deleteIfExists(confirmation);
             move(pending, candidate);
@@ -90,7 +90,7 @@ final class AndroidRuntimeUpdates {
             selected == null ? null : selected.source);
     }
 
-    private static Update verified(Path file, String build, String publicKey) {
+    private static Update verified(Path file, String publicKey) {
         if (!Files.isRegularFile(file)) return null;
         try {
             var record = new JSONObject(read(file, MAX_RECORD_BYTES));
@@ -103,11 +103,13 @@ final class AndroidRuntimeUpdates {
             if (manifest.length > 8192 || signature.length > 80 || !verify(manifest, signature, publicKey)) return null;
 
             var meta = new JSONObject(new String(manifest, StandardCharsets.UTF_8));
+            // Not pinned to one Discord build: the launcher installs into whichever Discord the phone has, and the
+            // runtime it embeds runs there too. An update that doesn't start is rolled back like any other.
             String version = meta.getString("version");
             int length = meta.getInt("bytes");
             int protocol = meta.getInt("minLoader");
             if (meta.getInt("schema") != 1 || !"android".equals(meta.getString("platform"))
-                    || protocol < 1 || protocol > PROTOCOL || !build.equals(meta.getString("discordBuild"))
+                    || protocol < 1 || protocol > PROTOCOL
                     || !VERSION.matcher(version).matches() || length < 1 || length > MAX_BUNDLE_BYTES
                     || !meta.getString("revision").matches("[a-f0-9]{40}")
                     || !(ORIGIN + version + "/moggcord-mobile.js").equals(meta.getString("bundle"))) return null;

@@ -1,6 +1,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import { createHash, generateKeyPairSync, sign } from "node:crypto";
+import { readFileSync } from "node:fs";
 import { createMobileUpdater } from "../shared/updates.js";
 import { createAndroidUpdaterBridge } from "../shared/android-updates.js";
 
@@ -105,7 +106,10 @@ test("Android checks its own signed feed, verifies the download, then stages and
     filesDir: "/data/data/cc.moggcord.mobile.discord/files", candidateVersion: manifest.version, candidateHash: digest },
   { getConstants: () => ({ DocumentsDirPath: "/data/user/0/cc.moggcord.mobile.discord/files/" }), writeFile() {} },
   async (name, data) => { writes.push({ name, data }); });
-  assert.throws(() => bridge.verify(signed({ ...manifest, discordBuild: "352017" })), /Discord build/);
+  // The launcher installs into whichever Discord the phone has, so updates aren't for one Discord build
+  assert.doesNotThrow(() => bridge.verify(signed({ ...manifest, discordBuild: "357010" })));
+  const loader = readFileSync("android/loader/src/main/java/cc/moggcord/mobile/loader/AndroidRuntimeUpdates.java", "utf8");
+  assert.doesNotMatch(loader, /getString\("discordBuild"\)/, "nor does the native loader pin one");
   assert.throws(() => bridge.verify(signed({ ...manifest, platform: "ios" })), /Discord build/);
   const tampered = JSON.parse(envelope);
   tampered.payload = Buffer.from(JSON.stringify({ ...manifest, version: "0.4.16" })).toString("base64");

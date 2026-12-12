@@ -15,7 +15,7 @@ The native loader verifies downloaded and cached payloads. Pending updates are w
 Publishing a GitHub release publishes the in-app update. The **Publish in-app update** workflow (`.github/workflows/publish-update.yml`) runs for every published release that isn't a prerelease:
 
 1. It takes `moggcord-mobile.js` from the release's `Moggcord-Android.apk` and checks that `Moggcord-Mobile-iOS-vVERSION-kit.zip` carries the same file and that it is the tag's version.
-2. It signs it for iOS and for Android with the `MOGGCORD_UPDATE_SIGNING_KEY` secret. `scripts/sign-mobile-update.py` refuses a key that doesn't match `ios/UpdatePublicKey.h`. Android updates are for the Discord build in the `MOGGCORD_ANDROID_DISCORD_BUILD` repository variable, 353011 when it isn't set.
+2. It signs it for iOS and for Android with the `MOGGCORD_UPDATE_SIGNING_KEY` secret. `scripts/sign-mobile-update.py` refuses a key that doesn't match `ios/UpdatePublicKey.h`. Android manifests name the Discord build in the `MOGGCORD_ANDROID_DISCORD_BUILD` repository variable, 353011 when it isn't set. Launchers before 0.5.11 take updates only on that Discord build. From 0.5.11 on they take them on any Discord build, since the launcher installs into whichever Discord the phone has.
 3. It commits the runtime to the `updates` branch and waits until raw.githubusercontent.com serves it, then commits the two manifests. It refuses to change a published runtime or to offer an older version than the one that's out.
 4. It waits until both manifests offer the new version. raw.githubusercontent.com keeps files for up to five minutes.
 

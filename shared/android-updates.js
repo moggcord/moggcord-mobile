@@ -25,9 +25,10 @@ export function createAndroidUpdaterBridge(config, files, write) {
     })) throw Error("The Android update signature is invalid.");
     const text = String.fromCharCode(...payload);
     const manifest = JSON.parse(text);
+    // Any Discord build: the launcher installs into whichever Discord the phone has (see AndroidRuntimeUpdates.java)
     if (manifest.schema !== 1 || manifest.platform !== "android" ||
         !Number.isSafeInteger(manifest.minLoader) || manifest.minLoader < 1 || manifest.minLoader > config.apiVersion ||
-        manifest.discordBuild !== config.discordBuild || !versionPattern.test(manifest.version) ||
+        !versionPattern.test(manifest.version) ||
         !/^[a-f0-9]{64}$/.test(manifest.sha256) || !/^[a-f0-9]{40}$/.test(manifest.revision) ||
         !Number.isSafeInteger(manifest.bytes) || manifest.bytes < 1 || manifest.bytes > 8 * 1024 * 1024 ||
         manifest.bundle !== "https://raw.githubusercontent.com/moggcord/moggcord-mobile/updates/android/" + manifest.version + "/moggcord-mobile.js") {

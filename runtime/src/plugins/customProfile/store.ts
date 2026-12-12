@@ -96,6 +96,16 @@ export function setPresets(id: string, list: SavedPreset[]) {
     saved.presets = { ...plain(saved.presets ?? {}), [id]: plain(list) };
 }
 
+/** Keeps an account's own profile as a preset before a copied look replaces it, unless it's a copy or kept already */
+export function keepAsPreset(id: string, name: string) {
+    const current = accountData(id);
+    if (current.copiedUserId || !hasAnyCustomData(current)) return;
+    const list = presetsOf(id);
+    const same = JSON.stringify(current);
+    if (list.some(preset => JSON.stringify(preset.data) === same)) return;
+    setPresets(id, [...list, { name: name.slice(0, 32), data: current }]);
+}
+
 export const layoutOf = (id: string | undefined): BadgeLayout => (id && plain(saved.layouts?.[id])) || {};
 
 export function saveLayout(id: string, layout: BadgeLayout) {

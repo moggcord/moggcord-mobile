@@ -19,11 +19,14 @@ import { addChatButton, addToolboxAction, getChatInputActionButton, getStore, mo
 import { generatedIcon, onMessageRow, redrawChannel, RowOrder, textNode, toastError } from "../hooks";
 import { extendProfileBadges, isPluginBadge, linkedBadge } from "../profileBadges";
 import { openPage } from "../ui/pages";
+import { addUserAction } from "../userActions";
 import { applyLayout, PROFILE_ID_PREFIX, profileBadgeId, setBadgeLayout, setManagedBadges, startBadgeManagement } from "./badges";
 import {
     BOOST_MONTHS, buildBadges, type CustomProfileData, hasCustomBadgesConfigured,
     NITRO_LEVEL_MONTHS, wantsNitroLook
 } from "./data";
+import { profileCard } from "./card";
+import { copyUserProfile, removeCopy } from "./copy";
 import { avatarDecoration } from "./decorations";
 import { isProfileMessage, PROFILES_CHANNEL_ID, readProfileMessage } from "./profileMessage";
 import { sharable } from "./share";
@@ -443,14 +446,34 @@ const plugin = definePlugin({
             cleanup(stopSharing, () => setSharedProfiles(() => null));
         });
 
-        // In the profiles channel, a shared profile shows as a line to long-press rather than as its JSON
-        const parsed = new WeakMap<object, boolean>();
+        // In the profiles channel, a shared profile shows as a card to long-press rather than as its JSON
+        const cards = new WeakMap<object, string | null>();
         optional("Shared profile messages", () => cleanup(onMessageRow("custom-profile-shared", (row, message) => {
             if (message?.channel_id !== PROFILES_CHANNEL_ID || !isProfileMessage(message.content)) return;
-            let valid = parsed.get(message);
-            if (valid === undefined) parsed.set(message, valid = !!readProfileMessage(message.content, message.attachments));
-            if (valid) row.content = [textNode(t("🎨 Shared their Custom Profile. Long-press to preview it."))];
+            let card = cards.get(message);
+            if (card === undefined) {
+                const look = readProfileMessage(message.content, message.attachments);
+                cards.set(message, card = look && profileCard(look, message.author));
+            }
+            if (card) row.content = [textNode(card)];
         }, RowOrder.REPLACE)));
+
+        // Moggcord PC's "Copy this profile" and "Remove copy profile", on profiles and long-pressed messages
+        const copiedFrom = (userId: string) => getProfileDataFor(myId())?.copiedUserId === userId;
+        optional("Copying profiles", () => cleanup(addUserAction({
+            key: "custom-profile-copy",
+            icon: "CopyIcon",
+            label: user => copiedFrom(user.id) ? t("Remove copy profile") : t("Copy this profile"),
+            visible: user => !!user?.id && user.id !== myId(),
+            onPress: user => {
+                if (!copiedFrom(user.id)) return copyUserProfile(user).catch(toastError);
+                try {
+                    removeCopy();
+                } catch (e) {
+                    toastError(e);
+                }
+            },
+        })));
 
         cleanup(
             () => {

@@ -128,3 +128,120 @@ test("development updates still post when no screenshot was produced", t => {
 test("adding release links keeps the original screenshot attachment", t => {
     assert.match(run(t, "edit"), /Updated the existing Discord announcement/);
 });
+
+// A published release: lookup reads it from GitHub, then announce posts it as a new message with its picture
+const releaseFetch = "data:text/javascript," + encodeURIComponent(String.raw`
+    import assert from "node:assert/strict";
+    const { mode, notes, version, revision, repository } = JSON.parse(process.env.DISCORD_TEST);
+    const base = repository + "/releases/download/v" + version + "/";
+    globalThis.fetch = async (url, { method, body }) => {
+        if (mode === "lookup") {
+            assert.equal(method, undefined);
+            const path = url.replace("https://api.github.test/repos/caedesdev/moggcord-mobile", "");
+            if (path === "/releases/tags/v" + version) return Response.json({
+                tag_name: "v" + version, draft: false, published_at: "2026-12-12T00:00:00Z", body: notes,
+                assets: ["Moggcord-Android.apk", "Moggcord-Mobile-iOS-v" + version + "-kit.zip"].map(name =>
+                    ({ name, state: "uploaded", size: 10, browser_download_url: base + name })),
+            });
+            if (path === "/commits/v" + version) return Response.json({ sha: revision });
+            if (path.startsWith("/actions/artifacts?")) return Response.json({ artifacts: [] });
+            throw new Error("Unexpected request " + url);
+        }
+        assert.ok(url.startsWith("https://discord.com/api/webhooks/1234/test-webhook"));
+        assert.equal(method, "POST");
+        const card = body instanceof FormData;
+        const payload = card ? JSON.parse(body.get("payload_json")) : JSON.parse(body);
+        const [embed] = payload.embeds;
+        assert.equal(embed.title, "Moggcord Mobile " + version + " released");
+        assert.equal(embed.url, repository + "/releases/tag/v" + version);
+        assert.equal(embed.description, "• Smooth plugin header\n• No more box <around> the number");
+        assert.equal(embed.fields[0].value, "[Android APK](" + base + "Moggcord-Android.apk) · [iOS kit](" + base + "Moggcord-Mobile-iOS-v" + version + "-kit.zip)");
+        assert.deepEqual(payload.allowed_mentions, { parse: [] });
+        if (card) {
+            assert.equal(embed.image.url, "attachment://moggcord-mobile-release.png");
+            assert.equal(body.get("files[0]").name, "moggcord-mobile-release.png");
+        } else assert.equal(embed.image, undefined);
+        return Response.json({ id: "123456789012345680", embeds: [{ url: embed.url }] });
+    };
+`);
+
+const notes = [
+    "## Moggcord Mobile 0.4.14", "", "You get this release as an in-app update:", "- **Android:** 0.5.11 or newer.", "",
+    "### New in 0.4.14", "", "- **Smooth plugin header:** The title slides away.", "- **No more box <around> the number:** It glows.",
+    "", "### Downloads", "", "- **Android:** the launcher.",
+].join("\r\n");
+
+function release(t, mode, { card = false, published = true } = {}) {
+    const folder = mkdtempSync(join(tmpdir(), "moggcord-discord-release-"));
+    t.after(() => rmSync(folder, { recursive: true, force: true }));
+    const event = join(folder, "event.json");
+    const output = join(folder, "output.txt");
+    writeFileSync(event, JSON.stringify(published ? { release: { tag_name: "v0.4.14" } } : {}));
+    writeFileSync(output, "");
+    if (mode === "announce") writeFileSync(join(folder, "discord-release.json"), JSON.stringify({
+        version: "0.4.14", sha: revision, tag: "v0.4.14", highlights: ["Smooth plugin header", "No more box <around> the number"],
+        downloads: [{ label: "Android APK", url: repository + "/releases/download/v0.4.14/Moggcord-Android.apk" },
+            { label: "iOS kit", url: repository + "/releases/download/v0.4.14/Moggcord-Mobile-iOS-v0.4.14-kit.zip" }],
+    }));
+    if (card) writeFileSync(join(folder, "moggcord-mobile-release.png"), Buffer.from("89504e470d0a1a0a00", "hex"));
+    const result = spawnSync(process.execPath, ["--import", releaseFetch, script, mode], {
+        encoding: "utf8",
+        timeout: 10_000,
+        env: {
+            ...process.env,
+            GITHUB_EVENT_PATH: event,
+            GITHUB_OUTPUT: output,
+            GITHUB_ACTIONS: "",
+            GITHUB_API_URL: "https://api.github.test",
+            GH_TOKEN: "test-token",
+            GITHUB_REPOSITORY: "caedesdev/moggcord-mobile",
+            GITHUB_REPOSITORY_ID: "1",
+            GITHUB_SERVER_URL: "https://github.com",
+            GITHUB_SHA: revision,
+            RUNNER_TEMP: folder,
+            DISCORD_WEBHOOK_URL: "https://discord.com/api/webhooks/1234/test-webhook",
+            DISCORD_TEST: JSON.stringify({ mode, notes, version: "0.4.14", revision, repository }),
+        },
+    });
+    assert.equal(result.status, 0, result.stderr);
+    const written = join(folder, "discord-release.json");
+    return { stdout: result.stdout, output: readFileSync(output, "utf8"),
+        release: mode === "lookup" ? JSON.parse(readFileSync(written, "utf8")) : undefined };
+}
+
+test("a published release is looked up with what's new in its notes and both downloads", t => {
+    const found = release(t, "lookup");
+    assert.match(found.stdout, /No Discord announcement for v0\.4\.14/);
+    assert.match(found.output, /^announce=true$/m, "a new release gets its own announcement even without the push message");
+    assert.deepEqual(found.release.highlights, ["Smooth plugin header", "No more box <around> the number"]);
+    assert.deepEqual(found.release.downloads.map(download => download.label), ["Android APK", "iOS kit"]);
+    assert.equal(found.release.tag, "v0.4.14");
+});
+
+test("a published release is announced as a new message with its picture", t => {
+    assert.match(release(t, "announce", { card: true }).stdout, /release announcement with the release picture/);
+});
+
+test("a release is still announced when its picture couldn't be drawn", t => {
+    assert.match(release(t, "announce").stdout, /confirmed the release announcement\./);
+});
+
+test("the release picture shows the version, the plugin count and what's new, escaped", t => {
+    const folder = mkdtempSync(join(tmpdir(), "moggcord-release-card-"));
+    t.after(() => rmSync(folder, { recursive: true, force: true }));
+    const input = join(folder, "release.json");
+    const output = join(folder, "card.html");
+    const card = fileURLToPath(new URL("../scripts/render-release-card.mjs", import.meta.url));
+    writeFileSync(input, JSON.stringify({ version: "0.4.14", highlights: ["One", "<b>Two</b> & more", "Three", "Four", "Five"] }));
+    const drawn = spawnSync(process.execPath, [card, input, output], { encoding: "utf8" });
+    assert.equal(drawn.status, 0, drawn.stderr);
+    const html = readFileSync(output, "utf8");
+    const plugins = JSON.parse(readFileSync(new URL("../shared/mobile-plugin-ids.json", import.meta.url), "utf8")).length;
+    assert.match(html, />0\.4\.14</);
+    assert.match(html, new RegExp(">" + plugins + " plugins<"));
+    assert.match(html, /<li>&lt;b&gt;Two&lt;\/b&gt; &amp; more<\/li>/);
+    assert.equal(html.match(/<li>/g).length, 4, "four fit on the picture");
+
+    writeFileSync(input, JSON.stringify({ version: "0.4.14\"><script>" }));
+    assert.notEqual(spawnSync(process.execPath, [card, input, output], { encoding: "utf8" }).status, 0);
+});

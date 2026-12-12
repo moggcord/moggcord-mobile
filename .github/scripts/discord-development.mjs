@@ -24,6 +24,8 @@ const previews = {
     panel: { name: "moggcord-mobile-panel.png", label: "the panel screenshot", description: "Moggcord Mobile panel rendered from this version's code" },
 };
 const previewNames = Object.values(previews).map(preview => preview.name);
+// A published release's own picture, drawn by scripts/render-release-card.mjs
+const releaseCard = { name: "moggcord-mobile-release.png", label: "the release picture", description: "Moggcord Mobile release picture" };
 
 async function request(url, label, options = {}) {
     try {
@@ -159,7 +161,7 @@ async function githubRelease() {
     if (!version || release.draft || !release.published_at) return null;
     const expected = mobile
         ? [["Android APK", ["Moggcord-Android.apk", "Moggcord-Mobile-Android-v" + version + ".apk"]],
-           ["iOS IPA", "Moggcord-Mobile-iOS-v" + version + ".ipa"]]
+           ["iOS IPA", "Moggcord-Mobile-iOS-v" + version + ".ipa"], ["iOS kit", "Moggcord-Mobile-iOS-v" + version + "-kit.zip"]]
         : [["Windows", "Moggcord-Installer.exe"], ["macOS", "Moggcord-Installer-macOS.dmg"],
            ["Linux AppImage", "Moggcord-Installer-Linux.AppImage"], ["Linux DEB", "Moggcord-Installer-Linux.deb"]];
     const downloads = expected.flatMap(([label, names]) => {
@@ -171,7 +173,20 @@ async function githubRelease() {
     if (!downloads.length) return null;
     const commit = await github("/commits/" + encodeURIComponent(release.tag_name));
     if (!revisionPattern.test(commit?.sha) || (build && build.head_sha !== commit.sha)) return null;
-    return { version, sha: commit.sha, downloads };
+    return { version, sha: commit.sha, downloads, tag: release.tag_name, highlights: highlights(release.body) };
+}
+
+/** What's new in a release: the bold start of each item under its notes' "New in" heading */
+function highlights(notes) {
+    const lines = typeof notes === "string" ? notes.split(/\r?\n/) : [];
+    const start = lines.findIndex(line => /^#{2,3}\s+New in\b/i.test(line));
+    const items = [];
+    for (const line of start < 0 ? [] : lines.slice(start + 1)) {
+        if (/^#{1,3}\s/.test(line)) break;
+        const bold = /^\s*[-*]\s+\*\*(.+?)\*\*/.exec(line)?.[1]?.replace(/:$/, "").trim();
+        if (bold) items.push(bold.slice(0, 120));
+    }
+    return items.slice(0, 8);
 }
 
 async function websiteRelease() {
@@ -206,13 +221,15 @@ async function websiteRelease() {
 async function lookup() {
     const release = mobile && !event.release ? await websiteRelease() : await githubRelease();
     if (!release?.downloads.length) return console.log("No published downloads to attach.");
+    writeFileSync(releasePath, JSON.stringify(release));
+    // A release that was just published gets its own announcement; the scheduled checks only add links to the old one
+    if (mobile && event.release) appendFileSync(env.GITHUB_OUTPUT, "announce=true\n");
     const name = "discord-message-" + release.sha;
     const result = await github("/actions/artifacts?name=" + name + "&per_page=30");
     const artifact = result?.artifacts?.find(item => item.name === name && !item.expired &&
         item.workflow_run?.head_sha === release.sha && item.workflow_run.head_branch === "main" &&
         String(item.workflow_run.head_repository_id) === env.GITHUB_REPOSITORY_ID);
     if (!artifact) return console.log("No Discord announcement for v" + release.version + " (" + release.sha.slice(0, 7) + ").");
-    writeFileSync(releasePath, JSON.stringify(release));
     appendFileSync(env.GITHUB_OUTPUT, "artifact_id=" + artifact.id + "\nrun_id=" + artifact.workflow_run.id + "\n");
 }
 
@@ -254,7 +271,35 @@ async function edit() {
     console.log("Updated the existing Discord announcement for v" + release.version + ".");
 }
 
-const operations = { post, lookup, edit };
+/** Posts a published release as a new message, with its picture and what's new in it */
+async function announce() {
+    const release = JSON.parse(readFileSync(releasePath, "utf8"));
+    if (!versionPattern.test(release.version) || !revisionPattern.test(release.sha) || tagVersion(release.tag) !== release.version) {
+        throw new Error("Invalid release to announce.");
+    }
+    const url = repository + "/releases/tag/" + encodeURIComponent(release.tag);
+    const image = readPreview(releaseCard.name);
+    const card = image && { ...releaseCard, image };
+    const news = (release.highlights ?? []).map(item => "• " + item).join("\n");
+    const message = await discord("?wait=true", "POST", {
+        allowed_mentions: noMentions,
+        embeds: [{
+            title: project + " " + release.version + " released",
+            url,
+            ...(news && { description: news }),
+            color: 0x83a3ff,
+            fields: [{ name: "Downloads", value: release.downloads.map(({ label, url }) => "[" + label + "](" + url + ")").join(" · ") }],
+            footer: { text: "v" + release.version + " · " + release.sha.slice(0, 7) },
+            ...(card && { image: { url: "attachment://" + card.name } })
+        }]
+    }, card);
+    if (!/^\d{17,20}$/.test(message.id) || message.embeds?.[0]?.url !== url) {
+        throw new Error("Discord did not confirm the release announcement.");
+    }
+    console.log("Discord confirmed the release announcement" + (card ? " with " + card.label : "") + ".");
+}
+
+const operations = { post, lookup, edit, announce };
 const operation = operations[process.argv[2]];
 if (typeof operation !== "function") throw new Error("Unknown Discord notification operation.");
 await operation();

@@ -18,12 +18,13 @@ import { Image, View } from "react-native";
 import { getStore } from "../common";
 import { toastError } from "../hooks";
 import { askToJoin } from "../shared/community";
-import { BADGES, type CustomProfileData, hasAnyCustomData } from "./data";
+import { profileDetails } from "./card";
+import { type CustomProfileData, hasAnyCustomData } from "./data";
 import { decorationUrl } from "./decorations";
 import { withLook } from "./look";
-import { writeProfileMessage } from "./profileMessage";
-import { askJoinOnce, publishProfile, sharingRetryAt } from "./sharing";
-import { accountData, getProfileDataFor, myId, presetsOf, saveAccount, setPresets } from "./store";
+import { PROFILES_CHANNEL_ID, PROFILES_GUILD_ID, writeProfileMessage } from "./profileMessage";
+import { askJoinOnce, isInProfilesServer, publishProfile, sharingRetryAt } from "./sharing";
+import { accountData, getProfileDataFor, keepAsPreset, myId, presetsOf, saveAccount, setPresets } from "./store";
 
 let alertCount = 0;
 
@@ -89,17 +90,7 @@ function Preview({ look, from }: { look: CustomProfileData; from: string; }) {
     const effect = useShopItem(look.profileEffectId);
     const frame = useShopItem(look.profileFrameId);
 
-    const badges = BADGES.filter(badge => (look.badgeFlags ?? 0) & badge.flag).length + (look.customBadgeIds?.length ?? 0)
-        + Object.values(look.tieredBadges ?? {}).filter(tier => tier >= 0).length;
-    const details = [
-        look.pronouns,
-        badges ? t("{count} badges", { count: badges }) : "",
-        look.nitro || (look.nitroLevel ?? -1) >= 0 ? t("Nitro") : "",
-        look.decorationAsset ? t("Avatar decoration") : "",
-        look.profileEffectId ? t("Profile effect") : "",
-        look.profileFrameId ? t("Profile frame") : "",
-        look.createdAt ? t("Member since {date}", { date: look.createdAt }) : "",
-    ].filter(Boolean).join(" · ");
+    const details = [look.pronouns, ...profileDetails(look)].filter(Boolean).join(" · ");
     const [top, bottom] = look.accentColor != null ? [look.accentColor, look.accentColor2] : profile?.themeColors ?? [profile?.accentColor];
     const banner = look.banner ?? (typeof profile?.banner === "string" && !profile.banner.startsWith("moggcord_")
         ? findByProps("getUserBannerURL")?.getUserBannerURL?.({ id: from, banner: profile.banner, canAnimate: false, size: BANNER_SIZE })
@@ -126,9 +117,11 @@ function Preview({ look, from }: { look: CustomProfileData; from: string; }) {
     </Stack>;
 }
 
-function apply(look: CustomProfileData, from: string, enableCustomProfile: () => unknown) {
+/** Moggcord PC's "Copy profile": a shared look becomes yours to see, and your own profile is kept as a preset */
+export function applySharedProfile(look: CustomProfileData, from: string, enableCustomProfile: () => unknown) {
     const me = myId();
     if (!me) throw new Error(t("No account is logged in"));
+    keepAsPreset(me, t("My profile before copying"));
     saveAccount(me, { ...withLook(accountData(me), look), copiedUserId: from });
     enableCustomProfile();
     showToast(t("Profile applied. Only you see it."), findAssetId("CheckmarkLargeIcon"));
@@ -141,6 +134,12 @@ function saveAsPreset(title: string, look: CustomProfileData, from: string) {
     if (!me) throw new Error(t("No account is logged in"));
     setPresets(me, [...presetsOf(me), { name: (title || t("Shared profile")).slice(0, 32), data: { ...withLook(accountData(me), look), copiedUserId: from } }]);
     showToast(t("Saved as a preset in Custom Profile"), findAssetId("CheckmarkLargeIcon"));
+}
+
+/** Opens the profiles channel, where saving shares your profile, or offers to join the Moggcord server first */
+export function openProfilesChannel() {
+    if (!isInProfilesServer()) return askToJoin();
+    findByProps("transitionToGuild")?.transitionToGuild?.(PROFILES_GUILD_ID, PROFILES_CHANNEL_ID);
 }
 
 /** Shows a look someone shared, checked with readLook, with buttons to apply it or keep it as a preset */
@@ -159,7 +158,7 @@ export function previewSharedProfile(title: string, look: CustomProfileData, fro
         title={title || t("Shared profile")}
         extraContent={<Preview look={look} from={from} />}
         actions={<Stack>
-            <Button text={t("Use as my profile")} variant="primary" onPress={run(() => apply(look, from, enableCustomProfile))} />
+            <Button text={t("Use as my profile")} variant="primary" onPress={run(() => applySharedProfile(look, from, enableCustomProfile))} />
             <Button text={t("Save as preset")} variant="secondary" onPress={run(() => saveAsPreset(title, look, from))} />
             <AlertActionButton text={t("Cancel")} variant="secondary" />
         </Stack>}

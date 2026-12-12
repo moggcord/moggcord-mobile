@@ -78,20 +78,36 @@ jobs:
     if: ${{ github.event_name != 'push' && (github.event_name != 'workflow_run' || github.event.workflow_run.conclusion == 'success') }}
     concurrency: discord-development-release
     runs-on: ubuntu-latest
-    timeout-minutes: 3
+    timeout-minutes: 5
     permissions:
       actions: read
       contents: read
     steps:
       - uses: actions/checkout@v7.0.1
         with:
-          ref: main
+          # The release's own code, so its picture shows what it ships
+          ref: ${{ github.event.release.tag_name || 'main' }}
           persist-credentials: false
       - name: Find the published build and its Discord message
         id: lookup
         env:
           GH_TOKEN: ${{ github.token }}
         run: node .github/scripts/discord-development.mjs lookup
+      - name: Draw the release picture
+        id: card
+        if: ${{ steps.lookup.outputs.announce == 'true' && github.run_attempt == '1' }}
+        continue-on-error: true
+        run: |
+          node scripts/render-release-card.mjs "$RUNNER_TEMP/discord-release.json" "$RUNNER_TEMP/release-card.html"
+          google-chrome --headless=new --no-sandbox --disable-gpu --hide-scrollbars --force-device-scale-factor=1 \
+            --window-size=1200,630 --virtual-time-budget=2000 \
+            --screenshot="$RUNNER_TEMP/moggcord-mobile-release.png" "file://$RUNNER_TEMP/release-card.html"
+          test -s "$RUNNER_TEMP/moggcord-mobile-release.png"
+      - name: Announce the release with its picture
+        if: ${{ steps.lookup.outputs.announce == 'true' && github.run_attempt == '1' }}
+        env:
+          DISCORD_WEBHOOK_URL: ${{ secrets.DISCORD_DEVELOPMENT_WEBHOOK_URL }}
+        run: node .github/scripts/discord-development.mjs announce
       - name: Restore the matching Discord message ID
         if: steps.lookup.outputs.artifact_id != ''
         uses: actions/download-artifact@v8

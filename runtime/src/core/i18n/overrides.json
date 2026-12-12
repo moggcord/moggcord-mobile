@@ -9750,37 +9750,6 @@
         "zh-CN": "不会分享你手机上的图片。如需分享,请使用指向 Discord 上图片的链接。",
         "zh-TW": "不會分享你手機上的圖片。如需分享,請使用指向 Discord 上圖片的連結。"
     },
-    "🎨 Shared their Custom Profile. Long-press to preview it.": {
-        "bg": "🎨 Споделен Custom Profile. Задръжте, за да го прегледате.",
-        "cs": "🎨 Sdílený Custom Profile. Podrž pro náhled.",
-        "da": "🎨 Delt Custom Profile. Hold nede for at se den.",
-        "de": "🎨 Geteiltes Custom Profile. Zum Ansehen lange drücken.",
-        "el": "🎨 Κοινοποιημένο Custom Profile. Πατήστε παρατεταμένα για προεπισκόπηση.",
-        "es": "🎨 Custom Profile compartido. Mantén pulsado para verlo.",
-        "fi": "🎨 Jaettu Custom Profile. Esikatsele painamalla pitkään.",
-        "fr": "🎨 Custom Profile partagé. Appuie longuement pour l'aperçu.",
-        "hi": "🎨 शेयर की गई Custom Profile। प्रीव्यू के लिए दबाकर रखें।",
-        "hr": "🎨 Podijeljeni Custom Profile. Dugo pritisni za pregled.",
-        "hu": "🎨 Megosztott Custom Profile. Nyomd hosszan az előnézethez.",
-        "id": "🎨 Custom Profile yang dibagikan. Tekan lama untuk melihatnya.",
-        "it": "🎨 Custom Profile condiviso. Tieni premuto per l'anteprima.",
-        "ja": "🎨 共有されたCustom Profile。長押しでプレビューします。",
-        "ko": "🎨 공유된 Custom Profile이에요. 길게 눌러 미리 보세요.",
-        "lt": "🎨 Bendrinamas Custom Profile. Ilgai paspausk, kad peržiūrėtum.",
-        "nl": "🎨 Gedeeld Custom Profile. Houd ingedrukt om het te bekijken.",
-        "no": "🎨 Delt Custom Profile. Hold inne for å forhåndsvise.",
-        "pl": "🎨 Udostępniony Custom Profile. Przytrzymaj, aby zobaczyć podgląd.",
-        "pt-BR": "🎨 Custom Profile compartilhado. Toque e segure para ver a prévia.",
-        "ro": "🎨 Custom Profile partajat. Apasă lung pentru previzualizare.",
-        "ru": "🎨 Опубликованный Custom Profile. Удерживайте, чтобы посмотреть.",
-        "sv-SE": "🎨 Delad Custom Profile. Håll in för att förhandsgranska.",
-        "th": "🎨 Custom Profile ที่แชร์ไว้ กดค้างเพื่อดูตัวอย่าง",
-        "tr": "🎨 Paylaşılan Custom Profile. Önizlemek için basılı tut.",
-        "uk": "🎨 Опублікований Custom Profile. Утримуйте, щоб переглянути.",
-        "vi": "🎨 Custom Profile được chia sẻ. Nhấn giữ để xem trước.",
-        "zh-CN": "🎨 分享的 Custom Profile。长按即可预览。",
-        "zh-TW": "🎨 分享的 Custom Profile。長按即可預覽。"
-    },
     "Email and phone stay private. Clear your Custom Profile before you edit your real profile, so it doesn't end up in it.": {
         "bg": "Имейлът и телефонът остават лични. Изчистете Custom Profile, преди да редактирате истинския си профил, за да не попадне в него.",
         "cs": "E-mail a telefon zůstávají soukromé. Než upravíš svůj skutečný profil, vymaž Custom Profile, aby se do něj nedostal.",
@@ -10107,5 +10076,749 @@
     },
     "Share & import": {
         "de": "Teilen & Importieren"
+    },
+    "Long-press to copy or preview it.": {
+        "bg": "Задръжте, за да го копирате или прегледате.",
+        "cs": "Podrž pro zkopírování nebo náhled.",
+        "da": "Hold nede for at kopiere eller se den.",
+        "de": "Lange drücken zum Kopieren oder Ansehen.",
+        "el": "Πατήστε παρατεταμένα για αντιγραφή ή προεπισκόπηση.",
+        "es": "Mantén pulsado para copiarlo o verlo.",
+        "fi": "Kopioi tai esikatsele painamalla pitkään.",
+        "fr": "Appui long pour le copier ou l'afficher.",
+        "hi": "कॉपी या प्रीव्यू करने के लिए देर तक दबाएँ।",
+        "hr": "Dugo pritisni za kopiranje ili pregled.",
+        "hu": "Nyomd hosszan a másoláshoz vagy előnézethez.",
+        "id": "Tekan lama untuk menyalin atau melihatnya.",
+        "it": "Tieni premuto per copiarlo o vederlo.",
+        "ja": "長押しでコピーまたはプレビュー",
+        "ko": "길게 눌러 복사하거나 미리 보기",
+        "lt": "Ilgai paspauskite, kad nukopijuotumėte ar peržiūrėtumėte.",
+        "nl": "Houd ingedrukt om te kopiëren of te bekijken.",
+        "no": "Hold inne for å kopiere eller se den.",
+        "pl": "Przytrzymaj, aby skopiować lub podejrzeć.",
+        "pt-BR": "Toque e segure para copiar ou visualizar.",
+        "ro": "Apasă lung pentru a-l copia sau previzualiza.",
+        "ru": "Удерживайте, чтобы скопировать или просмотреть.",
+        "sv-SE": "Håll ned för att kopiera eller förhandsgranska.",
+        "th": "กดค้างเพื่อคัดลอกหรือดูตัวอย่าง",
+        "tr": "Kopyalamak veya önizlemek için basılı tut.",
+        "uk": "Утримуйте, щоб скопіювати або переглянути.",
+        "vi": "Nhấn giữ để sao chép hoặc xem trước.",
+        "zh-CN": "长按可复制或预览。",
+        "zh-TW": "長按即可複製或預覽。"
+    },
+    "My profile before copying": {
+        "bg": "Профилът ми преди копиране",
+        "cs": "Můj profil před kopírováním",
+        "da": "Min profil før kopiering",
+        "de": "Mein Profil vor dem Kopieren",
+        "el": "Το προφίλ μου πριν την αντιγραφή",
+        "es": "Mi perfil antes de copiar",
+        "fi": "Profiilini ennen kopiointia",
+        "fr": "Mon profil avant la copie",
+        "hi": "कॉपी से पहले मेरी प्रोफ़ाइल",
+        "hr": "Moj profil prije kopiranja",
+        "hu": "Saját profil másolás előtt",
+        "id": "Profilku sebelum menyalin",
+        "it": "Il mio profilo prima della copia",
+        "ja": "コピー前の自分のプロフィール",
+        "ko": "복사 전 내 프로필",
+        "lt": "Mano profilis prieš kopijavimą",
+        "nl": "Mijn profiel vóór het kopiëren",
+        "no": "Min profil før kopiering",
+        "pl": "Mój profil przed skopiowaniem",
+        "pt-BR": "Meu perfil antes de copiar",
+        "ro": "Profilul meu înainte de copiere",
+        "ru": "Мой профиль до копирования",
+        "sv-SE": "Min profil före kopiering",
+        "th": "โปรไฟล์ของฉันก่อนคัดลอก",
+        "tr": "Kopyalamadan önceki profilim",
+        "uk": "Мій профіль до копіювання",
+        "vi": "Hồ sơ của tôi trước khi sao chép",
+        "zh-CN": "复制前的我的资料",
+        "zh-TW": "複製前的我的個人資料"
+    },
+    "Open #profiles": {
+        "bg": "Отвори #profiles",
+        "cs": "Otevřít #profiles",
+        "da": "Åbn #profiles",
+        "de": "#profiles öffnen",
+        "el": "Άνοιγμα #profiles",
+        "es": "Abrir #profiles",
+        "fi": "Avaa #profiles",
+        "fr": "Ouvrir #profiles",
+        "hi": "#profiles खोलें",
+        "hr": "Otvori #profiles",
+        "hu": "#profiles megnyitása",
+        "id": "Buka #profiles",
+        "it": "Apri #profiles",
+        "ja": "#profiles を開く",
+        "ko": "#profiles 열기",
+        "lt": "Atidaryti #profiles",
+        "nl": "#profiles openen",
+        "no": "Åpne #profiles",
+        "pl": "Otwórz #profiles",
+        "pt-BR": "Abrir #profiles",
+        "ro": "Deschide #profiles",
+        "ru": "Открыть #profiles",
+        "sv-SE": "Öppna #profiles",
+        "th": "เปิด #profiles",
+        "tr": "#profiles kanalını aç",
+        "uk": "Відкрити #profiles",
+        "vi": "Mở #profiles",
+        "zh-CN": "打开 #profiles",
+        "zh-TW": "開啟 #profiles"
+    },
+    "Abbreviations": {
+        "de": "Abkürzungen",
+        "fr": "Abréviations",
+        "es": "Abreviaturas",
+        "ru": "Сокращения",
+        "tr": "Kısaltmalar"
+    },
+    "One per line: abbreviation = phrase": {
+        "de": "Eine pro Zeile: Abkürzung = Ausdruck",
+        "fr": "Une par ligne : abréviation = expression",
+        "es": "Una por línea: abreviatura = frase",
+        "ru": "По одному в строке: сокращение = фраза",
+        "tr": "Satır başına bir tane: kısaltma = ifade"
+    },
+    "Match mode": {
+        "de": "Abgleich",
+        "fr": "Mode de correspondance",
+        "es": "Modo de coincidencia",
+        "ru": "Режим совпадения",
+        "tr": "Eşleşme modu"
+    },
+    "Only reply to these users": {
+        "de": "Nur diesen Nutzern antworten",
+        "fr": "Répondre uniquement à ces utilisateurs",
+        "es": "Responder solo a estos usuarios",
+        "ru": "Отвечать только этим пользователям",
+        "tr": "Yalnızca bu kullanıcılara yanıt ver"
+    },
+    "Cooldown between replies to the same user (seconds)": {
+        "de": "Pause zwischen Antworten an dieselbe Person (Sekunden)",
+        "fr": "Délai entre deux réponses au même utilisateur (secondes)",
+        "es": "Espera entre respuestas al mismo usuario (segundos)",
+        "ru": "Пауза между ответами одному пользователю (секунды)",
+        "tr": "Aynı kullanıcıya yanıtlar arası bekleme (saniye)"
+    },
+    "Impersonate a user.": {
+        "de": "Einen Nutzer nachahmen.",
+        "fr": "Se faire passer pour un utilisateur.",
+        "es": "Suplantar a un usuario.",
+        "ru": "Выдать себя за пользователя.",
+        "tr": "Bir kullanıcıyı taklit et."
+    },
+    "The user you wish to impersonate.": {
+        "de": "Der Nutzer, den du nachahmen willst.",
+        "fr": "L'utilisateur à imiter.",
+        "es": "El usuario que quieres suplantar.",
+        "ru": "Пользователь, за которого нужно себя выдать.",
+        "tr": "Taklit etmek istediğin kullanıcı."
+    },
+    "The message you would like this user to say.": {
+        "de": "Die Nachricht, die dieser Nutzer sagen soll.",
+        "fr": "Le message que cet utilisateur doit dire.",
+        "es": "El mensaje que quieres que diga este usuario.",
+        "ru": "Сообщение, которое должен сказать этот пользователь.",
+        "tr": "Bu kullanıcının söylemesini istediğin mesaj."
+    },
+    "Channel the impersonated message should be sent in.": {
+        "de": "Kanal, in dem die nachgeahmte Nachricht erscheinen soll.",
+        "fr": "Salon où le message imité doit apparaître.",
+        "es": "Canal donde debe aparecer el mensaje suplantado.",
+        "ru": "Канал, в котором должно появиться сообщение.",
+        "tr": "Taklit mesajının görüneceği kanal."
+    },
+    "Delay for the impersonated message to appear on your client (in seconds).": {
+        "de": "Verzögerung, bis die nachgeahmte Nachricht bei dir erscheint (in Sekunden).",
+        "fr": "Délai avant que le message imité apparaisse chez toi (en secondes).",
+        "es": "Retraso hasta que el mensaje suplantado aparezca en tu cliente (en segundos).",
+        "ru": "Задержка перед появлением сообщения у вас (в секундах).",
+        "tr": "Taklit mesajının sende görünmesine kadar gecikme (saniye)."
+    },
+    "Your own key from console.groq.com; it stays on this phone": {
+        "de": "Dein eigener Schlüssel von console.groq.com; er bleibt auf diesem Handy",
+        "fr": "Ta propre clé de console.groq.com ; elle reste sur ce téléphone",
+        "es": "Tu propia clave de console.groq.com; se queda en este teléfono",
+        "ru": "Ваш ключ с console.groq.com; он остаётся на этом телефоне",
+        "tr": "console.groq.com'dan kendi anahtarın; bu telefonda kalır"
+    },
+    "Send your message in color": {
+        "de": "Sende deine Nachricht in Farbe",
+        "fr": "Envoie ton message en couleur",
+        "es": "Envía tu mensaje en color",
+        "ru": "Отправьте сообщение в цвете",
+        "tr": "Mesajını renkli gönder"
+    },
+    "What to write": {
+        "de": "Was geschrieben werden soll",
+        "fr": "Ce qu'il faut écrire",
+        "es": "Qué escribir",
+        "ru": "Что написать",
+        "tr": "Ne yazılacak"
+    },
+    "The color of the text": {
+        "de": "Die Farbe des Textes",
+        "fr": "La couleur du texte",
+        "es": "El color del texto",
+        "ru": "Цвет текста",
+        "tr": "Metnin rengi"
+    },
+    "A color behind the text": {
+        "de": "Eine Farbe hinter dem Text",
+        "fr": "Une couleur derrière le texte",
+        "es": "Un color detrás del texto",
+        "ru": "Цвет за текстом",
+        "tr": "Metnin arkasında bir renk"
+    },
+    "Bold or underlined": {
+        "de": "Fett oder unterstrichen",
+        "fr": "Gras ou souligné",
+        "es": "Negrita o subrayado",
+        "ru": "Жирный или подчёркнутый",
+        "tr": "Kalın veya altı çizili"
+    },
+    "a Discord token": {
+        "de": "ein Discord-Token",
+        "fr": "un jeton Discord",
+        "es": "un token de Discord",
+        "ru": "токен Discord",
+        "tr": "bir Discord token'ı"
+    },
+    "a webhook link": {
+        "de": "einen Webhook-Link",
+        "fr": "un lien de webhook",
+        "es": "un enlace de webhook",
+        "ru": "ссылку вебхука",
+        "tr": "bir webhook bağlantısı"
+    },
+    "a private key": {
+        "de": "einen privaten Schlüssel",
+        "fr": "une clé privée",
+        "es": "una clave privada",
+        "ru": "закрытый ключ",
+        "tr": "özel bir anahtar"
+    },
+    "a GitHub token": {
+        "de": "ein GitHub-Token",
+        "fr": "un jeton GitHub",
+        "es": "un token de GitHub",
+        "ru": "токен GitHub",
+        "tr": "bir GitHub token'ı"
+    },
+    "an API key": {
+        "de": "einen API-Schlüssel",
+        "fr": "une clé API",
+        "es": "una clave de API",
+        "ru": "API-ключ",
+        "tr": "bir API anahtarı"
+    },
+    "a login token": {
+        "de": "ein Login-Token",
+        "fr": "un jeton de connexion",
+        "es": "un token de inicio de sesión",
+        "ru": "токен входа",
+        "tr": "bir giriş token'ı"
+    },
+    "a card number": {
+        "de": "eine Kartennummer",
+        "fr": "un numéro de carte",
+        "es": "un número de tarjeta",
+        "ru": "номер карты",
+        "tr": "bir kart numarası"
+    },
+    "This message looks like it has {what} in it, so it wasn't sent. Send it again to send it anyway.": {
+        "de": "Diese Nachricht scheint {what} zu enthalten, deshalb wurde sie nicht gesendet. Sende sie noch einmal, um sie trotzdem zu senden.",
+        "fr": "Ce message semble contenir {what}, il n'a donc pas été envoyé. Renvoie-le pour l'envoyer quand même.",
+        "es": "Este mensaje parece contener {what}, así que no se envió. Envíalo de nuevo para enviarlo igualmente.",
+        "ru": "Похоже, в сообщении есть {what}, поэтому оно не отправлено. Отправьте его ещё раз, чтобы всё равно отправить.",
+        "tr": "Bu mesajda {what} var gibi görünüyor, bu yüzden gönderilmedi. Yine de göndermek için tekrar gönder."
+    },
+    "Role IDs": {
+        "de": "Rollen-IDs",
+        "fr": "ID de rôles",
+        "es": "ID de roles",
+        "ru": "ID ролей",
+        "tr": "Rol ID'leri"
+    },
+    "Message IDs": {
+        "de": "Nachrichten-IDs",
+        "fr": "ID de messages",
+        "es": "ID de mensajes",
+        "ru": "ID сообщений",
+        "tr": "Mesaj ID'leri"
+    },
+    "My own messages": {
+        "de": "Meine eigenen Nachrichten",
+        "fr": "Mes propres messages",
+        "es": "Mis propios mensajes",
+        "ru": "Мои сообщения",
+        "tr": "Kendi mesajlarım"
+    },
+    "Shortest ID": {
+        "de": "Kürzeste ID",
+        "fr": "ID la plus courte",
+        "es": "ID más corto",
+        "ru": "Самый короткий ID",
+        "tr": "En kısa ID"
+    },
+    "Longest ID": {
+        "de": "Längste ID",
+        "fr": "ID la plus longue",
+        "es": "ID más largo",
+        "ru": "Самый длинный ID",
+        "tr": "En uzun ID"
+    },
+    "Fix mentions for unknown users showing up as '@unknown-user'": {
+        "de": "Behebt Erwähnungen unbekannter Nutzer, die als '@unknown-user' erscheinen",
+        "fr": "Corrige les mentions d'utilisateurs inconnus affichées comme '@unknown-user'",
+        "es": "Arregla las menciones de usuarios desconocidos que aparecen como '@unknown-user'",
+        "ru": "Исправляет упоминания неизвестных пользователей, показанные как '@unknown-user'",
+        "tr": "Bilinmeyen kullanıcıların '@unknown-user' olarak görünen bahsetmelerini düzeltir"
+    },
+    "Fixes \"Message could not be loaded\" in replies": {
+        "de": "Behebt „Nachricht konnte nicht geladen werden“ in Antworten",
+        "fr": "Corrige « Le message n'a pas pu être chargé » dans les réponses",
+        "es": "Arregla «No se pudo cargar el mensaje» en las respuestas",
+        "ru": "Исправляет «Не удалось загрузить сообщение» в ответах",
+        "tr": "Yanıtlardaki \"Mesaj yüklenemedi\" hatasını düzeltir"
+    },
+    "Shows the colors of color codes like #FF0042 in a message, from its long-press menu": {
+        "de": "Zeigt die Farben von Farbcodes wie #FF0042 in einer Nachricht, über ihr Lange-drücken-Menü",
+        "fr": "Affiche les couleurs des codes comme #FF0042 dans un message, depuis son menu d'appui long",
+        "es": "Muestra los colores de códigos como #FF0042 de un mensaje, desde su menú de pulsación larga",
+        "ru": "Показывает цвета кодов вроде #FF0042 в сообщении через меню долгого нажатия",
+        "tr": "Bir mesajdaki #FF0042 gibi renk kodlarının renklerini uzun basma menüsünden gösterir"
+    },
+    "Short hex codes": {
+        "de": "Kurze Hex-Codes",
+        "fr": "Codes hexadécimaux courts",
+        "es": "Códigos hex cortos",
+        "ru": "Короткие hex-коды",
+        "tr": "Kısa hex kodları"
+    },
+    "View Colors": {
+        "de": "Farben ansehen",
+        "fr": "Voir les couleurs",
+        "es": "Ver colores",
+        "ru": "Показать цвета",
+        "tr": "Renkleri gör"
+    },
+    "Golden names in chat for Moggcord Creator badge holders": {
+        "de": "Goldene Namen im Chat für Inhaber des Moggcord-Creator-Badges",
+        "fr": "Noms dorés dans le chat pour les détenteurs du badge Moggcord Creator",
+        "es": "Nombres dorados en el chat para quienes tienen la insignia Moggcord Creator",
+        "ru": "Золотые имена в чате у владельцев значка Moggcord Creator",
+        "tr": "Moggcord Creator rozetine sahip olanlara sohbette altın renkli isimler"
+    },
+    "Seen · typing...": {
+        "de": "Gesehen · schreibt...",
+        "fr": "Vu · écrit...",
+        "es": "Visto · escribiendo...",
+        "ru": "Просмотрено · печатает...",
+        "tr": "Görüldü · yazıyor..."
+    },
+    "Seen ✓": {
+        "de": "Gesehen ✓",
+        "fr": "Vu ✓",
+        "es": "Visto ✓",
+        "ru": "Просмотрено ✓",
+        "tr": "Görüldü ✓"
+    },
+    "Long-press a reply to see the whole conversation it answers, from the first message down.": {
+        "de": "Drücke lange auf eine Antwort, um das ganze Gespräch dazu zu sehen, von der ersten Nachricht an.",
+        "fr": "Appui long sur une réponse pour voir toute la conversation à laquelle elle répond, depuis le premier message.",
+        "es": "Mantén pulsada una respuesta para ver toda la conversación que responde, desde el primer mensaje.",
+        "ru": "Удерживайте ответ, чтобы увидеть всю переписку, на которую он отвечает, с первого сообщения.",
+        "tr": "Bir yanıta uzun basarak yanıtladığı tüm konuşmayı ilk mesajdan itibaren gör."
+    },
+    "{user} sent a message in {place}": {
+        "de": "{user} hat in {place} geschrieben",
+        "fr": "{user} a envoyé un message dans {place}",
+        "es": "{user} envió un mensaje en {place}",
+        "ru": "{user} написал(а) в {place}",
+        "tr": "{user}, {place} içinde mesaj gönderdi"
+    },
+    "{user} sent a message": {
+        "de": "{user} hat dir geschrieben",
+        "fr": "{user} a envoyé un message",
+        "es": "{user} envió un mensaje",
+        "ru": "{user} написал(а) сообщение",
+        "tr": "{user} bir mesaj gönderdi"
+    },
+    "Stop Notifying Me of Their Messages": {
+        "de": "Nicht mehr über ihre Nachrichten benachrichtigen",
+        "fr": "Ne plus me notifier de ses messages",
+        "es": "Dejar de avisarme de sus mensajes",
+        "ru": "Не уведомлять о его сообщениях",
+        "tr": "Mesajlarını bildirmeyi durdur"
+    },
+    "Notify Me of Their Messages": {
+        "de": "Über ihre Nachrichten benachrichtigen",
+        "fr": "Me notifier de ses messages",
+        "es": "Avisarme de sus mensajes",
+        "ru": "Уведомлять о его сообщениях",
+        "tr": "Mesajlarını bana bildir"
+    },
+    "You'll get a toast when {user} sends a message": {
+        "de": "Du bekommst einen Hinweis, wenn {user} schreibt",
+        "fr": "Tu recevras une notification quand {user} enverra un message",
+        "es": "Recibirás un aviso cuando {user} envíe un mensaje",
+        "ru": "Вы получите уведомление, когда {user} напишет",
+        "tr": "{user} mesaj gönderdiğinde bildirim alacaksın"
+    },
+    "No more toasts for {user}'s messages": {
+        "de": "Keine Hinweise mehr für Nachrichten von {user}",
+        "fr": "Plus de notifications pour les messages de {user}",
+        "es": "No más avisos por los mensajes de {user}",
+        "ru": "Больше никаких уведомлений о сообщениях {user}",
+        "tr": "{user} mesajları için artık bildirim yok"
+    },
+    "Only in the background": {
+        "de": "Nur im Hintergrund",
+        "fr": "Seulement en arrière-plan",
+        "es": "Solo en segundo plano",
+        "ru": "Только в фоне",
+        "tr": "Yalnızca arka planda"
+    },
+    "Stop Follow Me: {user}": {
+        "de": "Follow Me beenden: {user}",
+        "fr": "Arrêter Follow Me : {user}",
+        "es": "Detener Follow Me: {user}",
+        "ru": "Остановить Follow Me: {user}",
+        "tr": "Follow Me'yi durdur: {user}"
+    },
+    "Following Me: {user} 🏃‍♂️": {
+        "de": "Folgt mir: {user} 🏃‍♂️",
+        "fr": "Me suit : {user} 🏃‍♂️",
+        "es": "Me sigue: {user} 🏃‍♂️",
+        "ru": "Следует за мной: {user} 🏃‍♂️",
+        "tr": "Beni takip ediyor: {user} 🏃‍♂️"
+    },
+    "Stopped forcing {user} to follow": {
+        "de": "{user} muss dir nicht mehr folgen",
+        "fr": "{user} n'est plus forcé de te suivre",
+        "es": "{user} ya no está obligado a seguirte",
+        "ru": "{user} больше не следует за вами",
+        "tr": "{user} artık seni takip etmek zorunda değil"
+    },
+    "Stop Follow Me": {
+        "de": "Follow Me beenden",
+        "fr": "Arrêter Follow Me",
+        "es": "Detener Follow Me",
+        "ru": "Остановить Follow Me",
+        "tr": "Follow Me'yi durdur"
+    },
+    "Follow Me": {
+        "de": "Follow Me",
+        "fr": "Follow Me",
+        "es": "Follow Me",
+        "ru": "Follow Me",
+        "tr": "Follow Me"
+    },
+    "{count} more channels — use search": {
+        "de": "{count} weitere Kanäle – nutze die Suche",
+        "fr": "{count} salons de plus — utilise la recherche",
+        "es": "{count} canales más — usa la búsqueda",
+        "ru": "Ещё {count} каналов — используйте поиск",
+        "tr": "{count} kanal daha — aramayı kullan"
+    },
+    "Soggy Cat": {
+        "de": "Soggy Cat",
+        "fr": "Soggy Cat",
+        "es": "Soggy Cat",
+        "ru": "Soggy Cat",
+        "tr": "Soggy Cat"
+    },
+    "Song volume": {
+        "de": "Lautstärke des Lieds",
+        "fr": "Volume de la chanson",
+        "es": "Volumen de la canción",
+        "ru": "Громкость песни",
+        "tr": "Şarkı sesi"
+    },
+    "Boop volume": {
+        "de": "Lautstärke des Boop",
+        "fr": "Volume du boop",
+        "es": "Volumen del boop",
+        "ru": "Громкость boop",
+        "tr": "Boop sesi"
+    },
+    "The text on the soggy button": {
+        "de": "Der Text auf dem Soggy-Knopf",
+        "fr": "Le texte du bouton soggy",
+        "es": "El texto del botón soggy",
+        "ru": "Текст на кнопке soggy",
+        "tr": "Soggy düğmesindeki metin"
+    },
+    "URL for the image": {
+        "de": "URL des Bildes",
+        "fr": "URL de l'image",
+        "es": "URL de la imagen",
+        "ru": "URL изображения",
+        "tr": "Görselin URL'si"
+    },
+    "Boop sound": {
+        "de": "Boop-Ton",
+        "fr": "Son du boop",
+        "es": "Sonido del boop",
+        "ru": "Звук boop",
+        "tr": "Boop sesi efekti"
+    },
+    "Removed 1 friend.": {
+        "de": "1 Freund entfernt.",
+        "fr": "1 ami retiré.",
+        "es": "1 amigo eliminado.",
+        "ru": "Удалён 1 друг.",
+        "tr": "1 arkadaş kaldırıldı."
+    },
+    "Removed {count} friends.": {
+        "de": "{count} Freunde entfernt.",
+        "fr": "{count} amis retirés.",
+        "es": "{count} amigos eliminados.",
+        "ru": "Удалено друзей: {count}.",
+        "tr": "{count} arkadaş kaldırıldı."
+    },
+    "Remove 1 friend? To be friends again, you'd have to send a new friend request.": {
+        "de": "1 Freund entfernen? Um wieder befreundet zu sein, müsstest du eine neue Freundschaftsanfrage senden.",
+        "fr": "Retirer 1 ami ? Pour redevenir amis, il faudra envoyer une nouvelle demande d'ami.",
+        "es": "¿Eliminar 1 amigo? Para volver a ser amigos tendrías que enviar una nueva solicitud.",
+        "ru": "Удалить 1 друга? Чтобы снова дружить, придётся отправить новую заявку.",
+        "tr": "1 arkadaş kaldırılsın mı? Yeniden arkadaş olmak için yeni bir istek göndermen gerekir."
+    },
+    "Remove {count} friends? To be friends again, you'd have to send each a new friend request.": {
+        "de": "{count} Freunde entfernen? Um wieder befreundet zu sein, müsstest du jedem eine neue Freundschaftsanfrage senden.",
+        "fr": "Retirer {count} amis ? Pour redevenir amis, il faudra envoyer une nouvelle demande à chacun.",
+        "es": "¿Eliminar {count} amigos? Para volver a ser amigos tendrías que enviar a cada uno una nueva solicitud.",
+        "ru": "Удалить друзей: {count}? Чтобы снова дружить, придётся отправить каждому новую заявку.",
+        "tr": "{count} arkadaş kaldırılsın mı? Yeniden arkadaş olmak için her birine yeni istek göndermen gerekir."
+    },
+    "1 server left successfully!": {
+        "de": "1 Server erfolgreich verlassen!",
+        "fr": "1 serveur quitté avec succès !",
+        "es": "¡Saliste de 1 servidor!",
+        "ru": "Вы покинули 1 сервер!",
+        "tr": "1 sunucudan başarıyla çıkıldı!"
+    },
+    "{count} servers left successfully!": {
+        "de": "{count} Server erfolgreich verlassen!",
+        "fr": "{count} serveurs quittés avec succès !",
+        "es": "¡Saliste de {count} servidores!",
+        "ru": "Покинуто серверов: {count}!",
+        "tr": "{count} sunucudan başarıyla çıkıldı!"
+    },
+    "Leave 1 server": {
+        "de": "1 Server verlassen",
+        "fr": "Quitter 1 serveur",
+        "es": "Salir de 1 servidor",
+        "ru": "Покинуть 1 сервер",
+        "tr": "1 sunucudan çık"
+    },
+    "Leave {count} servers": {
+        "de": "{count} Server verlassen",
+        "fr": "Quitter {count} serveurs",
+        "es": "Salir de {count} servidores",
+        "ru": "Покинуть серверы: {count}",
+        "tr": "{count} sunucudan çık"
+    },
+    "Leave All Servers": {
+        "de": "Alle Server verlassen",
+        "fr": "Quitter tous les serveurs",
+        "es": "Salir de todos los servidores",
+        "ru": "Покинуть все серверы",
+        "tr": "Tüm sunuculardan çık"
+    },
+    "Leave 1 server? To join it again, you'd need a new invite.": {
+        "de": "1 Server verlassen? Um wieder beizutreten, bräuchtest du eine neue Einladung.",
+        "fr": "Quitter 1 serveur ? Pour le rejoindre, il faudra une nouvelle invitation.",
+        "es": "¿Salir de 1 servidor? Para volver a unirte necesitarías una nueva invitación.",
+        "ru": "Покинуть 1 сервер? Чтобы вернуться, понадобится новое приглашение.",
+        "tr": "1 sunucudan çıkılsın mı? Yeniden katılmak için yeni bir davet gerekir."
+    },
+    "Leave {count} servers? To join them again, you'd need new invites.": {
+        "de": "{count} Server verlassen? Um wieder beizutreten, bräuchtest du neue Einladungen.",
+        "fr": "Quitter {count} serveurs ? Pour les rejoindre, il faudra de nouvelles invitations.",
+        "es": "¿Salir de {count} servidores? Para volver a unirte necesitarías nuevas invitaciones.",
+        "ru": "Покинуть серверы ({count})? Чтобы вернуться, понадобятся новые приглашения.",
+        "tr": "{count} sunucudan çıkılsın mı? Yeniden katılmak için yeni davetler gerekir."
+    },
+    "Search a server...": {
+        "de": "Server suchen...",
+        "fr": "Rechercher un serveur...",
+        "es": "Buscar un servidor...",
+        "ru": "Найти сервер...",
+        "tr": "Sunucu ara..."
+    },
+    "1 server selected": {
+        "de": "1 Server ausgewählt",
+        "fr": "1 serveur sélectionné",
+        "es": "1 servidor seleccionado",
+        "ru": "Выбран 1 сервер",
+        "tr": "1 sunucu seçildi"
+    },
+    "{count} servers selected": {
+        "de": "{count} Server ausgewählt",
+        "fr": "{count} serveurs sélectionnés",
+        "es": "{count} servidores seleccionados",
+        "ru": "Выбрано серверов: {count}",
+        "tr": "{count} sunucu seçildi"
+    },
+    "No servers found": {
+        "de": "Keine Server gefunden",
+        "fr": "Aucun serveur trouvé",
+        "es": "No se encontraron servidores",
+        "ru": "Серверы не найдены",
+        "tr": "Sunucu bulunamadı"
+    },
+    "Servers you own aren't listed.": {
+        "de": "Server, die dir gehören, sind nicht aufgeführt.",
+        "fr": "Les serveurs qui t'appartiennent ne sont pas listés.",
+        "es": "Los servidores que te pertenecen no aparecen.",
+        "ru": "Ваши собственные серверы не показаны.",
+        "tr": "Sahibi olduğun sunucular listelenmez."
+    },
+    "[{current}/{total}] Leaving: {name}...": {
+        "de": "[{current}/{total}] Verlasse: {name}...",
+        "fr": "[{current}/{total}] Départ : {name}...",
+        "es": "[{current}/{total}] Saliendo de: {name}...",
+        "ru": "[{current}/{total}] Выход: {name}...",
+        "tr": "[{current}/{total}] Çıkılıyor: {name}..."
+    },
+    "In progress... ({percent}%)": {
+        "de": "Läuft... ({percent} %)",
+        "fr": "En cours... ({percent} %)",
+        "es": "En curso... ({percent} %)",
+        "ru": "Выполняется... ({percent}%)",
+        "tr": "Devam ediyor... (%{percent})"
+    },
+    "Muting all and clearing notifications…": {
+        "de": "Schalte alles stumm und leere Benachrichtigungen…",
+        "fr": "Mise en sourdine et effacement des notifications…",
+        "es": "Silenciando todo y borrando notificaciones…",
+        "ru": "Отключаем звук и очищаем уведомления…",
+        "tr": "Tümü susturuluyor ve bildirimler temizleniyor…"
+    },
+    "Everything is now muted and read!": {
+        "de": "Alles ist jetzt stumm und gelesen!",
+        "fr": "Tout est maintenant en sourdine et lu !",
+        "es": "¡Todo está silenciado y leído!",
+        "ru": "Всё отключено и прочитано!",
+        "tr": "Her şey artık susturuldu ve okundu!"
+    },
+    "Mute all servers & mark as read": {
+        "de": "Alle Server stummschalten & als gelesen markieren",
+        "fr": "Mettre tous les serveurs en sourdine et marquer comme lu",
+        "es": "Silenciar todos los servidores y marcar como leído",
+        "ru": "Заглушить все серверы и отметить прочитанными",
+        "tr": "Tüm sunucuları sustur ve okundu işaretle"
+    },
+    "Mute all {count} servers and mark everything as read?": {
+        "de": "Alle {count} Server stummschalten und alles als gelesen markieren?",
+        "fr": "Mettre les {count} serveurs en sourdine et tout marquer comme lu ?",
+        "es": "¿Silenciar los {count} servidores y marcar todo como leído?",
+        "ru": "Заглушить все серверы ({count}) и отметить всё прочитанным?",
+        "tr": "{count} sunucunun tümü susturulup her şey okundu işaretlensin mi?"
+    },
+    "Discord sent no statistics for this channel.": {
+        "de": "Discord hat keine Statistik für diesen Kanal geschickt.",
+        "fr": "Discord n'a envoyé aucune statistique pour ce salon.",
+        "es": "Discord no envió estadísticas para este canal.",
+        "ru": "Discord не прислал статистику для этого канала.",
+        "tr": "Discord bu kanal için istatistik göndermedi."
+    },
+    "Discord's search hasn't finished indexing this channel yet.": {
+        "de": "Die Discord-Suche hat diesen Kanal noch nicht fertig erfasst.",
+        "fr": "La recherche Discord n'a pas encore fini d'indexer ce salon.",
+        "es": "La búsqueda de Discord aún no ha terminado de indexar este canal.",
+        "ru": "Поиск Discord ещё не проиндексировал этот канал.",
+        "tr": "Discord araması bu kanalı henüz dizine eklemeyi bitirmedi."
+    },
+    "Counting…": {
+        "de": "Zähle…",
+        "fr": "Comptage…",
+        "es": "Contando…",
+        "ru": "Подсчёт…",
+        "tr": "Sayılıyor…"
+    },
+    "This category has no channels to count.": {
+        "de": "Diese Kategorie hat keine Kanäle zum Zählen.",
+        "fr": "Cette catégorie n'a aucun salon à compter.",
+        "es": "Esta categoría no tiene canales que contar.",
+        "ru": "В этой категории нет каналов для подсчёта.",
+        "tr": "Bu kategoride sayılacak kanal yok."
+    },
+    "Images and videos are Discord search results: a message with several files of one kind counts once.": {
+        "de": "Bilder und Videos sind Ergebnisse der Discord-Suche: Eine Nachricht mit mehreren Dateien einer Art zählt einmal.",
+        "fr": "Les images et vidéos sont des résultats de la recherche Discord : un message avec plusieurs fichiers d'un même type compte une fois.",
+        "es": "Las imágenes y vídeos son resultados de la búsqueda de Discord: un mensaje con varios archivos del mismo tipo cuenta una vez.",
+        "ru": "Изображения и видео — это результаты поиска Discord: сообщение с несколькими файлами одного типа считается один раз.",
+        "tr": "Görseller ve videolar Discord arama sonuçlarıdır: aynı türden birden çok dosya içeren bir mesaj bir kez sayılır."
+    },
+    "Category statistics": {
+        "de": "Kategorie-Statistik",
+        "fr": "Statistiques de la catégorie",
+        "es": "Estadísticas de la categoría",
+        "ru": "Статистика категории",
+        "tr": "Kategori istatistikleri"
+    },
+    "Channel statistics": {
+        "de": "Kanal-Statistik",
+        "fr": "Statistiques du salon",
+        "es": "Estadísticas del canal",
+        "ru": "Статистика канала",
+        "tr": "Kanal istatistikleri"
+    },
+    "Friends Since": {
+        "de": "Befreundet seit",
+        "fr": "Amis depuis",
+        "es": "Amigos desde",
+        "ru": "Друзья с",
+        "tr": "Arkadaşlık başlangıcı"
+    },
+    "1 year": {
+        "de": "1 Jahr",
+        "fr": "1 an",
+        "es": "1 año",
+        "ru": "1 год",
+        "tr": "1 yıl"
+    },
+    "2 years": {
+        "de": "2 Jahre",
+        "fr": "2 ans",
+        "es": "2 años",
+        "ru": "2 года",
+        "tr": "2 yıl"
+    },
+    "3 years": {
+        "de": "3 Jahre",
+        "fr": "3 ans",
+        "es": "3 años",
+        "ru": "3 года",
+        "tr": "3 yıl"
+    },
+    "4 years": {
+        "de": "4 Jahre",
+        "fr": "4 ans",
+        "es": "4 años",
+        "ru": "4 года",
+        "tr": "4 yıl"
+    },
+    "5 years": {
+        "de": "5 Jahre",
+        "fr": "5 ans",
+        "es": "5 años",
+        "ru": "5 лет",
+        "tr": "5 yıl"
+    },
+    "6 years": {
+        "de": "6 Jahre",
+        "fr": "6 ans",
+        "es": "6 años",
+        "ru": "6 лет",
+        "tr": "6 yıl"
     }
 }

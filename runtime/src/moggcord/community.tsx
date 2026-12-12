@@ -179,6 +179,21 @@ function sharedLook(message: any) {
 /** Adds the long-press actions for shared posts, and returns what the Moggcord Mobile panel offers */
 export function startCommunity(host: CommunityHost) {
     addMessageAction({
+        key: "community-profile-copy",
+        icon: "CopyIcon",
+        label: () => t("Copy profile"),
+        visible: message => isProfileMessage(message?.content) || parseShare(message?.content)?.kind === "profile",
+        onPress: message => {
+            const shared = sharedLook(message);
+            if (!shared) return toastError(new Error(t("This shared profile is empty or damaged")));
+            import("@plugins/customProfile/share")
+                .then(({ applySharedProfile }) => applySharedProfile(shared.look, String(message?.author?.id ?? ""), () => {
+                    if (!host.currentEnabled().includes(CUSTOM_PROFILE)) void host.setEnabled(enabled => [...enabled, CUSTOM_PROFILE]);
+                }))
+                .catch(toastError);
+        },
+    });
+    addMessageAction({
         key: "community-profile",
         icon: "UserCircleIcon",
         label: () => t("Preview Custom Profile"),

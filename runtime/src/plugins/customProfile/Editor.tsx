@@ -26,7 +26,7 @@ import {
     GIFT_IDS, GIFT_TIER_NAMES, NITRO_LEVELS, OLD_NAME_BADGE_ICON, type SavedPreset, shopThumbnail, SPECIAL_BADGES, TIERED_BADGES
 } from "./data";
 import { avatarDecoration, COLLECTIBLE_AVATAR_DECORATION, decorationUrl } from "./decorations";
-import { shareMyProfile } from "./share";
+import { openProfilesChannel, shareMyProfile } from "./share";
 import { accountData, myId, presetsOf, repair, resetAccount, saveAccount, setPresets } from "./store";
 
 const BRAND = "#5865f2";
@@ -638,6 +638,14 @@ export default function CustomProfileEditor({ onClose }: { onClose: () => void; 
                 </>}
 
                 <Text variant="text-xs/medium" color="text-muted">{t("Moggcord users see each other's profiles through the Moggcord Discord server. Join it and save your profile again, and everyone using Moggcord sees it too.")}</Text>
+                <Button size="sm" variant="secondary" text={t("Open #profiles")} onPress={() => {
+                    onClose();
+                    try {
+                        openProfilesChannel();
+                    } catch (e) {
+                        toastError(e);
+                    }
+                }} />
                 <Text variant="text-xs/medium" color="text-muted">{t("Email and phone stay private. Clear your Custom Profile before you edit your real profile, so it doesn't end up in it.")}</Text>
             </Stack>
         </ScrollView>

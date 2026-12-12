@@ -113,9 +113,18 @@ async function importConfigFile(host: CommunityHost) {
     const share = parseShare(text);
     if (share?.kind === "config") return importConfig(host, share.title, share.payload);
     if (/"format"\s*:\s*"moggcord-settings"/.test(text) || /"settings"\s*:\s*\{\s*"/.test(text)) {
-        throw new Error(t("This is a backup, not a config. Open it in Settings → Backup & restore → Restore from a file."));
+        throw new Error(t("This is a backup, not a config. Open it in Settings → Backup & Restore → Import Settings."));
     }
     throw new Error(t("This isn't a Moggcord config"));
+}
+
+/** Asks what to share: the config in #configs, a copy of it to send anywhere, or the Custom Profile in #profiles */
+function shareChoice(host: CommunityHost) {
+    choose(t("Share"), [
+        { label: t("Share my config"), subLabel: t("Your plugins and simple settings in #configs"), icon: "ChatIcon", value: "config" as const },
+        { label: t("Copy my config"), subLabel: t("To send it to a friend or keep it"), icon: "CopyIcon", value: "copy" as const },
+        { label: t("Share my Custom Profile"), subLabel: t("Saving shares it in #profiles. Email and phone stay private."), icon: "UserCircleIcon", value: "profile" as const },
+    ], what => later(() => what === "config" ? shareConfig(host) : what === "copy" ? copyConfig(host) : shareProfile()));
 }
 
 /** Asks whether the config is pasted or in a file */
@@ -207,5 +216,6 @@ export function startCommunity(host: CommunityHost) {
         shareConfig: safely(() => shareConfig(host)),
         copyConfig: safely(() => copyConfig(host)),
         importConfig: safely(() => importConfigChoice(host)),
+        share: safely(() => shareChoice(host)),
     };
 }

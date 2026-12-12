@@ -129,7 +129,9 @@ function stylesFor(color, ios) {
     heroBody: { alignItems: "center", paddingTop: 70 },
     countRow: { flexDirection: "row", alignItems: "flex-end", marginTop: 14 },
     count: { color: color.primaryLight, fontSize: 88, lineHeight: 92, fontWeight: "800", letterSpacing: -5, fontVariant: ["tabular-nums"],
-      textShadowColor: color.glow + "aa", textShadowRadius: 26, textShadowOffset: { width: 0, height: 0 } },
+      textShadowColor: color.glow + "aa", textShadowRadius: 26, textShadowOffset: { width: 0, height: 0 },
+      // Android cuts a text's glow off at the text's edges, which drew a box around the number: room for it, same layout
+      ...ios ? null : { padding: 30, margin: -30 } },
     countTotal: { color: color.faint, fontSize: 24, fontWeight: "700", letterSpacing: -1, marginLeft: 6, marginBottom: 14 },
     countLabel: { color: color.muted, fontSize: 15, marginTop: 4, marginBottom: 22 },
     heroActions: { flexDirection: "row", justifyContent: "center", flexWrap: "wrap" },
@@ -472,6 +474,17 @@ export function createMobileScreen(React, RN, store, runtime) {
     const restartShown = useValue(0);
     const sheetShown = useValue(0);
     const toastShown = useValue(0);
+    // The plugins' header (title, search and filters) slides away while scrolling down the list, and back on the way up
+    const headShift = useValue(0);
+    const [headHeight, setHeadHeight] = React.useState(0);
+    const headShown = React.useRef(true);
+    const headLock = React.useRef(0);
+    const lastListY = React.useRef(0);
+    // Back in view whenever the list changes or is opened again
+    React.useEffect(() => {
+      lastListY.current = 0;
+      showHead(true);
+    }, [tab, category, pluginFilter, search]);
 
     const iconSource = lookupIcon;
     const plugins = React.useMemo(() => state.plugins.map(plugin => ({ ...plugin, tags: pluginTags(plugin) })), [state.plugins]);
@@ -597,9 +610,9 @@ export function createMobileScreen(React, RN, store, runtime) {
     }
 
     function button(label, onPress, { selected = false, primary = false, disabled = false, filter = false, key = label,
-      accessibilityLabel = label, wide = false, leading = null } = {}) {
+      accessibilityLabel = label, wide = false, leading = null, testID } = {}) {
       return h(Pressable, {
-        key, onPress, disabled, accessibilityRole: "button", accessibilityLabel,
+        key, onPress, disabled, accessibilityRole: "button", accessibilityLabel, testID,
         accessibilityState: { selected, disabled },
         style: ({ pressed }) => [s.button, filter && s.filter, wide && s.wide, selected && s.selectedTab, primary && s.primary,
           pressed && s.pressed, disabled && s.disabled]
@@ -745,6 +758,29 @@ export function createMobileScreen(React, RN, store, runtime) {
           }) : null));
     }
 
+    function showHead(shown) {
+      if (headShown.current === shown) return;
+      headShown.current = shown;
+      // The list grows or shrinks as the header moves, which scrolls it by itself: that isn't the user scrolling
+      headLock.current = Date.now() + 320;
+      if (!headShift) return;
+      if (reduceMotion) headShift.setValue(shown ? 0 : 1);
+      else Animated.timing(headShift, { toValue: shown ? 0 : 1, duration: 200, useNativeDriver: false }).start();
+    }
+
+    function onListScroll(event) {
+      const { contentOffset, contentSize, layoutMeasurement } = event?.nativeEvent ?? {};
+      const y = contentOffset?.y ?? 0;
+      const delta = y - lastListY.current;
+      lastListY.current = y;
+      if (y <= 24) return showHead(true);
+      if (Date.now() < headLock.current) return;
+      // A list that would fit without the header keeps it, rather than flickering at its end
+      const room = (contentSize?.height ?? 0) - (layoutMeasurement?.height ?? 0);
+      if (delta > 6 && room > headHeight + 48) showHead(false);
+      else if (delta < -6) showHead(true);
+    }
+
     function pluginView() {
       const term = search.trim().toLowerCase();
       const passes = plugin => (category === "All" || plugin.tags.includes(category))
@@ -768,8 +804,15 @@ export function createMobileScreen(React, RN, store, runtime) {
         h(Text, { style: [s.label, { marginBottom: 6 }] }, t("No plugins match")),
         h(Text, { style: [s.text, { textAlign: "center", marginBottom: 14 }] }, t("Try another name or category.")),
         button(t("Show all plugins"), () => { setSearch(""); setCategory("All"); setPluginFilter("all"); }));
-      return h(View, { style: s.grow },
-        h(View, { style: s.pluginHead },
+      const slide = headShift && headHeight ? {
+        marginTop: headShift.interpolate({ inputRange: [0, 1], outputRange: [0, -headHeight] }),
+        opacity: headShift.interpolate({ inputRange: [0, 1], outputRange: [1, 0] })
+      } : null;
+      return h(View, { style: [s.grow, { overflow: "hidden" }] },
+        h(AView, { style: [s.pluginHead, slide], testID: "plugin-head", onLayout: event => {
+          const height = Math.round(event?.nativeEvent?.layout?.height ?? 0);
+          if (height > 0 && height !== headHeight) setHeadHeight(height);
+        } },
           h(View, { style: [s.between, { alignItems: "flex-end" }] },
             h(View, { style: s.grow }, heading(t("Plugins"), t("Find a plugin and make it yours."))),
             h(View, { style: [s.meter, { marginBottom: 22 }] },
@@ -796,8 +839,9 @@ export function createMobileScreen(React, RN, store, runtime) {
           FlatList ? h(FlatList, { style: s.list, contentContainerStyle: s.listContent, data: visible, renderItem: row,
             keyExtractor: item => item.id, extraData: state, initialNumToRender: 12, maxToRenderPerBatch: 12, windowSize: 9,
             keyboardShouldPersistTaps: "handled", keyboardDismissMode: "on-drag", ListHeaderComponent: visible.length ? meta : null,
-            ListEmptyComponent: empty, showsVerticalScrollIndicator: false })
-            : h(ScrollView, { style: s.list, contentContainerStyle: s.listContent, keyboardShouldPersistTaps: "handled" },
+            ListEmptyComponent: empty, showsVerticalScrollIndicator: false, onScroll: onListScroll, scrollEventThrottle: 16, testID: "plugin-list" })
+            : h(ScrollView, { style: s.list, contentContainerStyle: s.listContent, keyboardShouldPersistTaps: "handled",
+              onScroll: onListScroll, scrollEventThrottle: 16, testID: "plugin-list" },
               visible.length ? [meta, ...visible.slice(0, 60).map(item => h(React.Fragment, { key: item.id }, row({ item })))] : empty)));
     }
 
@@ -899,45 +943,30 @@ export function createMobileScreen(React, RN, store, runtime) {
                 : h(View, { style: [s.badgeDot, { backgroundColor: color.accent, marginRight: 0 }] }) : null));
           }))),
         h(View, { style: { height: 20 } }),
-        // Configs are posted only after the user confirms the message, and imports show what changes first. A Custom
-        // Profile is shared whenever it's saved, as on Moggcord PC; this shares it again, after joining the server
-
+        // Like Moggcord PC: a line about each, then its buttons. Share asks what to share; a config is only posted after
+        // the user confirms it, and imports and restores show what changes first
         runtime.shareConfig ? h(View, { onLayout: sectionLayout("share"), testID: "settings-share" },
           sectionHead(t("Share & import"), null),
-          h(View, { style: [s.panel, { marginBottom: 20 }] },
-          h(Text, { style: [s.caption, { paddingHorizontal: 16, paddingTop: 14, paddingBottom: 4 }] },
-            t("Share with Moggcord users on phone and PC. Long-pressing a shared post previews a profile or imports a config.")),
-          actionRow("appearance", t("Share my Custom Profile"), t("Saving shares it in #profiles. Email and phone stay private."), () => runtime.shareProfile(), {
-            testID: "share-profile"
-          }),
-          actionRow("plugins", t("Share my config"), t("Your plugins and simple settings in #configs"), () => runtime.shareConfig(), {
-            divider: true, testID: "share-config"
-          }),
-          actionRow("backup", t("Copy my config"), t("To send it to a friend or keep it"), () => runtime.copyConfig(), { divider: true, testID: "copy-config" }),
-          actionRow("update", t("Import a config"), t("Paste one or open a file, and see what changes first"), () => runtime.importConfig(), {
-            divider: true, testID: "import-config"
-          }))) : null,
-        // A backup is one .json file with everything. Copying it as text is tucked away for when files aren't an option
+          h(View, { style: [s.panel, s.padded, { marginBottom: 20 }] },
+            h(Text, { style: [s.caption, { marginBottom: 12 }] }, t("Share your config or profile with other Moggcord users, or import a config.")),
+            h(View, { style: [s.filters, { marginBottom: -8 }] },
+              button(t("Share"), () => runtime.share ? runtime.share() : runtime.shareConfig(), { primary: true, filter: true, testID: "share-config" }),
+              button(t("Import"), () => runtime.importConfig(), { filter: true, testID: "import-config" })))) : null,
+        // A backup is one .json file with everything. Text is one tap away, for when files aren't an option
         runtime.saveBackupFile ? h(View, { onLayout: sectionLayout("backup"), testID: "settings-backup" },
-          sectionHead(t("Backup & restore"), null),
-          h(View, { style: [s.panel, { marginBottom: 20 }] },
-          h(Text, { style: [s.caption, { paddingHorizontal: 16, paddingTop: 14, paddingBottom: 4 }] },
-            t("One file with everything: plugins and their settings, colors, saved items, themes and fonts. Passwords and API keys stay out.")),
-          actionRow("backup", t("Save backup as a file"), t("A .json file to keep or send"), () => runtime.saveBackupFile(), {
-            testID: "backup-save"
-          }),
-          actionRow("update", t("Restore from a file"), t("Yours, a friend's or one from Moggcord PC"), () => runtime.restoreBackupFile(), {
-            divider: true, testID: "backup-open"
-          }),
-          actionRow("settings", t("Backup as text"), t("Copy or restore a backup without a file"), () => setBackupOpen(value => !value), {
-            divider: true, expanded: backupOpen, testID: "backup-text"
-          }),
-          backupOpen ? actionRow("backup", t("Copy backup as text"), t("To paste it in a note or a chat"), () => runtime.copyBackupText(), {
-            divider: true, trailing: "arrow", testID: "backup-copy"
-          }) : null,
-          backupOpen ? actionRow("update", t("Restore copied backup"), t("Copy the backup text first, then tap here"), () => runtime.restoreBackupText(), {
-            divider: true, trailing: "arrow", testID: "backup-paste"
-          }) : null)) : null,
+          sectionHead(t("Backup & Restore"), null),
+          h(View, { style: [s.panel, s.padded, { marginBottom: 20 }] },
+            h(Text, { style: [s.caption, { marginBottom: 12 }] },
+              t("Import and export your Moggcord settings as a JSON file. This allows you to easily transfer your settings to another device, or recover them after reinstalling Moggcord or Discord.")),
+            h(View, { style: [s.filters, { marginBottom: -8 }] },
+              button(t("Export Settings"), () => runtime.saveBackupFile(), { primary: true, filter: true, testID: "backup-save" }),
+              button(t("Import Settings"), () => runtime.restoreBackupFile(), { filter: true, testID: "backup-open" })),
+            h(Pressable, { onPress: () => setBackupOpen(value => !value), accessibilityRole: "button", accessibilityState: { expanded: backupOpen },
+              hitSlop: 8, testID: "backup-text", style: { alignSelf: "flex-start", marginTop: 14 } },
+              h(Text, { style: s.link }, backupOpen ? t("Hide text options") : t("Use text instead"))),
+            backupOpen ? h(View, { style: [s.filters, { marginTop: 12, marginBottom: -8 }] },
+              button(t("Copy backup as text"), () => runtime.copyBackupText(), { filter: true, testID: "backup-copy" }),
+              button(t("Restore copied backup"), () => runtime.restoreBackupText(), { filter: true, testID: "backup-paste" })) : null)) : null,
         h(View, { style: s.panel, onLayout: runtime.saveBackupFile ? undefined : sectionLayout("backup"), testID: runtime.saveBackupFile ? "settings-help" : "settings-backup" },
           runtime.saveBackupFile ? null : actionRow("backup", t("Backup & Restore"), t("Color, saved items and plugin switches."), () => setBackupOpen(value => !value), {
             expanded: backupOpen
@@ -1038,7 +1067,7 @@ export function createMobileScreen(React, RN, store, runtime) {
           homeLink("community", t("Community"), ready ? t("{count} saved", { count: preferences.saved.length }) : t("Loading…"), () => go("Community"), { divider: false }),
           homeLink("appearance", t("Appearance"), color.name, () => go("Settings", "appearance")),
           runtime.shareConfig ? homeLink("plugins", t("Share & import"), t("Profiles and configs with other Moggcord users"), () => go("Settings", "share")) : null,
-          homeLink("backup", t("Backup & restore"), runtime.saveBackupFile ? t("Save everything as a file, or restore one") : t("Plugin switches, colors and saved items"), () => go("Settings", "backup")),
+          homeLink("backup", t("Backup & Restore"), runtime.saveBackupFile ? t("Save everything as a file, or restore one") : t("Plugin switches, colors and saved items"), () => go("Settings", "backup")),
           homeLink("external", "moggcord.cc", t("Plugins, themes and downloads"), () => void open(origin), { external: true })));
     }
 

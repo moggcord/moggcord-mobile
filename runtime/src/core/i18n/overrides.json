@@ -10014,12 +10014,12 @@
         "ru": "Вставьте текст или откройте файл и сначала посмотрите, что изменится",
         "tr": "Yapıştır veya bir dosya aç, önce neyin değişeceğini gör"
     },
-    "This is a backup, not a config. Open it in Settings → Backup & restore → Restore from a file.": {
-        "de": "Das ist ein Backup, keine Config. Öffne es unter Einstellungen → Backup & Wiederherstellung → Aus Datei wiederherstellen.",
-        "fr": "Ceci est une sauvegarde, pas une config. Ouvrez-la dans Paramètres → Sauvegarde et restauration → Restaurer depuis un fichier.",
-        "es": "Esto es una copia de seguridad, no una config. Ábrela en Ajustes → Copia y restauración → Restaurar desde un archivo.",
-        "ru": "Это резервная копия, а не конфиг. Откройте её в Настройки → Резервная копия → Восстановить из файла.",
-        "tr": "Bu bir yedek, yapılandırma değil. Ayarlar → Yedekle ve geri yükle → Dosyadan geri yükle bölümünde aç."
+    "This is a backup, not a config. Open it in Settings → Backup & Restore → Import Settings.": {
+        "de": "Das ist ein Backup, keine Config. Öffne es unter Einstellungen → Sichern & Wiederherstellen → Einstellungen importieren.",
+        "fr": "Ceci est une sauvegarde, pas une config. Ouvrez-la dans Paramètres → Sauvegarde et restauration → Importer les paramètres.",
+        "es": "Esto es una copia de seguridad, no una config. Ábrela en Ajustes → Copia de seguridad y restauración → Importar ajustes.",
+        "ru": "Это резервная копия, а не конфиг. Откройте её в Настройки → Резервные копии → Импортировать настройки.",
+        "tr": "Bu bir yedek, yapılandırma değil. Ayarlar → Yedekle ve geri yükle → Ayarları içe aktar ile aç."
     },
     "Paste the text": {
         "de": "Text einfügen",
@@ -10069,5 +10069,43 @@
         "es": "También para personas sin color de rol en servidores, no solo en mensajes directos",
         "ru": "Также для людей без цвета роли на серверах, а не только в личных сообщениях",
         "tr": "Yalnızca DM'lerde değil, sunucularda rol rengi olmayan kişiler için de"
+    },
+    "Share": {
+        "de": "Teilen",
+        "fr": "Partager",
+        "es": "Compartir",
+        "ru": "Поделиться",
+        "tr": "Paylaş"
+    },
+    "Import": {
+        "de": "Importieren",
+        "fr": "Importer",
+        "es": "Importar",
+        "ru": "Импорт",
+        "tr": "İçe aktar"
+    },
+    "Use text instead": {
+        "de": "Stattdessen Text nutzen",
+        "fr": "Utiliser du texte à la place",
+        "es": "Usar texto en su lugar",
+        "ru": "Использовать текст",
+        "tr": "Bunun yerine metin kullan"
+    },
+    "Hide text options": {
+        "de": "Text-Optionen ausblenden",
+        "fr": "Masquer les options texte",
+        "es": "Ocultar opciones de texto",
+        "ru": "Скрыть текстовые варианты",
+        "tr": "Metin seçeneklerini gizle"
+    },
+    "Share your config or profile with other Moggcord users, or import a config.": {
+        "de": "Teile deine Config oder dein Profil mit anderen Moggcord-Nutzern oder importiere eine Config.",
+        "fr": "Partagez votre config ou votre profil avec d'autres utilisateurs de Moggcord, ou importez une config.",
+        "es": "Comparte tu config o tu perfil con otros usuarios de Moggcord, o importa una config.",
+        "ru": "Поделитесь своим конфигом или профилем с другими пользователями Moggcord или импортируйте конфиг.",
+        "tr": "Yapılandırmanı veya profilini diğer Moggcord kullanıcılarıyla paylaş ya da bir yapılandırma içe aktar."
+    },
+    "Share & import": {
+        "de": "Teilen & Importieren"
     }
 }

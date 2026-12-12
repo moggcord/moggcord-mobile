@@ -116,9 +116,9 @@ function createReact() {
 function createNative(React) {
   const animation = (value, config) => ({ start(done) { value.setValue(config.toValue); done?.({ finished: true }); }, stop() {} });
   const idle = () => ({ start() {}, stop() {} });
-  function FlatList({ data, renderItem, keyExtractor, ListHeaderComponent, ListEmptyComponent, style, contentContainerStyle }) {
+  function FlatList({ data, renderItem, keyExtractor, ListHeaderComponent, ListEmptyComponent, ...props }) {
     const items = data.map((item, index) => React.createElement(React.Fragment, { key: keyExtractor(item, index) }, renderItem({ item, index })));
-    return React.createElement("ScrollView", { style, contentContainerStyle }, ListHeaderComponent ?? null, ...(items.length ? items : [ListEmptyComponent ?? null]));
+    return React.createElement("ScrollView", props, ListHeaderComponent ?? null, ...(items.length ? items : [ListEmptyComponent ?? null]));
   }
   return {
     View: "View", Text: "Text", Image: "Image", Pressable: "Pressable", ScrollView: "ScrollView", TextInput: "TextInput",

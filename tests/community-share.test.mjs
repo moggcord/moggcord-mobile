@@ -68,18 +68,26 @@ test("importing a config keeps only plugins this app has and refuses PC configs"
   assert.throws(() => format.readSharedConfig({ v: 2, app: "mobile", on: [] }, known), /newer Moggcord/);
 });
 
-test("Settings offers sharing and importing when the runtime supports it", async () => {
+test("Settings offers sharing and importing as two buttons, like Moggcord PC's backup page", async () => {
   const runtime = createRuntime([{ id: "moggcord.custom-profile", title: "CustomProfile", tags: ["Appearance"] }], []);
-  for (const name of ["shareProfile", "shareConfig", "copyConfig", "importConfig"]) runtime[name] = () => runtime.calls.push([name]);
+  for (const name of ["share", "shareProfile", "shareConfig", "copyConfig", "importConfig"]) runtime[name] = () => runtime.calls.push([name]);
   const app = await mountScreen(runtime);
   assert(app.text().includes("Share & import"), "Home links to it");
 
   await app.press(byTestID("nav-settings"));
   assert(app.find(byTestID("settings-share")));
-  for (const [id, call] of [["share-profile", "shareProfile"], ["share-config", "shareConfig"], ["copy-config", "copyConfig"], ["import-config", "importConfig"]]) {
+  for (const [id, call] of [["share-config", "share"], ["import-config", "importConfig"]]) {
     await app.press(byTestID(id));
     assert.deepEqual(runtime.calls.at(-1), [call]);
   }
+  assert(!app.find(byTestID("share-profile")) && !app.find(byTestID("copy-config")), "the profile and copying are in Share's choice");
+
+  // A runtime from before the choice shares the config right away
+  delete runtime.share;
+  const older = await mountScreen(runtime);
+  await older.press(byTestID("nav-settings"));
+  await older.press(byTestID("share-config"));
+  assert.deepEqual(runtime.calls.at(-1), ["shareConfig"]);
 
   const without = await mountScreen(createRuntime([], []));
   await without.press(byTestID("nav-settings"));

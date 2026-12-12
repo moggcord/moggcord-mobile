@@ -24,7 +24,7 @@ import { findByName, findByProps } from "@metro";
 import { clipboard, messageUtil } from "@metro/common";
 import { ActionSheet, ActionSheetRow } from "@metro/common/components";
 import { cloneElement, isValidElement, type ReactElement, type ReactNode } from "react";
-import { Linking, NativeModules, processColor, Share } from "react-native";
+import { Linking, NativeModules, Platform, processColor, Share } from "react-native";
 
 import { afterRender, dispatchSoon, getStore, moduleAt } from "./common";
 
@@ -129,6 +129,9 @@ export function nativeColor(color: string): number | undefined {
     const value = processColor(color);
     return typeof value === "number" ? value : undefined;
 }
+
+/** Discord for Android reads some colors of a chat row only as numbers, where Discord for iOS takes text */
+export const isAndroid = () => Platform?.OS === "android";
 
 // ---------------------------------------------------------------------------------------------------------------------
 // Messages

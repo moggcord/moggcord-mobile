@@ -9,7 +9,7 @@
  * What more than one of these plugins uses.
  */
 
-import { nativeColor, snowflakeTime } from "../hooks";
+import { isAndroid, nativeColor, snowflakeTime } from "../hooks";
 
 /** Puts text before the time, which sits right after the name */
 export function prependToTimestamp(row: any, text: string) {
@@ -63,6 +63,7 @@ export function setNameColor(row: any, color: string) {
     if (native === undefined) return;
     // Discord has named this differently between versions
     if ("usernameColor" in row || !("colorString" in row)) row.usernameColor = native;
-    if ("colorString" in row) row.colorString = color;
+    // Text on iOS, but a number on Android: text there makes Discord fail to draw the chat
+    if ("colorString" in row) row.colorString = isAndroid?.() || typeof row.colorString === "number" ? native : color;
     if ("roleColor" in row) row.roleColor = native;
 }

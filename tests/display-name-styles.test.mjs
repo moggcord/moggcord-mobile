@@ -128,3 +128,23 @@ test("the style is found wherever Discord keeps it, the user as Discord shows th
   decorate(onRow, { channel_id: "dm", author: { id: "6" } });
   assert.equal(onRow.colorString, "#a1b2c3", "a row that names it its own way, with the color as text");
 });
+
+test("on Android a row's colorString gets the number Discord's native chat parses, never text", async () => {
+  const world = { channels: { dm: {} } };
+  const hooks = { nativeColor: color => color === "#39ff14" ? -12976364 : undefined, isAndroid: () => true, snowflakeTime: () => 0 };
+  const rows = await nativeModule("runtime/src/plugins/shared/rows.ts", { "../hooks": hooks });
+
+  const styled = { usernameColor: 0, colorString: null, displayNameStyles: NEON_GREEN };
+  rows.setNameColor(styled, "#39ff14");
+  assert.equal(styled.colorString, -12976364, "text here made Android show \"Something went wrong\" instead of the chat");
+  assert.equal(styled.usernameColor, -12976364);
+
+  const ios = await nativeModule("runtime/src/plugins/shared/rows.ts", { "../hooks": { ...hooks, isAndroid: () => false } });
+  const iosRow = { colorString: null };
+  ios.setNameColor(iosRow, "#39ff14");
+  assert.equal(iosRow.colorString, "#39ff14", "iOS keeps text");
+  const numberRow = { colorString: 5 };
+  ios.setNameColor(numberRow, "#39ff14");
+  assert.equal(numberRow.colorString, -12976364, "a row that already holds a number keeps getting one");
+  void world;
+});

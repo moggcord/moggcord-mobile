@@ -10048,5 +10048,26 @@
         "es": "Una config guardada como archivo",
         "ru": "Конфиг, сохранённый в файл",
         "tr": "Dosya olarak kaydedilmiş bir yapılandırma"
+    },
+    "Shows the color of Discord's display name styles in chat, where no role color is shown": {
+        "de": "Zeigt im Chat die Farbe von Discords Anzeigenamen-Stilen, wo keine Rollenfarbe angezeigt wird",
+        "fr": "Affiche dans le chat la couleur des styles de nom d'affichage de Discord, là où aucune couleur de rôle n'est affichée",
+        "es": "Muestra en el chat el color de los estilos de nombre visible de Discord cuando no se muestra un color de rol",
+        "ru": "Показывает в чате цвет стилей отображаемого имени Discord там, где не показан цвет роли",
+        "tr": "Rol rengi gösterilmeyen yerlerde Discord'un görünen ad stillerinin rengini sohbette gösterir"
+    },
+    "In servers too": {
+        "de": "Auch auf Servern",
+        "fr": "Aussi sur les serveurs",
+        "es": "También en servidores",
+        "ru": "И на серверах",
+        "tr": "Sunucularda da"
+    },
+    "Also for people without a role color in servers, not only in DMs": {
+        "de": "Auch für Leute ohne Rollenfarbe auf Servern, nicht nur in Direktnachrichten",
+        "fr": "Aussi pour les personnes sans couleur de rôle sur les serveurs, pas seulement en MP",
+        "es": "También para personas sin color de rol en servidores, no solo en mensajes directos",
+        "ru": "Также для людей без цвета роли на серверах, а не только в личных сообщениях",
+        "tr": "Yalnızca DM'lerde değil, sunucularda rol rengi olmayan kişiler için de"
     }
 }

@@ -50,7 +50,8 @@ function sorted(): PluginInfo[] {
 /** Moggcord plugins as core plugins of the plugin manager, which handles enabling and settings storage */
 export function getMoggcordCorePlugins(): Record<string, { default: PluginInstanceInternal; preenabled: boolean; }> {
     return Object.fromEntries(sorted().map(info => [info.id, {
-        preenabled: false,
+        // A plugin that is on by default starts on for anyone who never turned it on or off
+        preenabled: info.enabledByDefault ?? false,
         default: {
             manifest: {
                 id: info.id,

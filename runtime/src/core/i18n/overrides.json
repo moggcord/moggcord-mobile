@@ -11170,5 +11170,124 @@
         "es": "Preguntando a la IA…",
         "ru": "Спрашиваем ИИ…",
         "tr": "Yapay zekâya soruluyor…"
+    },
+    "Only used by the custom uploader": {
+        "de": "Nur für den eigenen Uploader",
+        "fr": "Utilisé seulement par l'uploader personnalisé",
+        "es": "Solo lo usa el uploader personalizado",
+        "ru": "Используется только своим загрузчиком",
+        "tr": "Yalnızca özel yükleyici kullanır"
+    },
+    "Uploaded to {host}": {
+        "de": "Hochgeladen zu {host}",
+        "fr": "Envoyé sur {host}",
+        "es": "Subido a {host}",
+        "ru": "Загружено на {host}",
+        "tr": "{host} sitesine yüklendi"
+    },
+    "Open a chat first": {
+        "de": "Öffne zuerst einen Chat",
+        "fr": "Ouvre d'abord un chat",
+        "es": "Abre un chat primero",
+        "ru": "Сначала откройте чат",
+        "tr": "Önce bir sohbet aç"
+    },
+    "You can't send messages in this channel": {
+        "de": "Du kannst in diesem Kanal nichts senden",
+        "fr": "Tu ne peux pas envoyer de messages dans ce salon",
+        "es": "No puedes enviar mensajes en este canal",
+        "ru": "Вы не можете писать в этом канале",
+        "tr": "Bu kanala mesaj gönderemezsin"
+    },
+    "Error: Unknown uploader selected.": {
+        "de": "Fehler: Unbekannter Uploader ausgewählt.",
+        "fr": "Erreur : uploader inconnu sélectionné.",
+        "es": "Error: se eligió un uploader desconocido.",
+        "ru": "Ошибка: выбран неизвестный загрузчик.",
+        "tr": "Hata: Bilinmeyen yükleyici seçildi."
+    },
+    "Uploading {file}…": {
+        "de": "Lade {file} hoch…",
+        "fr": "Envoi de {file}…",
+        "es": "Subiendo {file}…",
+        "ru": "Загрузка {file}…",
+        "tr": "{file} yükleniyor…"
+    },
+    "Error uploading file: {error}.": {
+        "de": "Fehler beim Hochladen: {error}.",
+        "fr": "Erreur lors de l'envoi du fichier : {error}.",
+        "es": "Error al subir el archivo: {error}.",
+        "ru": "Ошибка загрузки файла: {error}.",
+        "tr": "Dosya yüklenirken hata: {error}."
+    },
+    "Error uploading file. Check the console for more info.": {
+        "de": "Fehler beim Hochladen. Details stehen in der Konsole.",
+        "fr": "Erreur lors de l'envoi du fichier. Vois la console pour plus d'infos.",
+        "es": "Error al subir el archivo. Mira la consola para más información.",
+        "ru": "Ошибка загрузки файла. Подробности в консоли.",
+        "tr": "Dosya yüklenirken hata. Ayrıntılar konsolda."
+    },
+    "Error importing ShareX config. Check console for details.": {
+        "de": "Fehler beim Importieren der ShareX-Konfiguration. Details stehen in der Konsole.",
+        "fr": "Erreur d'import de la config ShareX. Vois la console.",
+        "es": "Error al importar la configuración de ShareX. Mira la consola.",
+        "ru": "Ошибка импорта настроек ShareX. Подробности в консоли.",
+        "tr": "ShareX ayarı içe aktarılamadı. Ayrıntılar konsolda."
+    },
+    "ShareX config imported successfully!": {
+        "de": "ShareX-Konfiguration importiert!",
+        "fr": "Config ShareX importée !",
+        "es": "¡Configuración de ShareX importada!",
+        "ru": "Настройки ShareX импортированы!",
+        "tr": "ShareX ayarı içe aktarıldı!"
+    },
+    "Import ShareX Config": {
+        "de": "ShareX-Konfiguration importieren",
+        "fr": "Importer une config ShareX",
+        "es": "Importar configuración de ShareX",
+        "ru": "Импорт настроек ShareX",
+        "tr": "ShareX ayarını içe aktar"
+    },
+    "Paste the contents of the .sxcu file": {
+        "de": "Füge den Inhalt der .sxcu-Datei ein",
+        "fr": "Colle le contenu du fichier .sxcu",
+        "es": "Pega el contenido del archivo .sxcu",
+        "ru": "Вставьте содержимое файла .sxcu",
+        "tr": ".sxcu dosyasının içeriğini yapıştır"
+    },
+    "Auto-Send Link In Chat": {
+        "de": "Link automatisch im Chat senden",
+        "fr": "Envoyer le lien automatiquement",
+        "es": "Enviar el enlace automáticamente",
+        "ru": "Автоматически отправлять ссылку",
+        "tr": "Bağlantıyı sohbete otomatik gönder"
+    },
+    "Insert GoFile Token": {
+        "de": "GoFile-Token eingeben",
+        "fr": "Saisis le jeton GoFile",
+        "es": "Introduce el token de GoFile",
+        "ru": "Введите токен GoFile",
+        "tr": "GoFile token'ını gir"
+    },
+    "Insert User Hash": {
+        "de": "User-Hash eingeben",
+        "fr": "Saisis le hash utilisateur",
+        "es": "Introduce el hash de usuario",
+        "ru": "Введите хеш пользователя",
+        "tr": "Kullanıcı hash'ini gir"
+    },
+    "Upload a file": {
+        "de": "Datei hochladen",
+        "fr": "Envoyer un fichier",
+        "es": "Subir un archivo",
+        "ru": "Загрузить файл",
+        "tr": "Dosya yükle"
+    },
+    "Upload a Big File": {
+        "de": "Große Datei hochladen",
+        "fr": "Envoyer un gros fichier",
+        "es": "Subir un archivo grande",
+        "ru": "Загрузить большой файл",
+        "tr": "Büyük dosya yükle"
     }
 }

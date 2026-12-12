@@ -26,6 +26,7 @@
     "moggcord.better-plus-reacts": "React to an earlier message by typing +:emoji:, with one + per message back",
     "moggcord.better-role-context": "See a role's color, icon, members and permissions with /roleinfo",
     "moggcord.better-sessions": "See your logged-in devices with exact times and your own names for them, and get told about new logins",
+    "moggcord.big-file-upload": "Bypasses Discord's upload limit via GoFile, Catbox, or a custom uploader. Button in the right-click menu or /fileupload command.",
     "moggcord.block-keywords": "Blocks messages containing specific user-defined keywords, as if the user sending them was blocked.",
     "moggcord.blur-nsfw": "Hides attachments in age-restricted channels behind a spoiler until you tap them",
     "moggcord.bold-text": "/bold turns your message into 𝐮𝐧𝐢𝐜𝐨𝐝𝐞 bold (works where markdown can't).",

@@ -2,7 +2,7 @@ import { createElement } from "react";
 import * as React from "react";
 import * as RN from "react-native";
 import { createMobileScreen } from "../../../shared/screen";
-import { createPreferenceStore } from "../../../shared/preferences";
+import { createPreferenceStore, normalizePreferences } from "../../../shared/preferences";
 import { createMobileUpdater } from "../../../shared/updates";
 import { BundleUpdaterManager, NativeCacheModule, NativeFileModule } from "@lib/api/native/modules";
 import { findAssetId } from "@lib/api/assets";
@@ -10,6 +10,8 @@ import { writeDocument } from "@lib/api/native/fs";
 import { flushStorages } from "@lib/api/storage";
 import { flushStorage } from "@core/vendetta/storage";
 import { t } from "@core/i18n";
+import { LEGACY_PLUGIN_IDS } from "@core/backup";
+import { copyBackupText, restoreBackupFile, restoreBackupText, runBackupAction, saveBackupFile, setPanelBackupHost } from "@core/backupActions";
 import { registerSection } from "@ui/settings";
 import { disablePlugin, enablePlugin, isPluginEnabled, registeredPlugins, pluginSettings } from "@lib/addons/plugins";
 import { loadMoggcordPlugin } from "@plugins";
@@ -22,11 +24,7 @@ import { MoggcordIcon, moggcordIconSource } from "./BrandIcon";
 import { startCommunity } from "./community";
 import { openInvite } from "./invite";
 
-const aliases: Record<string, string> = {
-    messagelogger: "moggcord.message-logger",
-    calltimer: "moggcord.call-timer",
-    fakedeafen: "moggcord.fake-mute"
-};
+const aliases = LEGACY_PLUGIN_IDS;
 const subscribers = new Set<() => void>();
 const failures = new Set<string>();
 const pending = new Set<string>();
@@ -155,6 +153,11 @@ const runtime = {
         }
     },
     clearLog() {},
+    // Backups of everything as a .json file or copied text; restoring shows what changes first, then reloads Discord
+    saveBackupFile: runBackupAction(saveBackupFile),
+    restoreBackupFile: runBackupAction(restoreBackupFile),
+    copyBackupText: runBackupAction(copyBackupText),
+    restoreBackupText: runBackupAction(restoreBackupText),
     checkForUpdates: () => updater.check(),
     installUpdate: () => updater.install(),
     restartApp: () => updater.restart()
@@ -171,6 +174,18 @@ export async function initMoggcordSettings() {
     }
     saved.enabledPlugins = runtime.currentEnabled();
     if (legacy.length) await preferences.save(saved);
+    // Backups carry the panel's color and saved items; which plugins are on comes with the rest of the backup
+    setPanelBackupHost({
+        async read() {
+            const { palette, saved } = await preferences.load();
+            return { palette, saved };
+        },
+        async restore(panel) {
+            const current = await preferences.load();
+            const next = normalizePreferences({ ...current, palette: panel.palette, saved: panel.saved });
+            await preferences.save({ ...current, palette: next.palette, saved: next.saved });
+        }
+    });
     // Sharing configs and Custom Profiles in the Moggcord server, and the long-press actions for shared posts
     Object.assign(runtime, startCommunity({
         currentEnabled: runtime.currentEnabled,

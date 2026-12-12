@@ -3,7 +3,7 @@
  * Copyright (c) 2026 rootpoi and contributors
  * SPDX-License-Identifier: GPL-3.0-or-later
  *
- * Backs up Endcord's settings to a file the user keeps, and restores them, like Endcord PC's settings export.
+ * Backs up Moggcord's settings to a file the user keeps, and restores them, like Moggcord PC's settings export.
  *
  * A backup only carries what is safe to take from a file someone else made: the language, which plugins are on and
  * their settings, what the user made with plugins (profiles, notes, collections...) and the addresses of their
@@ -50,8 +50,23 @@ const DATA_STORES = [
     "MOGGCORD_PROFILE_SETS", "MOGGCORD_STATUS_PRESETS", "MOGGCORD_TEXT_REPLACE_RULES",
 ];
 
-type Json = null | boolean | number | string | Json[] | { [key: string]: Json; };
-type JsonObject = { [key: string]: Json; };
+/** Plugin IDs older Moggcord Mobile panels saved, and the plugin each is now */
+export const LEGACY_PLUGIN_IDS: Record<string, string> = {
+    messagelogger: "moggcord.message-logger",
+    calltimer: "moggcord.call-timer",
+    fakedeafen: "moggcord.fake-mute",
+};
+
+export type Json = null | boolean | number | string | Json[] | { [key: string]: Json; };
+export type JsonObject = { [key: string]: Json; };
+
+/**
+ * Where a backup came from:
+ * - "mobile": a backup file from Moggcord Mobile, with everything;
+ * - "panel": the text older Moggcord Mobile panels showed, with the panel's color, saved items and plugin switches;
+ * - "pc": a settings backup from Moggcord PC, of which the switches of plugins the phone also has are taken.
+ */
+export type BackupSource = "mobile" | "panel" | "pc";
 
 export interface Backup {
     format: typeof FORMAT;
@@ -66,8 +81,18 @@ export interface Backup {
     pluginSettings: Record<string, JsonObject>;
     /** What the user made with plugins, by storage */
     data: Record<string, JsonObject>;
-    themes: { urls: string[]; selected: string | null; };
-    fonts: { urls: string[]; selected: string | null; };
+    /** Left out when the backup has none, and the installed ones then stay as they are */
+    themes?: { urls: string[]; selected: string | null; };
+    fonts?: { urls: string[]; selected: string | null; };
+    /** The Moggcord Mobile panel's color and saved items, checked again by the panel before it uses them */
+    panel?: JsonObject;
+}
+
+/** A backup as read from a file, with where it came from and how much of it this phone can't use */
+export interface ParsedBackup extends Backup {
+    source: BackupSource;
+    /** Plugins switched on in the backup that this phone doesn't have */
+    unknownPlugins: number;
 }
 
 const storePath = (name: string) => `vd_mmkv/${name}`;
@@ -118,8 +143,8 @@ function isSafe(value: unknown, depth = 0): boolean {
 // Not with URL, which React Native only partly implements
 const isHttps = (url: unknown): url is string => typeof url === "string" && /^https:\/\/\S+$/i.test(url);
 
-/** Moggcord's settings as the text of a backup file */
-export async function createBackup(): Promise<string> {
+/** Moggcord's settings as the text of a backup file, with the Moggcord Mobile panel's own when given */
+export async function createBackup(panel?: JsonObject): Promise<string> {
     await awaitStorage(pluginSettings);
 
     const plugins: Record<string, boolean> = {};
@@ -159,22 +184,74 @@ export async function createBackup(): Promise<string> {
             selected: isHttps(selectedFont) ? selectedFont : null,
         },
     };
+    if (panel && isPlainObject(panel)) backup.panel = panel;
     return JSON.stringify(backup, null, 2);
 }
 
-/** The backup in a file's text, keeping only what Moggcord takes from backups; throws, with a message to show, when it isn't one */
-export function parseBackup(text: string): Backup {
+const notABackup = () => new Error(t("This file isn't an Moggcord backup"));
+
+/** The plugin with this name on Moggcord PC, matched by name as both apps call their plugins the same */
+function pluginNamed(name: string): string | undefined {
+    const key = name.toLowerCase().replace(/[^a-z0-9]/g, "");
+    if (LEGACY_PLUGIN_IDS[key]) return LEGACY_PLUGIN_IDS[key];
+    return manifest.find(p => p.name.toLowerCase().replace(/[^a-z0-9]/g, "") === key)?.id;
+}
+
+/** The switches of an older Moggcord Mobile panel's backup: the plugins it lists are on, the others off */
+function parsePanelBackup(parsed: any): ParsedBackup {
+    const listed = new Set((parsed.enabledPlugins as unknown[]).filter((id): id is string => typeof id === "string")
+        .map(id => LEGACY_PLUGIN_IDS[id] ?? id));
+    const plugins: Record<string, boolean> = {};
+    for (const p of manifest) if (corePluginInstances.has(p.id)) plugins[p.id] = listed.has(p.id);
+    return {
+        format: FORMAT, version: VERSION, moggcord: "?", createdAt: "", source: "panel",
+        unknownPlugins: [...listed].filter(id => !(id in plugins)).length,
+        settings: {}, plugins, pluginSettings: {}, data: {},
+        panel: { palette: parsed.palette, saved: parsed.saved },
+    };
+}
+
+/** The plugin switches in a Moggcord PC settings backup, for the plugins this phone has; the rest stays as it is */
+function parsePcBackup(parsed: any): ParsedBackup {
+    const plugins: Record<string, boolean> = {};
+    let unknownPlugins = 0;
+    for (const [name, store] of Object.entries(parsed.settings.plugins as Record<string, unknown>)) {
+        if (!isPlainObject(store) || typeof store.enabled !== "boolean") continue;
+        const id = pluginNamed(name);
+        if (id && corePluginInstances.has(id)) plugins[id] = store.enabled;
+        else if (store.enabled) unknownPlugins++;
+    }
+    if (!Object.keys(plugins).length) throw new Error(t("This Moggcord PC backup has no plugins this app has"));
+    return {
+        format: FORMAT, version: VERSION, moggcord: "PC", createdAt: "", source: "pc", unknownPlugins,
+        settings: {}, plugins, pluginSettings: {}, data: {},
+    };
+}
+
+/**
+ * The backup in a file's text, keeping only what Moggcord takes from backups; throws, with a message to show, when it
+ * isn't one. Reads Moggcord Mobile's backup files, the text older Moggcord Mobile panels showed, and Moggcord PC's
+ * settings backups.
+ */
+export function parseBackup(text: string): ParsedBackup {
+    if (typeof text !== "string" || text.length > MAX_BACKUP_SIZE) throw notABackup();
     let parsed: any;
     try {
-        parsed = JSON.parse(text);
+        parsed = JSON.parse(text.trim().replace(/^\uFEFF/, ""));
     } catch {
-        throw new Error(t("This file isn't an Moggcord backup"));
+        throw notABackup();
     }
-    if (!isPlainObject(parsed) || parsed.format !== FORMAT || typeof parsed.version !== "number") {
-        throw new Error(t("This file isn't an Moggcord backup"));
-    }
-    if (parsed.version > VERSION) throw new Error(t("This backup is from a newer Moggcord. Update Moggcord, then try again."));
+    if (!isPlainObject(parsed)) throw notABackup();
     if (!isSafe(parsed)) throw new Error(t("This backup is damaged and can't be restored"));
+
+    if (parsed.schema === 1 && typeof parsed.palette === "string" && Array.isArray(parsed.saved)) {
+        return parsePanelBackup({ ...parsed, enabledPlugins: Array.isArray(parsed.enabledPlugins) ? parsed.enabledPlugins : [] });
+    }
+    if (parsed.format === undefined && isPlainObject(parsed.settings) && isPlainObject(parsed.settings.plugins)) {
+        return parsePcBackup(parsed);
+    }
+    if (parsed.format !== FORMAT || typeof parsed.version !== "number") throw notABackup();
+    if (parsed.version > VERSION) throw new Error(t("This backup is from a newer Moggcord. Update Moggcord, then try again."));
 
     const object = (value: unknown): JsonObject => isPlainObject(value) ? value : {};
     const raw = object(parsed.settings);
@@ -196,17 +273,23 @@ export function parseBackup(text: string): Backup {
         return { urls, selected: typeof list.selected === "string" && urls.includes(list.selected) ? list.selected : null };
     };
 
+    const unknownPlugins = Object.entries(object(parsed.plugins))
+        .filter(([id, on]) => on === true && !corePluginInstances.has(id)).length;
+
     return {
         format: FORMAT,
         version: parsed.version,
         moggcord: typeof parsed.moggcord === "string" ? parsed.moggcord : "?",
         createdAt: typeof parsed.createdAt === "string" ? parsed.createdAt : "",
+        source: "mobile",
+        unknownPlugins,
         settings: backupSettings,
         plugins,
         pluginSettings: pluginStores,
         data,
         themes: addons(parsed.themes),
         fonts: addons(parsed.fonts),
+        ...isPlainObject(parsed.panel) ? { panel: parsed.panel } : {},
     };
 }
 
@@ -233,17 +316,18 @@ export async function restoreBackup(backup: Backup): Promise<number> {
     ]);
 
     const installedFonts = Object.entries(fonts).filter(([name]) => name !== "__selected") as [string, any][];
+    const { themes: backupThemes, fonts: backupFonts } = backup;
     const installed = await Promise.allSettled([
-        ...backup.themes.urls.map(url => fetchTheme(url, url === backup.themes.selected)),
-        ...backup.fonts.urls.map(async url => {
+        ...(backupThemes?.urls ?? []).map(url => fetchTheme(url, url === backupThemes!.selected)),
+        ...(backupFonts?.urls ?? []).map(async url => {
             // A font already here stays as it is, only selected if the backup had it selected
             const name = installedFonts.find(([, font]) => font?.source === url)?.[0];
-            if (name === undefined) return installFont(url, url === backup.fonts.selected);
-            if (url === backup.fonts.selected) await selectFont(name);
+            if (name === undefined) return installFont(url, url === backupFonts!.selected);
+            if (url === backupFonts!.selected) await selectFont(name);
         }),
     ]);
-    if (backup.themes.selected === null) await selectTheme(null);
-    if (backup.fonts.selected === null && fonts.__selected) await selectFont(null);
+    if (backupThemes && backupThemes.selected === null) await selectTheme(null);
+    if (backupFonts && backupFonts.selected === null && fonts.__selected) await selectFont(null);
 
     // The plugin manager saves which plugins are on a moment after a change; the reload must not come first
     await flushStorages();

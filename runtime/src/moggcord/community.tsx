@@ -7,7 +7,8 @@
  */
 
 import { t } from "@core/i18n";
-import { mergePluginSettings, readPluginSettings } from "@core/backup";
+import { MAX_BACKUP_SIZE, mergePluginSettings, readPluginSettings } from "@core/backup";
+import { isCancelled, openTextFile } from "@core/files";
 import { dismissAlert, openAlert } from "@lib/ui/alerts";
 import { AlertActionButton, AlertModal, Button, Stack } from "@metro/common/components";
 import { readLook } from "@plugins/customProfile/look";
@@ -106,6 +107,30 @@ function importConfig(host: CommunityHost, title: string, payload: Record<string
     ], exact => void apply(exact).catch(toastError));
 }
 
+/** Imports a config from a file someone sent, like a .txt or .json with a copied config in it */
+async function importConfigFile(host: CommunityHost) {
+    const text = await openTextFile(MAX_BACKUP_SIZE, t("This isn't a Moggcord config"));
+    const share = parseShare(text);
+    if (share?.kind === "config") return importConfig(host, share.title, share.payload);
+    if (/"format"\s*:\s*"moggcord-settings"/.test(text) || /"settings"\s*:\s*\{\s*"/.test(text)) {
+        throw new Error(t("This is a backup, not a config. Open it in Settings → Backup & restore → Restore from a file."));
+    }
+    throw new Error(t("This isn't a Moggcord config"));
+}
+
+/** Asks whether the config is pasted or in a file */
+function importConfigChoice(host: CommunityHost) {
+    choose(t("Import a config"), [
+        { label: t("Paste the text"), subLabel: t("A config someone posted or sent you"), icon: "CopyIcon", value: "text" as const },
+        { label: t("Open a file"), subLabel: t("A config saved as a file"), icon: "AttachmentIcon", value: "file" as const },
+    ], how => {
+        if (how === "text") return later(() => importConfigText(host));
+        later(() => importConfigFile(host).catch(e => {
+            if (!isCancelled(e)) throw e;
+        }));
+    });
+}
+
 function importConfigText(host: CommunityHost) {
     prompt({
         title: t("Import a config"),
@@ -181,6 +206,6 @@ export function startCommunity(host: CommunityHost) {
         shareProfile: safely(shareProfile),
         shareConfig: safely(() => shareConfig(host)),
         copyConfig: safely(() => copyConfig(host)),
-        importConfig: safely(() => importConfigText(host)),
+        importConfig: safely(() => importConfigChoice(host)),
     };
 }

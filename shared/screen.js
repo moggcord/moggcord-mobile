@@ -559,7 +559,7 @@ export function createMobileScreen(React, RN, store, runtime) {
     function go(next, target = "") {
       setNotice("");
       settingsTarget.current = target;
-      if (next === "Settings" && target === "backup") setBackupOpen(true);
+      if (next === "Settings" && target === "backup" && !runtime.saveBackupFile) setBackupOpen(true);
       if (next === "Settings" && state.updater?.phase === "idle") void runtime.checkForUpdates();
       setTab(next);
       scrollRef.current?.scrollTo?.({ y: 0, animated: false });
@@ -912,14 +912,33 @@ export function createMobileScreen(React, RN, store, runtime) {
             divider: true, testID: "share-config"
           }),
           actionRow("backup", t("Copy my config"), t("To send it to a friend or keep it"), () => runtime.copyConfig(), { divider: true, testID: "copy-config" }),
-          actionRow("update", t("Import a config"), t("Paste one and see what changes first"), () => runtime.importConfig(), {
+          actionRow("update", t("Import a config"), t("Paste one or open a file, and see what changes first"), () => runtime.importConfig(), {
             divider: true, testID: "import-config"
           })) : null,
-        h(View, { style: s.panel, onLayout: sectionLayout("backup"), testID: "settings-backup" },
-          actionRow("backup", t("Backup & Restore"), t("Color, saved items and plugin switches."), () => setBackupOpen(value => !value), {
+        // A backup is one .json file with everything. Copying it as text is tucked away for when files aren't an option
+        runtime.saveBackupFile ? h(View, { style: [s.panel, { marginBottom: 20 }], onLayout: sectionLayout("backup"), testID: "settings-backup" },
+          h(Text, { style: [s.caption, { paddingHorizontal: 16, paddingTop: 14, paddingBottom: 4 }] },
+            t("One file with everything: plugins and their settings, colors, saved items, themes and fonts. Passwords and API keys stay out.")),
+          actionRow("backup", t("Save backup as a file"), t("A .json file to keep or send"), () => runtime.saveBackupFile(), {
+            testID: "backup-save"
+          }),
+          actionRow("update", t("Restore from a file"), t("Yours, a friend's or one from Moggcord PC"), () => runtime.restoreBackupFile(), {
+            divider: true, testID: "backup-open"
+          }),
+          actionRow("settings", t("Backup as text"), t("Copy or restore a backup without a file"), () => setBackupOpen(value => !value), {
+            divider: true, expanded: backupOpen, testID: "backup-text"
+          }),
+          backupOpen ? actionRow("backup", t("Copy backup as text"), t("To paste it in a note or a chat"), () => runtime.copyBackupText(), {
+            divider: true, trailing: "arrow", testID: "backup-copy"
+          }) : null,
+          backupOpen ? actionRow("update", t("Restore copied backup"), t("Copy the backup text first, then tap here"), () => runtime.restoreBackupText(), {
+            divider: true, trailing: "arrow", testID: "backup-paste"
+          }) : null) : null,
+        h(View, { style: s.panel, onLayout: runtime.saveBackupFile ? undefined : sectionLayout("backup"), testID: runtime.saveBackupFile ? "settings-help" : "settings-backup" },
+          runtime.saveBackupFile ? null : actionRow("backup", t("Backup & Restore"), t("Color, saved items and plugin switches."), () => setBackupOpen(value => !value), {
             expanded: backupOpen
           }),
-          backupOpen ? h(View, { style: [s.padded, s.divider] },
+          !runtime.saveBackupFile && backupOpen ? h(View, { style: [s.padded, s.divider] },
             h(TextInput, {
               style: [s.input, { minHeight: 118, textAlignVertical: "top", fontSize: 12.5 }], value: backup, onChangeText: setBackup,
               multiline: true, maxLength: 65536, autoCapitalize: "none", autoCorrect: false, placeholder: t("Paste your mobile backup"),
@@ -931,7 +950,7 @@ export function createMobileScreen(React, RN, store, runtime) {
                 try { void apply(readBackup(backup), t("Mobile settings restored."), true); }
                 catch { setNotice(t("Choose valid Moggcord Mobile backup JSON.")); }
               }, { primary: true, filter: true, disabled: !ready || !backup.trim() }))) : null,
-          actionRow("status", t("Service status"), t("Moggcord services"), () => void open(origin + "/status"), { trailing: "external", divider: true }),
+          actionRow("status", t("Service status"), t("Moggcord services"), () => void open(origin + "/status"), { trailing: "external", divider: !runtime.saveBackupFile }),
           actionRow("community", t("Support server"), t("Help, update news and bug reports"), () => void openSupportServer(), {
             divider: true, testID: "settings-support"
           })),
@@ -1015,7 +1034,7 @@ export function createMobileScreen(React, RN, store, runtime) {
           homeLink("community", t("Community"), ready ? t("{count} saved", { count: preferences.saved.length }) : t("Loading…"), () => go("Community"), { divider: false }),
           homeLink("appearance", t("Appearance"), color.name, () => go("Settings", "appearance")),
           runtime.shareConfig ? homeLink("plugins", t("Share & import"), t("Profiles and configs with other Moggcord users"), () => go("Settings", "share")) : null,
-          homeLink("backup", t("Backup & restore"), t("Plugin switches, colors and saved items"), () => go("Settings", "backup")),
+          homeLink("backup", t("Backup & restore"), runtime.saveBackupFile ? t("Save everything as a file, or restore one") : t("Plugin switches, colors and saved items"), () => go("Settings", "backup")),
           homeLink("external", "moggcord.cc", t("Plugins, themes and downloads"), () => void open(origin), { external: true })));
     }
 

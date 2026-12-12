@@ -1,0 +1,119 @@
+import assert from "node:assert/strict";
+import test from "node:test";
+import { nativeModule } from "./native-host.mjs";
+import { byTestID, createRuntime, mountScreen } from "./screen-host.mjs";
+
+const plain = value => JSON.parse(JSON.stringify(value));
+const ids = ["moggcord.message-logger", "moggcord.show-me-your-name", "moggcord.oneko", "moggcord.no-track"];
+
+async function loadBackup(stored = {}) {
+  const calls = [];
+  const pluginSettings = {};
+  const backup = await nativeModule("runtime/src/core/backup.ts", {
+    "@core/i18n": { LANGUAGES: [{ code: "de" }], t: text => text },
+    "@lib/addons/fonts": { fonts: {}, installFont: async () => calls.push("installFont"), selectFont: async () => calls.push("selectFont") },
+    "@lib/addons/plugins": { corePluginInstances: new Map(ids.map(id => [id, {}])), pluginSettings },
+    "@lib/addons/themes": {
+      fetchTheme: async () => calls.push("fetchTheme"), getCurrentTheme: () => ({ id: "https://theme.example/a.json" }),
+      selectTheme: async () => calls.push("selectTheme"), themes: { "https://theme.example/a.json": {} }
+    },
+    "@lib/api/native/fs": { writeDocument: async (path, text) => { stored[path.replace("vd_mmkv/", "")] = JSON.parse(text); } },
+    "@lib/api/native/modules": { NativeFileModule: {
+      getConstants: () => ({ DocumentsDirPath: "/docs" }),
+      fileExists: async path => path.replace("/docs/vd_mmkv/", "") in stored,
+      readFile: async path => JSON.stringify(stored[path.replace("/docs/vd_mmkv/", "")])
+    } },
+    "@lib/api/settings": { settings: { language: "de" } },
+    "@lib/api/storage": { awaitStorage: async () => { }, flushStorages: async () => calls.push("flush") },
+    "@plugins/manifest": { manifest: [
+      { id: "moggcord.message-logger", name: "MessageLogger", hasSettings: true },
+      { id: "moggcord.show-me-your-name", name: "ShowMeYourName", hasSettings: true },
+      { id: "moggcord.oneko", name: "oneko" },
+      { id: "moggcord.no-track", name: "NoTrack" }
+    ] },
+    "bunny-build-info": { version: "0.5.7" }
+  });
+  return { ...backup, calls, pluginSettings, stored };
+}
+
+test("a backup file carries plugins, their settings without secrets and the panel's color and saved items", async () => {
+  const { createBackup, parseBackup, pluginSettings } = await loadBackup({
+    "MOGGCORD_PLUGIN_moggcord.message-logger": { ignoreSelf: true, apiKey: "secret" },
+    MOGGCORD_BOOKMARKS: { a: 1 }
+  });
+  pluginSettings["moggcord.message-logger"] = { enabled: true };
+  const text = await createBackup({ palette: "dusk", saved: [] });
+  const file = JSON.parse(text);
+  assert.equal(file.format, "moggcord-settings");
+  assert.deepEqual(file.pluginSettings, { "moggcord.message-logger": { ignoreSelf: true } });
+  assert.deepEqual(file.panel, { palette: "dusk", saved: [] });
+  assert.equal(file.plugins["moggcord.message-logger"], true);
+
+  const parsed = plain(parseBackup("﻿" + text));
+  assert.equal(parsed.source, "mobile");
+  assert.deepEqual(parsed.panel, { palette: "dusk", saved: [] });
+  assert.deepEqual(parsed.data, { MOGGCORD_BOOKMARKS: { a: 1 } });
+  assert.deepEqual(parsed.themes, { urls: ["https://theme.example/a.json"], selected: "https://theme.example/a.json" });
+});
+
+test("older panel backups set exactly the plugins they list, including renamed ones", async () => {
+  const { parseBackup } = await loadBackup();
+  const parsed = plain(parseBackup(JSON.stringify({ schema: 1, palette: "cobalt", saved: [], enabledPlugins: ["messagelogger", "moggcord.oneko", "gone"] })));
+  assert.equal(parsed.source, "panel");
+  assert.deepEqual(parsed.plugins, { "moggcord.message-logger": true, "moggcord.show-me-your-name": false, "moggcord.oneko": true, "moggcord.no-track": false });
+  assert.equal(parsed.unknownPlugins, 1);
+  assert.deepEqual(parsed.panel, { palette: "cobalt", saved: [] });
+  assert.equal(parsed.themes, undefined, "themes stay as they are");
+});
+
+test("Moggcord PC backups switch the plugins both apps have and leave everything else alone", async () => {
+  const { parseBackup, restoreBackup, calls, pluginSettings } = await loadBackup();
+  const pc = { settings: { plugins: {
+    ShowMeYourName: { enabled: true, mode: "user" }, NoTrack: { enabled: false }, FakeDeafen: { enabled: true },
+    BetterFolders: { enabled: true }, Settings: { enabled: true }, Broken: "yes"
+  } }, quickCss: "body{}" };
+  const parsed = parseBackup(JSON.stringify(pc));
+  assert.equal(parsed.source, "pc");
+  assert.deepEqual(plain(parsed.plugins), { "moggcord.show-me-your-name": true, "moggcord.no-track": false });
+  assert.equal(parsed.unknownPlugins, 3, "FakeDeafen is not a core plugin in this test, BetterFolders and Settings are PC only");
+  assert.deepEqual(plain(parsed.pluginSettings), {}, "PC settings use other names");
+
+  pluginSettings["moggcord.oneko"] = { enabled: true };
+  assert.equal(await restoreBackup(parsed), 0);
+  assert.equal(pluginSettings["moggcord.show-me-your-name"].enabled, true);
+  assert.equal(pluginSettings["moggcord.oneko"].enabled, true, "plugins the PC backup doesn't list stay on");
+  assert.deepEqual(calls, ["flush"], "themes and fonts aren't touched");
+
+  assert.throws(() => parseBackup(JSON.stringify({ settings: { plugins: { BetterFolders: { enabled: true } } } })), /no plugins this app has/);
+});
+
+test("text that isn't a backup, or is unsafe, is refused", async () => {
+  const { parseBackup } = await loadBackup();
+  for (const text of ["", "hello", "[]", JSON.stringify({ format: "other" })]) assert.throws(() => parseBackup(text), /isn't an Moggcord backup/);
+  assert.throws(() => parseBackup('{"format":"moggcord-settings","version":1,"data":{"__proto__":{"x":1}}}'), /damaged/);
+  assert.throws(() => parseBackup('{"format":"moggcord-settings","version":99}'), /newer Moggcord/);
+});
+
+test("Settings saves and restores backups as files, with copied text behind one row", async () => {
+  const runtime = createRuntime([], []);
+  for (const name of ["saveBackupFile", "restoreBackupFile", "copyBackupText", "restoreBackupText"]) runtime[name] = () => runtime.calls.push([name]);
+  const app = await mountScreen(runtime);
+  assert(app.text().includes("Save everything as a file, or restore one"));
+  await app.press(byTestID("nav-settings"));
+
+  for (const [id, call] of [["backup-save", "saveBackupFile"], ["backup-open", "restoreBackupFile"]]) {
+    await app.press(byTestID(id));
+    assert.deepEqual(runtime.calls.at(-1), [call]);
+  }
+  assert(!app.find(byTestID("backup-copy")), "text options start folded");
+  await app.press(byTestID("backup-text"));
+  for (const [id, call] of [["backup-copy", "copyBackupText"], ["backup-paste", "restoreBackupText"]]) {
+    await app.press(byTestID(id));
+    assert.deepEqual(runtime.calls.at(-1), [call]);
+  }
+
+  const older = await mountScreen(createRuntime([], []));
+  await older.press(byTestID("nav-settings"));
+  assert(older.find(byTestID("settings-backup")), "runtimes without files keep the pasted backup");
+  assert(!older.find(byTestID("backup-save")));
+});

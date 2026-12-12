@@ -9873,5 +9873,180 @@
         "vi": "Chia sẻ với người dùng Moggcord trên điện thoại và PC. Nhấn giữ một bài đăng được chia sẻ để xem trước hồ sơ hoặc nhập cấu hình.",
         "zh-CN": "与手机和电脑上的 Moggcord 用户分享。长按分享的帖子可预览个人资料或导入配置。",
         "zh-TW": "與手機和電腦上的 Moggcord 使用者分享。長按分享的貼文可預覽個人檔案或匯入設定。"
+    },
+    "This is a Moggcord PC backup. It turns {on} plugins on and {off} off, of those this phone also has, then reloads Discord. Plugin settings, themes and fonts stay as they are.": {
+        "de": "Das ist ein Backup von Moggcord PC. Es schaltet {on} Plugins ein und {off} aus, von denen, die es auch auf dem Handy gibt, und lädt Discord neu. Plugin-Einstellungen, Themes und Schriftarten bleiben, wie sie sind.",
+        "fr": "Ceci est une sauvegarde de Moggcord PC. Elle active {on} plugins et en désactive {off}, parmi ceux que ce téléphone possède aussi, puis recharge Discord. Les paramètres des plugins, les thèmes et les polices restent inchangés.",
+        "es": "Esta es una copia de seguridad de Moggcord PC. Activa {on} plugins y desactiva {off}, de los que este teléfono también tiene, y luego recarga Discord. Los ajustes de plugins, los temas y las fuentes no cambian.",
+        "ru": "Это резервная копия Moggcord PC. Она включает {on} плагинов и выключает {off} из тех, что есть и на телефоне, затем перезагружает Discord. Настройки плагинов, темы и шрифты не меняются.",
+        "tr": "Bu bir Moggcord PC yedeği. Bu telefonda da olan eklentilerden {on} tanesini açar, {off} tanesini kapatır ve Discord'u yeniden yükler. Eklenti ayarları, temalar ve yazı tipleri olduğu gibi kalır."
+    },
+    "This is an older Moggcord Mobile backup with {count} plugins on. It sets which plugins are on, the panel color and your saved items, then reloads Discord.": {
+        "de": "Das ist ein älteres Moggcord-Mobile-Backup mit {count} aktiven Plugins. Es stellt ein, welche Plugins an sind, die Panel-Farbe und deine gespeicherten Einträge, und lädt Discord neu.",
+        "fr": "Ceci est une ancienne sauvegarde de Moggcord Mobile avec {count} plugins activés. Elle définit les plugins activés, la couleur du panneau et vos éléments enregistrés, puis recharge Discord.",
+        "es": "Esta es una copia de seguridad antigua de Moggcord Mobile con {count} plugins activados. Define qué plugins están activados, el color del panel y tus elementos guardados, y luego recarga Discord.",
+        "ru": "Это старая резервная копия Moggcord Mobile, в ней включено плагинов: {count}. Она задаёт включённые плагины, цвет панели и сохранённое, затем перезагружает Discord.",
+        "tr": "Bu, {count} eklentisi açık eski bir Moggcord Mobile yedeği. Hangi eklentilerin açık olduğunu, panel rengini ve kaydettiklerini ayarlar, ardından Discord'u yeniden yükler."
+    },
+    "This backup is from {date}, with {count} plugins on. It replaces your Moggcord settings, which plugins are on and their settings, and what you made with plugins, then reloads Discord. Only restore backups from people you trust: a backup can turn plugins on and change what they do.": {
+        "de": "Dieses Backup ist vom {date}, mit {count} aktiven Plugins. Es ersetzt deine Moggcord-Einstellungen, welche Plugins an sind und deren Einstellungen sowie was du mit Plugins erstellt hast, und lädt Discord neu. Stelle nur Backups von Leuten wieder her, denen du vertraust: Ein Backup kann Plugins einschalten und ändern, was sie tun.",
+        "fr": "Cette sauvegarde date du {date}, avec {count} plugins activés. Elle remplace vos paramètres Moggcord, les plugins activés et leurs paramètres, et ce que vous avez créé avec les plugins, puis recharge Discord. Ne restaurez que des sauvegardes de personnes de confiance : une sauvegarde peut activer des plugins et changer ce qu'ils font.",
+        "es": "Esta copia de seguridad es del {date}, con {count} plugins activados. Sustituye tus ajustes de Moggcord, qué plugins están activados y sus ajustes, y lo que creaste con plugins, y luego recarga Discord. Restaura solo copias de personas de confianza: una copia puede activar plugins y cambiar lo que hacen.",
+        "ru": "Эта резервная копия от {date}, включено плагинов: {count}. Она заменяет настройки Moggcord, список включённых плагинов и их настройки, а также то, что вы создали с плагинами, затем перезагружает Discord. Восстанавливайте копии только от тех, кому доверяете: копия может включать плагины и менять их поведение.",
+        "tr": "Bu yedek {date} tarihli ve {count} eklentisi açık. Moggcord ayarlarını, açık eklentileri ve ayarlarını, eklentilerle oluşturduklarını değiştirir ve Discord'u yeniden yükler. Yalnızca güvendiğin kişilerin yedeklerini geri yükle: bir yedek eklentileri açabilir ve ne yaptıklarını değiştirebilir."
+    },
+    "{count} plugins from it don't exist on the phone and are left out.": {
+        "de": "{count} Plugins daraus gibt es auf dem Handy nicht, sie werden übersprungen.",
+        "fr": "{count} plugins de cette sauvegarde n'existent pas sur le téléphone et sont ignorés.",
+        "es": "{count} plugins de ella no existen en el teléfono y se omiten.",
+        "ru": "Плагинов, которых нет на телефоне и которые пропущены: {count}.",
+        "tr": "İçindeki {count} eklenti telefonda yok ve atlanıyor."
+    },
+    "Backup copied. Keep it somewhere safe: restore it with \"Restore copied backup\".": {
+        "de": "Backup kopiert. Bewahre es sicher auf: Mit „Kopiertes Backup wiederherstellen“ spielst du es wieder ein.",
+        "fr": "Sauvegarde copiée. Gardez-la en lieu sûr : restaurez-la avec « Restaurer la sauvegarde copiée ».",
+        "es": "Copia de seguridad copiada. Guárdala en un lugar seguro: restáurala con «Restaurar copia copiada».",
+        "ru": "Резервная копия скопирована. Сохраните её в надёжном месте: восстановить можно через «Восстановить скопированную копию».",
+        "tr": "Yedek kopyalandı. Güvenli bir yerde sakla: \"Kopyalanan yedeği geri yükle\" ile geri yükleyebilirsin."
+    },
+    "Copy a backup first, then tap this again.": {
+        "de": "Kopiere zuerst ein Backup und tippe dann erneut hier.",
+        "fr": "Copiez d'abord une sauvegarde, puis touchez ceci à nouveau.",
+        "es": "Copia primero una copia de seguridad y vuelve a tocar aquí.",
+        "ru": "Сначала скопируйте резервную копию, затем нажмите снова.",
+        "tr": "Önce bir yedek kopyala, sonra buna tekrar dokun."
+    },
+    "This Moggcord PC backup has no plugins this app has": {
+        "de": "Dieses Moggcord-PC-Backup enthält keine Plugins, die es in dieser App gibt",
+        "fr": "Cette sauvegarde Moggcord PC ne contient aucun plugin de cette application",
+        "es": "Esta copia de Moggcord PC no tiene plugins que existan en esta app",
+        "ru": "В этой копии Moggcord PC нет плагинов, которые есть в этом приложении",
+        "tr": "Bu Moggcord PC yedeğinde bu uygulamada olan eklenti yok"
+    },
+    "One file with everything: plugins and their settings, colors, saved items, themes and fonts. Passwords and API keys stay out.": {
+        "de": "Eine Datei mit allem: Plugins und ihre Einstellungen, Farben, gespeicherte Einträge, Themes und Schriftarten. Passwörter und API-Keys bleiben draußen.",
+        "fr": "Un seul fichier avec tout : plugins et leurs paramètres, couleurs, éléments enregistrés, thèmes et polices. Les mots de passe et clés API n'y sont pas.",
+        "es": "Un archivo con todo: plugins y sus ajustes, colores, elementos guardados, temas y fuentes. Las contraseñas y claves API quedan fuera.",
+        "ru": "Один файл со всем: плагины и их настройки, цвета, сохранённое, темы и шрифты. Пароли и API-ключи не включаются.",
+        "tr": "Her şey tek dosyada: eklentiler ve ayarları, renkler, kaydedilenler, temalar ve yazı tipleri. Şifreler ve API anahtarları dahil edilmez."
+    },
+    "Save backup as a file": {
+        "de": "Backup als Datei speichern",
+        "fr": "Enregistrer la sauvegarde dans un fichier",
+        "es": "Guardar copia como archivo",
+        "ru": "Сохранить копию в файл",
+        "tr": "Yedeği dosya olarak kaydet"
+    },
+    "A .json file to keep or send": {
+        "de": "Eine .json-Datei zum Aufheben oder Verschicken",
+        "fr": "Un fichier .json à garder ou envoyer",
+        "es": "Un archivo .json para guardar o enviar",
+        "ru": "Файл .json, чтобы хранить или отправить",
+        "tr": "Saklamak veya göndermek için bir .json dosyası"
+    },
+    "Restore from a file": {
+        "de": "Aus Datei wiederherstellen",
+        "fr": "Restaurer depuis un fichier",
+        "es": "Restaurar desde un archivo",
+        "ru": "Восстановить из файла",
+        "tr": "Dosyadan geri yükle"
+    },
+    "Yours, a friend's or one from Moggcord PC": {
+        "de": "Deins, von Freunden oder von Moggcord PC",
+        "fr": "Le vôtre, celui d'un ami ou de Moggcord PC",
+        "es": "Tuya, de un amigo o de Moggcord PC",
+        "ru": "Свою, от друга или из Moggcord PC",
+        "tr": "Seninki, bir arkadaşınki veya Moggcord PC'den"
+    },
+    "Backup as text": {
+        "de": "Backup als Text",
+        "fr": "Sauvegarde en texte",
+        "es": "Copia como texto",
+        "ru": "Копия в виде текста",
+        "tr": "Metin olarak yedek"
+    },
+    "Copy or restore a backup without a file": {
+        "de": "Backup ohne Datei kopieren oder wiederherstellen",
+        "fr": "Copier ou restaurer une sauvegarde sans fichier",
+        "es": "Copiar o restaurar una copia sin archivo",
+        "ru": "Скопировать или восстановить копию без файла",
+        "tr": "Dosya olmadan yedeği kopyala veya geri yükle"
+    },
+    "Copy backup as text": {
+        "de": "Backup als Text kopieren",
+        "fr": "Copier la sauvegarde en texte",
+        "es": "Copiar la copia como texto",
+        "ru": "Скопировать копию как текст",
+        "tr": "Yedeği metin olarak kopyala"
+    },
+    "To paste it in a note or a chat": {
+        "de": "Zum Einfügen in eine Notiz oder einen Chat",
+        "fr": "Pour la coller dans une note ou un chat",
+        "es": "Para pegarla en una nota o un chat",
+        "ru": "Чтобы вставить в заметку или чат",
+        "tr": "Bir nota veya sohbete yapıştırmak için"
+    },
+    "Restore copied backup": {
+        "de": "Kopiertes Backup wiederherstellen",
+        "fr": "Restaurer la sauvegarde copiée",
+        "es": "Restaurar copia copiada",
+        "ru": "Восстановить скопированную копию",
+        "tr": "Kopyalanan yedeği geri yükle"
+    },
+    "Copy the backup text first, then tap here": {
+        "de": "Erst den Backup-Text kopieren, dann hier tippen",
+        "fr": "Copiez d'abord le texte de la sauvegarde, puis touchez ici",
+        "es": "Copia primero el texto de la copia y toca aquí",
+        "ru": "Сначала скопируйте текст копии, затем нажмите здесь",
+        "tr": "Önce yedek metnini kopyala, sonra buraya dokun"
+    },
+    "Save everything as a file, or restore one": {
+        "de": "Alles als Datei speichern oder eine wiederherstellen",
+        "fr": "Tout enregistrer dans un fichier, ou en restaurer un",
+        "es": "Guardar todo como archivo o restaurar uno",
+        "ru": "Сохранить всё в файл или восстановить из файла",
+        "tr": "Her şeyi dosyaya kaydet veya bir dosyadan geri yükle"
+    },
+    "Paste one or open a file, and see what changes first": {
+        "de": "Einfügen oder Datei öffnen – du siehst vorher, was sich ändert",
+        "fr": "Collez-en une ou ouvrez un fichier, et voyez d'abord ce qui change",
+        "es": "Pega una o abre un archivo, y mira primero qué cambia",
+        "ru": "Вставьте текст или откройте файл и сначала посмотрите, что изменится",
+        "tr": "Yapıştır veya bir dosya aç, önce neyin değişeceğini gör"
+    },
+    "This is a backup, not a config. Open it in Settings → Backup & restore → Restore from a file.": {
+        "de": "Das ist ein Backup, keine Config. Öffne es unter Einstellungen → Backup & Wiederherstellung → Aus Datei wiederherstellen.",
+        "fr": "Ceci est une sauvegarde, pas une config. Ouvrez-la dans Paramètres → Sauvegarde et restauration → Restaurer depuis un fichier.",
+        "es": "Esto es una copia de seguridad, no una config. Ábrela en Ajustes → Copia y restauración → Restaurar desde un archivo.",
+        "ru": "Это резервная копия, а не конфиг. Откройте её в Настройки → Резервная копия → Восстановить из файла.",
+        "tr": "Bu bir yedek, yapılandırma değil. Ayarlar → Yedekle ve geri yükle → Dosyadan geri yükle bölümünde aç."
+    },
+    "Paste the text": {
+        "de": "Text einfügen",
+        "fr": "Coller le texte",
+        "es": "Pegar el texto",
+        "ru": "Вставить текст",
+        "tr": "Metni yapıştır"
+    },
+    "A config someone posted or sent you": {
+        "de": "Eine Config, die jemand gepostet oder dir geschickt hat",
+        "fr": "Une config publiée ou envoyée par quelqu'un",
+        "es": "Una config que alguien publicó o te envió",
+        "ru": "Конфиг, который кто-то опубликовал или прислал",
+        "tr": "Birinin paylaştığı veya gönderdiği bir yapılandırma"
+    },
+    "Open a file": {
+        "de": "Datei öffnen",
+        "fr": "Ouvrir un fichier",
+        "es": "Abrir un archivo",
+        "ru": "Открыть файл",
+        "tr": "Dosya aç"
+    },
+    "A config saved as a file": {
+        "de": "Eine als Datei gespeicherte Config",
+        "fr": "Une config enregistrée dans un fichier",
+        "es": "Una config guardada como archivo",
+        "ru": "Конфиг, сохранённый в файл",
+        "tr": "Dosya olarak kaydedilmiş bir yapılandırma"
     }
 }

@@ -4,7 +4,7 @@ import { nativeModule } from "./native-host.mjs";
 import { byTestID, createRuntime, mountScreen } from "./screen-host.mjs";
 
 const plain = value => JSON.parse(JSON.stringify(value));
-const ids = ["moggcord.message-logger", "moggcord.show-me-your-name", "moggcord.oneko", "moggcord.no-track"];
+const ids = ["moggcord.message-logger", "moggcord.show-me-your-name", "moggcord.oneko", "moggcord.no-track", "moggcord.favorite-anything"];
 
 async function loadBackup(stored = {}) {
   const calls = [];
@@ -36,7 +36,8 @@ async function loadBackup(stored = {}) {
       { id: "moggcord.message-logger", name: "MessageLogger", hasSettings: true },
       { id: "moggcord.show-me-your-name", name: "ShowMeYourName", hasSettings: true },
       { id: "moggcord.oneko", name: "oneko" },
-      { id: "moggcord.no-track", name: "NoTrack" }
+      { id: "moggcord.no-track", name: "NoTrack" },
+      { id: "moggcord.favorite-anything", name: "FavoriteAnything" }
     ] },
     "bunny-build-info": { version: "0.5.7" }
   });
@@ -67,7 +68,8 @@ test("older panel backups set exactly the plugins they list, including renamed o
   const { parseBackup } = await loadBackup();
   const parsed = plain(parseBackup(JSON.stringify({ schema: 1, palette: "cobalt", saved: [], enabledPlugins: ["messagelogger", "moggcord.oneko", "gone"] })));
   assert.equal(parsed.source, "panel");
-  assert.deepEqual(parsed.plugins, { "moggcord.message-logger": true, "moggcord.show-me-your-name": false, "moggcord.oneko": true, "moggcord.no-track": false });
+  assert.deepEqual(parsed.plugins, { "moggcord.message-logger": true, "moggcord.show-me-your-name": false, "moggcord.oneko": true, "moggcord.no-track": false,
+    "moggcord.favorite-anything": false });
   assert.equal(parsed.unknownPlugins, 1);
   assert.deepEqual(parsed.panel, { palette: "cobalt", saved: [] });
   assert.equal(parsed.themes, undefined, "themes stay as they are");
@@ -78,12 +80,14 @@ test("Moggcord PC backups switch the plugins both apps have, with the settings b
   const { parseBackup, restoreBackup, calls, pluginSettings } = await loadBackup(stored);
   const pc = { settings: { plugins: {
     ShowMeYourName: { enabled: true, mode: "user", friendNicknames: "yes", prefix: "@", size: 50, token: "secret", other: 1 },
-    MessageLogger: { enabled: false, ignoreBots: true }, NoTrack: { enabled: false }, FakeDeafen: { enabled: true },
+    MessageLogger: { enabled: false, ignoreBots: true }, NoTrack: { enabled: false }, FakeDeafen: { enabled: true }, FavouriteAnything: { enabled: true },
     BetterFolders: { enabled: true }, Settings: { enabled: true }, Broken: "yes"
   } }, quickCss: "body{}" };
   const parsed = parseBackup(JSON.stringify(pc));
   assert.equal(parsed.source, "pc");
-  assert.deepEqual(plain(parsed.plugins), { "moggcord.show-me-your-name": true, "moggcord.message-logger": false, "moggcord.no-track": false });
+  assert.deepEqual(plain(parsed.plugins), {
+    "moggcord.show-me-your-name": true, "moggcord.message-logger": false, "moggcord.no-track": false, "moggcord.favorite-anything": true
+  }, "FavouriteAnything is the phone's FavoriteAnything");
   assert.equal(parsed.unknownPlugins, 3, "FakeDeafen is not a core plugin in this test, BetterFolders and Settings are PC only");
   assert.deepEqual(plain(parsed.pluginSettings), {
     "moggcord.show-me-your-name": { mode: "user", prefix: "@", size: 10 },

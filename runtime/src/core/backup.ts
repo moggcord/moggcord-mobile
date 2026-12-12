@@ -58,6 +58,11 @@ export const LEGACY_PLUGIN_IDS: Record<string, string> = {
     fakedeafen: "moggcord.fake-mute",
 };
 
+/** Moggcord PC plugins that this phone has under another name, by their name without case or spaces */
+const PC_PLUGIN_NAMES: Record<string, string> = {
+    favouriteanything: "moggcord.favorite-anything",
+};
+
 export type Json = null | boolean | number | string | Json[] | { [key: string]: Json; };
 export type JsonObject = { [key: string]: Json; };
 
@@ -196,6 +201,7 @@ const notABackup = () => new Error(t("This file isn't an Moggcord backup"));
 function pluginNamed(name: string): string | undefined {
     const key = name.toLowerCase().replace(/[^a-z0-9]/g, "");
     if (LEGACY_PLUGIN_IDS[key]) return LEGACY_PLUGIN_IDS[key];
+    if (PC_PLUGIN_NAMES[key]) return PC_PLUGIN_NAMES[key];
     return manifest.find(p => p.name.toLowerCase().replace(/[^a-z0-9]/g, "") === key)?.id;
 }
 

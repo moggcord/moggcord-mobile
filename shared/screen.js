@@ -902,7 +902,9 @@ export function createMobileScreen(React, RN, store, runtime) {
         // Configs are posted only after the user confirms the message, and imports show what changes first. A Custom
         // Profile is shared whenever it's saved, as on Moggcord PC; this shares it again, after joining the server
 
-        runtime.shareConfig ? h(View, { style: [s.panel, { marginBottom: 20 }], onLayout: sectionLayout("share"), testID: "settings-share" },
+        runtime.shareConfig ? h(View, { onLayout: sectionLayout("share"), testID: "settings-share" },
+          sectionHead(t("Share & import"), null),
+          h(View, { style: [s.panel, { marginBottom: 20 }] },
           h(Text, { style: [s.caption, { paddingHorizontal: 16, paddingTop: 14, paddingBottom: 4 }] },
             t("Share with Moggcord users on phone and PC. Long-pressing a shared post previews a profile or imports a config.")),
           actionRow("appearance", t("Share my Custom Profile"), t("Saving shares it in #profiles. Email and phone stay private."), () => runtime.shareProfile(), {
@@ -914,9 +916,11 @@ export function createMobileScreen(React, RN, store, runtime) {
           actionRow("backup", t("Copy my config"), t("To send it to a friend or keep it"), () => runtime.copyConfig(), { divider: true, testID: "copy-config" }),
           actionRow("update", t("Import a config"), t("Paste one or open a file, and see what changes first"), () => runtime.importConfig(), {
             divider: true, testID: "import-config"
-          })) : null,
+          }))) : null,
         // A backup is one .json file with everything. Copying it as text is tucked away for when files aren't an option
-        runtime.saveBackupFile ? h(View, { style: [s.panel, { marginBottom: 20 }], onLayout: sectionLayout("backup"), testID: "settings-backup" },
+        runtime.saveBackupFile ? h(View, { onLayout: sectionLayout("backup"), testID: "settings-backup" },
+          sectionHead(t("Backup & restore"), null),
+          h(View, { style: [s.panel, { marginBottom: 20 }] },
           h(Text, { style: [s.caption, { paddingHorizontal: 16, paddingTop: 14, paddingBottom: 4 }] },
             t("One file with everything: plugins and their settings, colors, saved items, themes and fonts. Passwords and API keys stay out.")),
           actionRow("backup", t("Save backup as a file"), t("A .json file to keep or send"), () => runtime.saveBackupFile(), {
@@ -933,7 +937,7 @@ export function createMobileScreen(React, RN, store, runtime) {
           }) : null,
           backupOpen ? actionRow("update", t("Restore copied backup"), t("Copy the backup text first, then tap here"), () => runtime.restoreBackupText(), {
             divider: true, trailing: "arrow", testID: "backup-paste"
-          }) : null) : null,
+          }) : null)) : null,
         h(View, { style: s.panel, onLayout: runtime.saveBackupFile ? undefined : sectionLayout("backup"), testID: runtime.saveBackupFile ? "settings-help" : "settings-backup" },
           runtime.saveBackupFile ? null : actionRow("backup", t("Backup & Restore"), t("Color, saved items and plugin switches."), () => setBackupOpen(value => !value), {
             expanded: backupOpen

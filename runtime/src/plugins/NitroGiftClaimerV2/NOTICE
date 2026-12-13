@@ -1,0 +1,15 @@
+NitroGiftClaimer
+
+Copyright (c) 2025 Subsavr
+
+This directory contains the NitroGiftClaimer user plugin authored by Subsavr.
+
+License: GPL-3.0-or-later (see LICENSE in this directory and /LICENSE at repo root).
+
+Attribution notice:
+- You must not remove the author attribution "Subsavr" from this plugin’s source.
+
+Additional preserved source attribution:
+Copyright (c) 2025 Subsavr and Martiin.
+
+This Moggcord package preserves both original author names. Personal author IDs and all built-in webhook destinations were removed. The public custom emoji is a display asset, not a notification destination.

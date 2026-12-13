@@ -255,6 +255,16 @@ public final class LauncherActivity extends Activity {
         setMessage(text, error);
     }
 
+    /** Brings the launcher to the front so a confirmation that arrived while it was paused opens its dialog on resume */
+    private static void bringForwardForConfirmation(Context context) {
+        try {
+            context.startActivity(new Intent(context, LauncherActivity.class)
+                .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_REORDER_TO_FRONT));
+        } catch (RuntimeException error) {
+            Log.w(TAG, "Could not bring the launcher forward for the confirmation dialog.", error);
+        }
+    }
+
     private boolean open(Intent intent, int target) {
         if (intent != null) {
             try {
@@ -283,6 +293,12 @@ public final class LauncherActivity extends Activity {
                     } else {
                         installing = true;
                         setMessage(R.string.confirm_install, null);
+                        // The system's install dialog only opens from a resumed Activity, inside refresh(). A long
+                        // install often leaves the launcher paused, so foreground is null and the dialog never opened:
+                        // the install sat at "waiting for confirmation" until the user reopened the app themselves.
+                        // Bring the launcher back so its onResume shows the dialog. If the system blocks the start, the
+                        // old behaviour stands and reopening by hand still works, so this can only help.
+                        if (foreground == null) bringForwardForConfirmation(context);
                     }
                 }
                 case PackageInstaller.STATUS_SUCCESS -> finishInstall(R.string.install_success, null);

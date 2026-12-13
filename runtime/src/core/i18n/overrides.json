@@ -11289,5 +11289,40 @@
         "es": "Subir un archivo grande",
         "ru": "Загрузить большой файл",
         "tr": "Büyük dosya yükle"
+    },
+    "Keep your voice call connected instead of automatically disconnecting after prolonged idle or bandwidth timeouts.": {
+        "de": "Hält deinen Voice-Call verbunden, statt nach langer Inaktivität oder Verbindungs-Timeouts automatisch zu trennen.",
+        "fr": "Garde ton appel vocal connecté au lieu de se déconnecter automatiquement après une longue inactivité ou des coupures de connexion.",
+        "es": "Mantiene tu llamada de voz conectada en vez de desconectarse automáticamente tras una inactividad prolongada o cortes de conexión.",
+        "ru": "Удерживает голосовой звонок подключённым вместо автоматического отключения после долгого простоя или обрывов связи.",
+        "tr": "Uzun süreli hareketsizlik veya bağlantı kopmalarından sonra otomatik kesilmek yerine sesli aramanı bağlı tutar."
+    },
+    "Rejoin delay (seconds)": {
+        "de": "Wiederverbinden-Verzögerung (Sekunden)",
+        "fr": "Délai avant de rejoindre (secondes)",
+        "es": "Retardo para volver a unirse (segundos)",
+        "ru": "Задержка перед переподключением (секунды)",
+        "tr": "Yeniden katılma gecikmesi (saniye)"
+    },
+    "How long to wait before rejoining after the connection drops": {
+        "de": "Wie lange nach einem Verbindungsabbruch bis zum Wiederverbinden gewartet wird",
+        "fr": "Temps d'attente avant de rejoindre après une coupure de connexion",
+        "es": "Cuánto esperar antes de volver a unirse tras caer la conexión",
+        "ru": "Сколько ждать перед переподключением после обрыва связи",
+        "tr": "Bağlantı koptuktan sonra yeniden katılmadan önce ne kadar beklenecek"
+    },
+    "Rejoin attempts": {
+        "de": "Wiederverbindungsversuche",
+        "fr": "Tentatives de reconnexion",
+        "es": "Intentos de reconexión",
+        "ru": "Попытки переподключения",
+        "tr": "Yeniden bağlanma denemeleri"
+    },
+    "Stop trying to reconnect after this many failed attempts in a row": {
+        "de": "Nach so vielen Fehlversuchen in Folge nicht mehr versuchen zu verbinden",
+        "fr": "Arrêter d'essayer de se reconnecter après ce nombre d'échecs consécutifs",
+        "es": "Dejar de intentar reconectar tras esta cantidad de fallos seguidos",
+        "ru": "Прекратить попытки переподключения после стольких неудач подряд",
+        "tr": "Üst üste bu kadar başarısız denemeden sonra yeniden bağlanmayı bırak"
     }
 }

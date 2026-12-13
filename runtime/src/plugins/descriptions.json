@@ -82,6 +82,7 @@
     "moggcord.decode-base64": "Decode base64 content of any message and copy the decoded content.",
     "moggcord.dictionary": "Look up what an English word means with /define",
     "moggcord.disable-call-idle": "Disables automatically getting kicked from a DM voice call after 3 minutes and being moved to an AFK voice channel.",
+    "moggcord.prevent-afk-voice-disconnect": "Keep your voice call connected instead of automatically disconnecting after prolonged idle or bandwidth timeouts.",
     "moggcord.disable-cameras": "Disables cameras in a call by default",
     "moggcord.display-name-styles": "Shows the color of Discord's display name styles in chat, where no role color is shown",
     "moggcord.discord-dev-banner": "Enables Discord's developer banner, which shows the build ID",

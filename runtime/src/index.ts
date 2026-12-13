@@ -8,27 +8,41 @@ import { confirmMobileTheme } from "@lib/addons/themes/colors/mobile";
 import { patchCommands } from "@lib/api/commands";
 import { injectFluxInterceptor } from "@lib/api/flux";
 import { patchJsx } from "@lib/api/react/jsx";
+import { invalidateMetroCache } from "@metro/internals/caches";
 import { patchSettings } from "@ui/settings";
 import { confirmRuntimeUpdate, initMoggcordSettings } from "./moggcord";
 import * as lib from "./lib";
 
 export default async () => {
+    // Each part starts on its own: one that fails used to stop all the others, so Moggcord's settings and plugins were
+    // gone, and as it was mostly a stale module index, it stayed that way at every start until Moggcord was reinstalled
+    const failed: string[] = [];
+    const attempt = async <T>(name: string, run: () => T, timed = true): Promise<Awaited<T> | undefined> => {
+        try {
+            return await (timed ? step(name, run) : run());
+        } catch (error) {
+            failed.push(name);
+            console.error(`[Moggcord] Starting ${name} failed`, error);
+        }
+    };
+    const keep = (cleanup: unknown) => typeof cleanup === "function" && lib.unload.push(cleanup as () => void);
+
     const overlay = initOverlayHost();
     if (overlay) lib.unload.push(overlay);
     window.bunny = lib;
-    const unloadThemes = await step("themes", initThemes);
-    if (unloadThemes) lib.unload.push(unloadThemes);
-    await Promise.all([
-        step("flux", injectFluxInterceptor),
-        step("settings", patchSettings),
-        step("commands", patchCommands),
-        step("jsx", patchJsx),
-        step("vendetta", initVendettaObject),
-        step("fixes", initFixes),
-        step("plugins", updatePlugins),
-    ]).then(cleanups => cleanups.forEach(cleanup => cleanup && lib.unload.push(cleanup)));
-    await initMoggcordSettings();
-    await initPlugins();
+    keep(await attempt("themes", initThemes));
+    (await Promise.all([
+        attempt("flux", injectFluxInterceptor),
+        attempt("settings", patchSettings),
+        attempt("commands", patchCommands),
+        attempt("jsx", patchJsx),
+        attempt("vendetta", initVendettaObject),
+        attempt("fixes", initFixes),
+        attempt("plugins", updatePlugins),
+    ])).forEach(keep);
+    await attempt("Moggcord settings", initMoggcordSettings, false);
+    await attempt("plugin start", initPlugins, false);
+    if (failed.length) invalidateMetroCache(failed.join(", "));
     markReady();
     // A candidate becomes permanent only after initialization and a short successful app startup.
     setTimeout(async () => {

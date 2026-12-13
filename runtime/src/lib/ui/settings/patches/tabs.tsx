@@ -3,6 +3,7 @@ import { after } from "@lib/api/patcher";
 import { findInReactTree } from "@lib/utils";
 import { TableRow } from "@metro/common/components";
 import { patchWhenLoaded } from "@metro/lazy";
+import { invalidateMetroCache } from "@metro/internals/caches";
 import { findByNameLazy, findByPropsLazy } from "@metro/wrappers";
 import { getVisibleSections, registeredSections } from "@ui/settings";
 
@@ -57,7 +58,13 @@ export function patchTabsUI(unpatches: (() => void | boolean)[]) {
 
     // Discord loads the module of its settings screens only when settings first open, and a few hundred others with it:
     // patching it once it loads, rather than now, keeps them all out of Discord's startup
-    unpatches.push(patchWhenLoaded(settingConstants, constants => patchRendererConfig(constants, getRows)));
+    // Without it, Moggcord's rows open nothing; the sections still show, and the next start looks for the module again
+    try {
+        unpatches.push(patchWhenLoaded(settingConstants, constants => patchRendererConfig(constants, getRows)));
+    } catch (error) {
+        console.error("[Moggcord] Discord's settings screens weren't found", error);
+        invalidateMetroCache("Discord's settings screens weren't found");
+    }
 
     try{
         unpatches.push(after("createList", createListModule, function(args, ret) {
@@ -85,8 +92,12 @@ export function patchTabsUI(unpatches: (() => void | boolean)[]) {
             return ret;
         },));
 
-    }catch{
-        unpatches.push(after("default", SettingsOverviewScreen, (_, ret) => {
+    }catch (error) {
+        // Discord's settings list now: when the index saved before says it isn't there, the next start looks again
+        console.warn("[Moggcord] Discord's settings list wasn't found, trying its older settings screen", error);
+        invalidateMetroCache("Discord's settings list wasn't found");
+        try {
+            unpatches.push(after("default", SettingsOverviewScreen, (_, ret) => {
             if (useIsFirstRender()) return; // :shrug:
 
             const { sections } = findInReactTree(ret, i => i.props?.sections).props;
@@ -97,7 +108,11 @@ export function patchTabsUI(unpatches: (() => void | boolean)[]) {
             getVisibleSections().forEach(sect => {
                 sections.splice(index++, 0, sectionOf(sect));
             });
-        }));
+            }));
+        } catch (error) {
+            console.error("[Moggcord] Discord's settings list wasn't found", error);
+            invalidateMetroCache("Discord's settings list wasn't found");
+        }
     }
 }
 

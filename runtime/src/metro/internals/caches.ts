@@ -12,6 +12,8 @@ type ModulesMap = {
 };
 
 let _metroCache = null as unknown as ReturnType<typeof buildInitCache>;
+/** Whether this start built the index rather than reading the one saved before */
+let builtThisStart = false;
 
 export const getMetroCache = () => _metroCache;
 
@@ -36,6 +38,7 @@ function buildInitCache() {
     }, 100);
 
     _metroCache = cache;
+    builtThisStart = true;
     return cache;
 }
 
@@ -61,6 +64,19 @@ export async function initMetroCache() {
     } catch {
         buildInitCache();
     }
+}
+
+/**
+ * Makes the next start build the module index anew, as reinstalling did. A search saved as finding nothing, or a module
+ * saved as broken, stays that way until Discord updates: when that was one of Discord's settings modules, Moggcord's
+ * settings were gone at every start
+ */
+export function invalidateMetroCache(reason: string) {
+    // An index this start built has nothing stale in it, and building it at every start would only slow Discord down
+    if (!_metroCache || builtThisStart) return;
+    console.warn(`[Moggcord] The module index is built again on the next start: ${reason}`);
+    (_metroCache as { _v: number; })._v = 0;
+    saveCache();
 }
 
 const saveCache = debounce(() => {

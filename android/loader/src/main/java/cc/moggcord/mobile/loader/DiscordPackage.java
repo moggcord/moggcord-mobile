@@ -25,6 +25,9 @@ final class DiscordPackage {
     private static final String ANDROID = "http://schemas.android.com/apk/res/android";
     private static final String MANIFEST = "AndroidManifest.xml";
     private static final String RESOURCE_TABLE = "resources.arsc";
+    // Shown on the home screen, so the copy isn't a second "Discord" next to the original.
+    private static final String LABEL = "Moggcord";
+    private static final int LABEL_ATTRIBUTE = 0x01010001;
 
     static void rename(File apk) throws IOException {
         ZFileOptions options = new ZFileOptions().setAlignmentRule(
@@ -56,6 +59,7 @@ final class DiscordPackage {
     private static byte[] renameManifest(byte[] manifest) throws IOException {
         AxmlWriter writer = new AxmlWriter();
         boolean[] discord = {false};
+        Object[] appLabel = {null};
         new AxmlReader(manifest).accept(new AxmlVisitor(writer) {
             @Override
             public NodeVisitor child(String namespace, String name) {
@@ -71,7 +75,7 @@ final class DiscordPackage {
 
                     @Override
                     public NodeVisitor child(String ns, String tag) {
-                        return new ManifestNode(super.child(ns, tag), tag);
+                        return new ManifestNode(super.child(ns, tag), tag, appLabel);
                     }
                 };
             }
@@ -82,14 +86,24 @@ final class DiscordPackage {
 
     private static final class ManifestNode extends NodeVisitor {
         private final String tag;
+        private final Object[] appLabel;
 
-        ManifestNode(NodeVisitor delegate, String tag) {
+        ManifestNode(NodeVisitor delegate, String tag, Object[] appLabel) {
             super(delegate);
             this.tag = tag;
+            this.appLabel = appLabel;
         }
 
         @Override
         public void attr(String namespace, String key, int resourceId, int type, Object value) {
+            if (ANDROID.equals(namespace) && ("label".equals(key) || resourceId == LABEL_ATTRIBUTE)) {
+                // Activities that reuse the app's own name (the launcher entry, shortcuts, recents) follow the rename.
+                if ("application".equals(tag)) appLabel[0] = value;
+                if ("application".equals(tag) || value != null && value.equals(appLabel[0])) {
+                    super.attr(namespace, key, resourceId, TYPE_STRING, LABEL);
+                    return;
+                }
+            }
             if (ANDROID.equals(namespace) && value instanceof String) {
                 String text = (String) value;
                 value = switch (key) {
@@ -109,7 +123,7 @@ final class DiscordPackage {
         @Override
         public NodeVisitor child(String namespace, String name) {
             NodeVisitor delegate = super.child(namespace, name);
-            return "application".equals(tag) ? new ManifestNode(delegate, name) : delegate;
+            return "application".equals(tag) ? new ManifestNode(delegate, name, appLabel) : delegate;
         }
     }
 

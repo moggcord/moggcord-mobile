@@ -6,16 +6,15 @@ import { byTestID, createRuntime, mountScreen } from "./screen-host.mjs";
 const plain = value => JSON.parse(JSON.stringify(value));
 const ids = ["moggcord.message-logger", "moggcord.show-me-your-name", "moggcord.oneko", "moggcord.no-track", "moggcord.favorite-anything"];
 
-async function loadBackup(stored = {}) {
+async function loadBackup(stored = {}, { pluginSettings = {}, themes = {}, globals = {} } = {}) {
   const calls = [];
-  const pluginSettings = {};
   const backup = await nativeModule("runtime/src/core/backup.ts", {
     "@core/i18n": { LANGUAGES: [{ code: "de" }], t: text => text },
     "@lib/addons/fonts": { fonts: {}, installFont: async () => calls.push("installFont"), selectFont: async () => calls.push("selectFont") },
     "@lib/addons/plugins": { corePluginInstances: new Map(ids.map(id => [id, {}])), pluginSettings },
     "@lib/addons/themes": {
       fetchTheme: async () => calls.push("fetchTheme"), getCurrentTheme: () => ({ id: "https://theme.example/a.json" }),
-      selectTheme: async () => calls.push("selectTheme"), themes: { "https://theme.example/a.json": {} }
+      selectTheme: async () => calls.push("selectTheme"), themes: { "https://theme.example/a.json": {} }, ...themes
     },
     "@lib/api/native/fs": { writeDocument: async (path, text) => { stored[path.replace("vd_mmkv/", "")] = JSON.parse(text); } },
     "@lib/api/native/modules": { NativeFileModule: {
@@ -40,7 +39,7 @@ async function loadBackup(stored = {}) {
       { id: "moggcord.favorite-anything", name: "FavoriteAnything" }
     ] },
     "bunny-build-info": { version: "0.5.7" }
-  });
+  }, globals);
   return { ...backup, calls, pluginSettings, stored };
 }
 
@@ -135,4 +134,27 @@ test("Settings saves and restores backups as files, with copied text behind one 
   await older.press(byTestID("nav-settings"));
   assert(older.find(byTestID("settings-backup")), "runtimes without files keep the pasted backup");
   assert(!older.find(byTestID("backup-save")));
+});
+
+test("restoring changes only the plugins that differ, and a theme that never downloads doesn't hold it up", async () => {
+  const current = { "moggcord.message-logger": { enabled: true }, "moggcord.oneko": { enabled: false }, "moggcord.no-track": { enabled: true } };
+  const writes = [];
+  // Stands in for the plugin manager's storage, where every change redraws what shows the plugins
+  const pluginSettings = new Proxy(current, { set(target, key, value) { writes.push(key); target[key] = value; return true; } });
+  const { parseBackup, restoreBackup, calls } = await loadBackup({}, {
+    pluginSettings,
+    themes: { fetchTheme: () => new Promise(() => {}) },
+    globals: { setTimeout: (fn, ms) => setTimeout(fn, ms === 20_000 ? 5 : ms), clearTimeout }
+  });
+  const backup = parseBackup(JSON.stringify({ format: "moggcord-settings", version: 1, createdAt: "2026-12-15T19:16:00Z",
+    plugins: { "moggcord.message-logger": true, "moggcord.oneko": false, "moggcord.no-track": false, "moggcord.show-me-your-name": true,
+      "moggcord.favorite-anything": false },
+    themes: { urls: ["https://theme.example/b.json"], selected: "https://theme.example/b.json" } }));
+
+  assert.equal(await restoreBackup(backup), 1, "the theme that never came counts as failed");
+  assert.deepEqual(writes.sort(), ["moggcord.favorite-anything", "moggcord.no-track", "moggcord.show-me-your-name"],
+    "plugins already as the backup has them aren't touched");
+  assert.equal(current["moggcord.no-track"].enabled, false);
+  assert.equal(current["moggcord.show-me-your-name"].enabled, true);
+  assert.deepEqual(calls, ["flush"], "and the settings are still saved for the reload");
 });

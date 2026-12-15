@@ -121,13 +121,20 @@ const runtime = {
     },
     subscribe(listener: () => void) {
         subscribers.add(listener);
+        // Restoring a backup changes hundreds of plugins at once; the panel draws itself again once for all of them,
+        // not once for each, which froze the phone
+        let queued: ReturnType<typeof setTimeout> | undefined;
+        const changed = () => {
+            if (queued === undefined) queued = setTimeout(() => { queued = undefined; listener(); }, 0);
+        };
         const emitter = (pluginSettings as any)[Symbol.for("vendetta.storage.emitter")];
-        emitter?.on("SET", listener);
-        emitter?.on("DEL", listener);
+        emitter?.on("SET", changed);
+        emitter?.on("DEL", changed);
         return () => {
             subscribers.delete(listener);
-            emitter?.off("SET", listener);
-            emitter?.off("DEL", listener);
+            clearTimeout(queued);
+            emitter?.off("SET", changed);
+            emitter?.off("DEL", changed);
         };
     },
     currentEnabled: enabledPluginIds,

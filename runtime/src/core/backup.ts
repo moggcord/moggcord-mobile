@@ -332,6 +332,13 @@ export function parseBackup(text: string): ParsedBackup {
     };
 }
 
+/** A download that hangs counts as failed, so the restore always finishes and Discord reloads */
+function within<T>(promise: Promise<T>, ms = 20_000): Promise<T> {
+    let timer: ReturnType<typeof setTimeout> | undefined;
+    const timeout = new Promise<never>((_, reject) => { timer = setTimeout(() => reject(new Error("Timed out")), ms); });
+    return Promise.race([promise, timeout]).finally(() => clearTimeout(timer));
+}
+
 /**
  * Replaces Moggcord's settings with a backup's. Discord should reload right after: plugins that are running hold their
  * settings in memory until then. Resolves to how many themes and fonts couldn't be installed again.
@@ -342,7 +349,9 @@ export async function restoreBackup(backup: Backup): Promise<number> {
     for (const key of SETTINGS_KEYS) {
         if (key in backup.settings) (settings as any)[key] = backup.settings[key];
     }
+    // Only what changes: every change is announced to whatever shows the plugins
     for (const [id, enabled] of Object.entries(backup.plugins)) {
+        if (pluginSettings[id] && Boolean(pluginSettings[id].enabled) === enabled) continue;
         pluginSettings[id] = { ...pluginSettings[id], enabled };
     }
 
@@ -361,13 +370,13 @@ export async function restoreBackup(backup: Backup): Promise<number> {
     const installedFonts = Object.entries(fonts).filter(([name]) => name !== "__selected") as [string, any][];
     const { themes: backupThemes, fonts: backupFonts } = backup;
     const installed = await Promise.allSettled([
-        ...(backupThemes?.urls ?? []).map(url => fetchTheme(url, url === backupThemes!.selected)),
-        ...(backupFonts?.urls ?? []).map(async url => {
+        ...(backupThemes?.urls ?? []).map(url => within(fetchTheme(url, url === backupThemes!.selected))),
+        ...(backupFonts?.urls ?? []).map(url => within((async () => {
             // A font already here stays as it is, only selected if the backup had it selected
             const name = installedFonts.find(([, font]) => font?.source === url)?.[0];
             if (name === undefined) return installFont(url, url === backupFonts!.selected);
             if (url === backupFonts!.selected) await selectFont(name);
-        }),
+        })())),
     ]);
     if (backupThemes && backupThemes.selected === null) await selectTheme(null);
     if (backupFonts && backupFonts.selected === null && fonts.__selected) await selectFont(null);

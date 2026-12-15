@@ -96,7 +96,8 @@ function confirmRestore(backup: ParsedBackup) {
 async function restore(backup: ParsedBackup) {
     showToast(t("Restoring your backup…"), findAssetId("DownloadIcon"));
     const failed = await restoreBackup(backup);
-    if (backup.panel && panelHost) await panelHost.restore(backup.panel);
+    // The panel's color and saved items are the least of it; the rest still applies and Discord still reloads
+    if (backup.panel && panelHost) await panelHost.restore(backup.panel).catch(e => console.error("[Moggcord] Couldn't restore the panel", e));
     if (failed) showToast(t("{count} themes or fonts couldn't be installed again", { count: failed }), findAssetId("CircleXIcon-primary"));
     setTimeout(() => BundleUpdaterManager.reload(), failed ? 2000 : 500);
 }

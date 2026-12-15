@@ -298,9 +298,16 @@ export function createMobileScreen(React, RN, store, runtime) {
         style: [fill, { width: "100%", height: "100%", tintColor: from }] }));
   }
 
-  function Glow({ color, style, opacity = 0.5, testID }) {
-    return h(Image, { source: { uri: uiImages.glow }, resizeMode: "stretch", accessible: false, pointerEvents: "none", testID,
-      style: [style, { tintColor: color, opacity }] });
+  function Glow({ color, style, opacity = 0.5, testID, width, height }) {
+    const image = imageStyle => h(Image, { source: { uri: uiImages.glow }, resizeMode: "stretch", accessible: false, pointerEvents: "none", testID,
+      style: [imageStyle, { tintColor: color, opacity }] });
+    if (!width || !height || width === height) return image(style);
+    // Android doesn't always stretch the round glow into a wider box: it scales it up and cuts off its top and bottom,
+    // which drew the glow with hard edges. A square image, widened by a transform, has nothing to cut.
+    const side = Math.min(width, height);
+    return h(View, { pointerEvents: "none", style: [style, { width, height }] },
+      image({ position: "absolute", left: (width - side) / 2, top: (height - side) / 2, width: side, height: side,
+        transform: [{ scaleX: width / side }, { scaleY: height / side }] }));
   }
 
   function Rise({ delay = 0, children, style }) {
@@ -385,12 +392,12 @@ export function createMobileScreen(React, RN, store, runtime) {
             style: [s.digitRow, { color: color.accent, opacity: digitShade[index % digitRows.length] }] }, line)))),
       h(AView, { pointerEvents: "none", style: [fill, drift ? { transform: [{ translateX: mix(drift, -6, 6) }, { translateY: mix(drift, -2, 3) }] } : null] },
         h(AView, { style: [s.planetGlow, pulse ? { opacity: mix(pulse, 0.65, 1) } : null] },
-          h(Glow, { color: color.glow, style: fill, opacity: 0.6 })),
+          h(Glow, { color: color.glow, style: fill, width: 460, height: 170, opacity: 0.6 })),
         h(View, { style: s.planet }),
-        h(Glow, { color: color.accent, style: s.planetHaze, opacity: 0.2 })),
+        h(Glow, { color: color.accent, style: s.planetHaze, width: 340, height: 120, opacity: 0.2 })),
       // Behind the count, outside the views that fade in: Android draws a fading view into a layer cut to its own size,
       // which showed the glow as a box
-      ios ? null : h(Glow, { color: color.glow, style: s.countGlow, opacity: 0.45, testID: "home-count-glow" }),
+      ios ? null : h(Glow, { color: color.glow, style: s.countGlow, width: 340, height: 196, opacity: 0.45, testID: "home-count-glow" }),
       h(Rise, { style: s.brandRow },
         h(Image, { source: { uri: logo }, style: s.logo, accessibilityIgnoresInvertColors: true, accessible: false }),
         h(Text, { style: s.wordmark }, "moggcord."),

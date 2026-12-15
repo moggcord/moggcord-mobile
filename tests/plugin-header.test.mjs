@@ -64,11 +64,14 @@ test("the header comes back when the list changes, and the next scroll up doesn'
   assert.equal(head().y, 0);
 });
 
-test("on Android the big count glows from an image behind it, since Android cuts a text's glow off at its letters", async () => {
+test("on Android the big count glows from an image behind it, since Android cuts a text's glow off at its letters, and the image isn't cut either", async () => {
   const runtime = createRuntime(plugins, []);
   const android = await mountScreen(runtime, { os: "android" });
   assert.equal(part(android.find(byTestID("home-enabled-count")).props.style, "fontSize").textShadowRadius, undefined);
-  assert(android.find(byTestID("home-count-glow")));
+  const glow = part(android.find(byTestID("home-count-glow")).props.style, "transform");
+  // Android cut the round glow off when it was stretched into a wider box: it's square, widened by a transform
+  assert.equal(glow.width, glow.height);
+  assert.equal(glow.transform[0].scaleX, 340 / 196);
 
   const ios = await mountScreen(runtime);
   assert.equal(part(ios.find(byTestID("home-enabled-count")).props.style, "fontSize").textShadowRadius, 26);

@@ -11853,5 +11853,12 @@
         "es": "Activa el botón de la barra del chat de un plugin y aparecerá aquí",
         "ru": "Включите кнопку панели чата у плагина, и она появится здесь",
         "tr": "Bir eklentinin sohbet çubuğu düğmesini aç, buraya gelir"
+    },
+    "Opening {file}…": {
+        "de": "{file} wird geöffnet…",
+        "fr": "Ouverture de {file}…",
+        "es": "Abriendo {file}…",
+        "ru": "Открываем {file}…",
+        "tr": "{file} açılıyor…"
     }
 }

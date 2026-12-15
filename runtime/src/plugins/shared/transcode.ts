@@ -32,8 +32,11 @@ export type Progress = (done: number) => void;
 const RATE = 48000;
 const FRAME = 960; // 20 ms
 const BITRATE = 64000;
-/** A faster setting than libopus's default of 10: in asm.js on a phone, 10 takes several times as long */
-const COMPLEXITY = 3;
+/**
+ * libopus's fastest setting: in asm.js on a phone even its default of 10 takes minutes for a long video, and 0 is a
+ * quarter faster than 3 with no difference you'd hear in a voice message
+ */
+const COMPLEXITY = 0;
 /** Longer sound would keep the phone busy for minutes */
 export const MAX_SECONDS = 15 * 60;
 

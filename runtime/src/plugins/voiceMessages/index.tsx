@@ -9,7 +9,7 @@
  */
 
 import { t, tx } from "@core/i18n";
-import { openFile } from "@core/files";
+import { copyToCache, openFile } from "@core/files";
 import { findAssetId } from "@lib/api/assets";
 import { NativeFileModule } from "@lib/api/native/modules";
 import { showToast } from "@lib/ui/toasts";
@@ -101,32 +101,24 @@ export async function sendVoiceMessage(channelId: string, voice: VoiceFile, sile
     return message;
 }
 
-/**
- * A gallery item's contents as base64. Android's gallery hands over videos as content:// links, which aren't files and
- * only Android's content resolver opens: React Native's fetch reads them into a blob through it.
- */
-async function readContent(uri: string): Promise<string> {
-    const blob = await fetch(uri).then(res => res.blob());
-    return new Promise((resolve, reject) => {
-        const reader = new FileReader();
-        reader.onload = () => resolve(String(reader.result ?? "").split(",")[1] ?? "");
-        reader.onerror = () => reject(reader.error ?? new Error(t("The file couldn't be opened")));
-        reader.readAsDataURL(blob);
-    });
-}
-
 /** A file from the gallery or the file picker, read into memory; undefined when the user backs out */
 export async function pickSound(source: Source): Promise<{ name: string; bytes: Uint8Array; } | undefined> {
     const tooLarge = t("That file is too big for a voice message. Pick one under {size} MB.", { size: MAX_FILE_SIZE / 1024 / 1024 });
-    let path: string, name: string, size: number, remove = () => { }, content = false;
+    let path: string, name: string, size: number, remove = () => { };
     if (source === "gallery") {
         const picked = await pickFile("video");
         if (!picked) return undefined;
         if (picked.size > MAX_FILE_SIZE) throw new Error(tooLarge);
-        content = picked.uri.startsWith("content://");
-        path = content ? picked.uri : decodeURIComponent(picked.uri.replace(/^file:\/\//, ""));
         name = picked.name;
         size = picked.size;
+        showToast(t("Opening {file}…", { file: name }), findAssetId(ICON));
+        if (picked.uri.startsWith("content://")) {
+            // Android's gallery gives videos as content:// links, which aren't files: Android copies them into the
+            // cache, as it does files from the file screen
+            const copy = await copyToCache(picked.uri, name);
+            path = copy.path;
+            remove = copy.remove;
+        } else path = decodeURIComponent(picked.uri.replace(/^file:\/\//, ""));
     } else {
         // Android's picker shows only sound and video; the Files app is asked for everything, since it doesn't count
         // OGG files as sound
@@ -143,7 +135,7 @@ export async function pickSound(source: Source): Promise<{ name: string; bytes: 
         remove = file.remove;
     }
     try {
-        const base64 = content ? await readContent(path) : await NativeFileModule.readFile(path, "base64");
+        const base64 = await NativeFileModule.readFile(path, "base64");
         const bytes = base64ToBytes(base64);
         if (!bytes.length) throw new Error(t("The file couldn't be opened"));
         if (!size && bytes.length > MAX_FILE_SIZE) throw new Error(tooLarge);

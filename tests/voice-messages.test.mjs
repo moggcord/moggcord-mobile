@@ -391,28 +391,33 @@ test("a downloaded voice message is saved in the format picked", async () => {
   assert.equal(w.toasts.at(-1), "Saved");
 });
 
-test("a gallery video handed over as a content:// link is read through Android's content resolver, not as a file", async () => {
+test("a gallery video handed over as a content:// link is copied by Android into the cache and read from there", async () => {
   const w = world();
-  const opened = [];
-  w.globals.fetch = async url => {
-    opened.push(url);
-    return { blob: async () => ({ bytes: "video" }) };
-  };
-  w.globals.FileReader = class {
-    readAsDataURL(blob) {
-      this.result = blob.bytes === "video" ? "data:video/mp4;base64,T2dnUw==" : "data:,";
-      this.onload();
-    }
-  };
+  const copies = [], removed = [], files = [];
   const uri = "content://media/external/video/media/20";
+  w.globals.fetch = () => new Promise(() => { });
   const { module } = await startPlugin(VOICE, Object.assign(w, {
     modules: (base => () => base({
       "../bigFileUpload/upload": { pickFile: async () => ({ uri, name: "clip.mp4", type: "video/mp4", size: 4 }) },
-      "@lib/api/native/modules": { NativeFileModule: { readFile: async path => { throw new Error(`${path}: open failed: ENOENT`); } } },
+      "@core/files": {
+        openFile: async () => { throw new Error("not the file screen"); },
+        copyToCache: async (from, name) => {
+          copies.push([from, name]);
+          return { path: "/cache/moggcord-1-clip.mp4", uri: "file:///cache/moggcord-1-clip.mp4", remove: () => removed.push(name) };
+        },
+      },
+      "@lib/api/native/modules": { NativeFileModule: { readFile: async path => {
+        files.push(path);
+        if (path.startsWith("content:")) throw new Error(`${path}: open failed: ENOENT`);
+        return "T2dnUw==";
+      } } },
     }))(w.modules),
   }));
   const picked = await module.pickSound("gallery");
-  assert.equal(opened[0], uri);
+  same(copies, [[uri, "clip.mp4"]]);
+  same(files, ["/cache/moggcord-1-clip.mp4"], "the copy is read, not the link, and never through fetch");
+  same(removed, ["clip.mp4"], "and deleted afterwards");
   assert.equal(picked.name, "clip.mp4");
   same([...picked.bytes], [79, 103, 103, 83]);
+  assert(w.toasts.includes("Opening clip.mp4…"), "the user sees it's being opened");
 });

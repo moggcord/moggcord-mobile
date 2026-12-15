@@ -95,14 +95,23 @@ export async function openFile(types: string[], maxSize: number, tooLarge: strin
     const [file] = await picker.pick({ type: wanted.length ? wanted : [picker.types?.allFiles ?? "*/*"] });
     if (typeof file?.size === "number" && file.size > maxSize) throw new Error(tooLarge);
     const name = String(file?.name || "file").replace(/[/\\]/g, "_");
-    const [copy] = await picker.keepLocalCopy({ files: [{ uri: file.uri, fileName: `moggcord-${Date.now()}-${name}` }], destination: "cachesDirectory" });
+    const copy = await copyToCache(file.uri, name);
+    return { ...copy, name, type: String(file?.type || ""), size: Number(file?.size) || 0 };
+}
+
+/**
+ * Copies what a link points at into the app's cache, where it can be read as a file: also Android's content:// links,
+ * which the gallery gives for videos and which aren't files. `remove` deletes the copy.
+ */
+export async function copyToCache(uri: string, name: string): Promise<{ path: string; uri: string; remove(): void; }> {
+    const picker = documents();
+    if (!picker?.keepLocalCopy) throw new Error(t("This version of Discord can't open files"));
+    const fileName = `moggcord-${Date.now()}-${name.replace(/[/\\]/g, "_")}`;
+    const [copy] = await picker.keepLocalCopy({ files: [{ uri, fileName }], destination: "cachesDirectory" });
     if (copy?.status !== "success") throw new Error(copy?.copyError ?? t("The file couldn't be opened"));
     const path = decodeURIComponent(String(copy.localUri).replace(/^file:\/\//, ""));
     const cache = `${NativeFileModule.getConstants().CacheDirPath}/`;
-    return {
-        path, uri: `file://${path}`, name, type: String(file?.type || ""), size: Number(file?.size) || 0,
-        remove: () => { if (path.startsWith(cache)) removeCached(path.slice(cache.length)); },
-    };
+    return { path, uri: `file://${path}`, remove: () => { if (path.startsWith(cache)) removeCached(path.slice(cache.length)); } };
 }
 
 /** The text of a file the user picks; files over `maxSize` bytes are refused with `tooLarge` */

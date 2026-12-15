@@ -6,6 +6,7 @@
 #import <objc/runtime.h>
 #include <atomic>
 #include <memory>
+#include <stdexcept>
 #include <string>
 #include <jsi/jsi.h>
 
@@ -13,6 +14,7 @@
 #import "UpdateStore.h"
 #include "UpdatePublicKey.h"
 #import "PlatformIndicators.h"
+#import "SmoothCaret.h"
 
 namespace {
 using facebook::jsi::Runtime;
@@ -73,6 +75,52 @@ void installUpdater(Runtime &runtime, MoggcordUpdateStore *store, NSDictionary *
     runtime.global().setProperty(runtime, "__MOGGCORD_UPDATER__", std::move(bridge));
 }
 
+/// Lets plugins call the loader: __MOGGCORD_LOADER_CALL__({ revenge: { method, args } }) gives { result } or { error }
+void installLoaderCall(Runtime &runtime) {
+    using facebook::jsi::Array;
+    using facebook::jsi::Function;
+    using facebook::jsi::Object;
+    using facebook::jsi::PropNameID;
+    using facebook::jsi::Value;
+    auto call = Function::createFromHostFunction(runtime, PropNameID::forAscii(runtime, "__MOGGCORD_LOADER_CALL__"), 1,
+        [](Runtime &rt, const Value &, const Value *args, size_t count) -> Value {
+            Object response(rt);
+            try {
+                if (count < 1 || !args[0].isObject()) throw std::runtime_error("The loader call needs { revenge: { method, args } }.");
+                Value request = args[0].getObject(rt).getProperty(rt, "revenge");
+                if (!request.isObject()) throw std::runtime_error("The loader call needs { revenge: { method, args } }.");
+                Object details = request.getObject(rt);
+                Value name = details.getProperty(rt, "method");
+                if (!name.isString()) throw std::runtime_error("The loader call has no method.");
+                std::string method = name.getString(rt).utf8(rt);
+                Value list = details.getProperty(rt, "args");
+                auto argument = [&](size_t index) -> Value {
+                    if (!list.isObject()) return Value::undefined();
+                    Object object = list.getObject(rt);
+                    if (!object.isArray(rt)) return Value::undefined();
+                    Array array = object.getArray(rt);
+                    return index < array.size(rt) ? array.getValueAtIndex(rt, index) : Value::undefined();
+                };
+                if (method == "revenge.info") {
+                    response.setProperty(rt, "result", jsString(rt, @"Moggcord Mobile"));
+                } else if (method == "moggcord.smoothType.configure") {
+                    Value enabled = argument(0);
+                    Value color = argument(1);
+                    double rgb = color.isNumber() ? color.getNumber() : 0xffffff;
+                    MoggcordConfigureSmoothCaret(enabled.isBool() && enabled.getBool(),
+                        rgb >= 0 && rgb <= 0xffffff ? static_cast<unsigned>(rgb) : 0xffffffu);
+                    response.setProperty(rt, "result", true);
+                } else {
+                    throw std::runtime_error("The loader has no " + method);
+                }
+            } catch (const std::exception &error) {
+                response.setProperty(rt, "error", jsString(rt, @(error.what())));
+            }
+            return response;
+        });
+    runtime.global().setProperty(runtime, "__MOGGCORD_LOADER_CALL__", std::move(call));
+}
+
 void initializeRuntime(id host, SEL selector, id instance, Runtime &runtime) {
     original.load()(host, selector, instance, runtime);
     @try {
@@ -88,6 +136,7 @@ void initializeRuntime(id host, SEL selector, id instance, Runtime &runtime) {
             });
             NSDictionary *selected = [store selectBundle];
             installUpdater(runtime, store, selected);
+            installLoaderCall(runtime);
             if (MoggcordInstallPlatformIndicators()) {
                 facebook::jsi::Object icons(runtime);
                 icons.setProperty(runtime, "apiVersion", 1);

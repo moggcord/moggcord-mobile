@@ -11754,5 +11754,12 @@
         "es": "La IA gratuita de Moggcord no tiene más respuestas ahora mismo. Inténtalo más tarde o añade tu propia clave gratuita en los ajustes de AskAI: {link}",
         "ru": "У бесплатного ИИ Moggcord сейчас закончились ответы. Попробуй позже или добавь свой бесплатный ключ в настройках AskAI: {link}",
         "tr": "Moggcord'un ücretsiz yapay zekâsının şu an yanıt hakkı kalmadı. Sonra tekrar dene ya da AskAI ayarlarına kendi ücretsiz anahtarını ekle: {link}"
+    },
+    "On Android. iPhones glide the caret on their own.": {
+        "de": "Auf Android. iPhones lassen den Cursor von selbst gleiten.",
+        "fr": "Sur Android. Les iPhone font glisser le curseur d'eux-mêmes.",
+        "es": "En Android. Los iPhone deslizan el cursor por sí solos.",
+        "ru": "На Android. iPhone сам плавно двигает курсор.",
+        "tr": "Android'de. iPhone'lar imleci kendisi kaydırır."
     }
 }

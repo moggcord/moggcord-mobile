@@ -13,7 +13,8 @@ import { Platform, View } from "react-native";
 
 import { definePlugin, onSettingChange } from "../api";
 
-const DEFAULT_COLOR = 0xffffff;
+// Discord's blurple, which shows on light and dark themes
+const DEFAULT_COLOR = 0x5865f2;
 
 const toHex = (n: number) => `#${n.toString(16).padStart(6, "0")}`;
 
@@ -39,7 +40,7 @@ function CaretColor({ store }: { store: any; }) {
             <View style={{ flex: 1 }}>
                 <TextInput
                     value={text}
-                    placeholder="#ffffff"
+                    placeholder="#5865f2"
                     autoCapitalize="none"
                     autoCorrect={false}
                     maxLength={7}
@@ -64,10 +65,11 @@ const plugin = definePlugin({
     icon: "PencilIcon",
     tags: ["Appearance", "Customisation"],
     settings: {
-        transitionDelay: { type: "number", label: tx("Transition Delay (ms)"), default: 60, min: 0, max: 2000 },
+        transitionDelay: { type: "number", label: tx("Transition Delay (ms)"), description: tx("On Android. iPhones glide the caret on their own."), default: 60, min: 0, max: 2000 },
         animationType: {
             type: "select",
             label: tx("Animation Type"),
+            description: tx("On Android. iPhones glide the caret on their own."),
             default: "ease",
             options: [
                 { label: tx("Ease"), value: "ease" },
@@ -80,11 +82,8 @@ const plugin = definePlugin({
     },
     SettingsComponent: CaretColor,
     async start({ store, cleanup, logger }) {
-        // The tweak replaces the cursor view UIKit has had since iOS 17
-        if (Platform.OS === "ios" && parseInt(String(Platform.Version), 10) < 17) throw new Error(t("This needs iOS 17 or newer."));
-
-        // Discord's message box is a native view, so the loader draws the caret; see SmoothCaret.kt and the iOS
-        // tweak's SmoothCaret.x
+        // Discord's message box is a native view, so the loader draws the caret: on Android SmoothCaret.java glides it,
+        // on iOS SmoothCaret.mm colors the caret UIKit glides itself
         const args = (enabled: boolean) => ["moggcord.smoothType.configure", enabled, caretColorOf(store), store.transitionDelay, store.animationType] as const;
         let apply: (enabled: boolean) => unknown;
         try {
@@ -97,7 +96,7 @@ const plugin = definePlugin({
                 apply = enabled => callLoaderMethodAsync(...args(enabled)).catch(e => logger.error("Couldn't set the caret", e));
             } catch (e) {
                 logger.error("The loader can't draw the caret", syncError, e);
-                // The iOS tweak draws it since 1.0.1; reinstalling is the Android installer's
+                // Loaders from Moggcord Mobile 0.5.27 on answer; older ones need the newer app
                 throw new Error(Platform.OS === "ios"
                     ? t("This needs a newer Moggcord. Install the latest Moggcord IPA.")
                     : t("This needs a newer Moggcord. Install it again with Moggcord Installer."));

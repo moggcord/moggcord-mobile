@@ -67,6 +67,12 @@ public final class MoggcordLoader implements IXposedHookZygoteInit, IXposedHookL
             Method assets = delegate.getDeclaredMethod("loadScriptFromAssets", AssetManager.class, String.class, boolean.class);
             File cache = new File(param.appInfo.dataDir, "code_cache");
             PlatformIndicators.install();
+            try {
+                SmoothCaret.install();
+                LoaderBridge.install(param.classLoader);
+            } catch (Throwable error) {
+                Log.w(TAG, "Plugins can't reach the loader. Moggcord can continue.", error);
+            }
             captureAppContext(param.packageName);
             XC_MethodHook beforeHostBundle = new XC_MethodHook() {
                 @Override

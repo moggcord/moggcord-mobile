@@ -644,3 +644,36 @@ test("ClickableRoles lists who has one of someone's roles and opens their profil
   stop();
   assert.equal(w.userActions.size, 0);
 });
+
+// Rich presence --------------------------------------------------------------------------------------------------------
+
+test("Rich presences are sent again when Discord connects, so they come back after the app was closed", async () => {
+  const w = world();
+  const c = clock();
+  const dispatched = [];
+  const presence = await nativeModule("runtime/src/plugins/shared/presence.ts", {
+    ...w.modules, "@metro/common": { FluxDispatcher: { dispatch: action => dispatched.push(action) } }
+  }, c.globals);
+
+  const rpc = { name: "Moggcord", type: 0 };
+  presence.setActivity("moggcord:custom-rpc", rpc);
+  same(dispatched, [{ type: "LOCAL_ACTIVITY_UPDATE", socketId: "moggcord:custom-rpc", activity: rpc }]);
+  assert.equal(listenerCount(w), 2, "it waits for the gateway");
+
+  dispatched.length = 0;
+  w.emit("CONNECTION_OPEN");
+  w.emit("RESUMED");
+  await c.advance(2999);
+  same(dispatched, [], "after Discord's own presence");
+  await c.advance(1);
+  same(dispatched, [{ type: "LOCAL_ACTIVITY_UPDATE", socketId: "moggcord:custom-rpc", activity: rpc }], "once");
+  assert.notEqual(dispatched[0].activity, rpc, "as a new object, so Discord sees a change");
+
+  dispatched.length = 0;
+  presence.setActivity("moggcord:custom-rpc", null);
+  same(dispatched, [{ type: "LOCAL_ACTIVITY_UPDATE", socketId: "moggcord:custom-rpc", activity: {} }]);
+  assert.equal(listenerCount(w), 0, "nothing left to bring back");
+  w.emit("CONNECTION_OPEN");
+  await c.advance(5000);
+  assert.equal(dispatched.length, 1);
+});

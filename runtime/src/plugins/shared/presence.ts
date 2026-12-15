@@ -11,6 +11,7 @@
 import { tx } from "@core/i18n";
 import { FluxDispatcher } from "@metro/common";
 
+import { subscribe } from "../common";
 import { api } from "../hooks";
 
 const assetCache = new Map<string, string>();
@@ -31,8 +32,40 @@ export async function externalAsset(appId: string, url: string): Promise<string 
     return value;
 }
 
+// What the plugins show now, sent again whenever Discord connects. A presence lives on the gateway connection: when
+// the app is closed or the connection drops it's gone, and one set while Discord was still starting can get lost.
+const shown = new Map<string, Record<string, unknown>>();
+let stopListening: (() => void) | undefined;
+let resendTimer: ReturnType<typeof setTimeout> | undefined;
+
+function resendSoon() {
+    clearTimeout(resendTimer);
+    // Discord sends its own presence as it connects; ours goes after it
+    resendTimer = setTimeout(() => {
+        for (const [socketId, activity] of shown) dispatchActivity(socketId, { ...activity });
+    }, 3000);
+}
+
+function dispatchActivity(socketId: string, activity: Record<string, unknown>) {
+    try {
+        FluxDispatcher.dispatch({ type: "LOCAL_ACTIVITY_UPDATE", activity, socketId });
+    } catch (e) {
+        console.error("[Moggcord] Couldn't set an activity", e);
+    }
+}
+
 export function setActivity(socketId: string, activity: Record<string, unknown> | null) {
-    FluxDispatcher.dispatch({ type: "LOCAL_ACTIVITY_UPDATE", activity: activity ?? {}, socketId });
+    if (activity) shown.set(socketId, activity);
+    else shown.delete(socketId);
+    if (shown.size && !stopListening) {
+        const stops = ["CONNECTION_OPEN", "RESUMED"].map(type => subscribe(type, resendSoon));
+        stopListening = () => stops.forEach(stop => stop());
+    } else if (!shown.size && stopListening) {
+        stopListening();
+        stopListening = undefined;
+        clearTimeout(resendTimer);
+    }
+    dispatchActivity(socketId, activity ?? {});
 }
 
 export const LASTFM_APP = ASSET_APP;

@@ -72,7 +72,7 @@ test("Settings offers sharing and importing as two buttons, like Moggcord PC's b
   const runtime = createRuntime([{ id: "moggcord.custom-profile", title: "CustomProfile", tags: ["Appearance"] }], []);
   for (const name of ["share", "shareProfile", "shareConfig", "copyConfig", "importConfig"]) runtime[name] = () => runtime.calls.push([name]);
   const app = await mountScreen(runtime);
-  assert(app.text().includes("Share & import"), "Home links to it");
+  assert(!app.text().includes("Share & import"), "Home has no list of links; Settings has Share");
 
   await app.press(byTestID("nav-settings"));
   assert(app.find(byTestID("settings-share")));

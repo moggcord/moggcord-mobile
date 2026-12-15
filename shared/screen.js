@@ -139,13 +139,6 @@ function stylesFor(color, ios) {
     countTotal: { color: color.faint, fontSize: 24, fontWeight: "700", letterSpacing: -1, marginLeft: 6, marginBottom: 14 },
     countLabel: { color: color.muted, fontSize: 15, marginTop: 4, marginBottom: 22 },
     heroActions: { flexDirection: "row", justifyContent: "center", flexWrap: "wrap" },
-    // Quick toggles
-    quickGrid: { flexDirection: "row", flexWrap: "wrap", justifyContent: "space-between" },
-    quick: { width: "23.4%", minHeight: 100, padding: 9, marginBottom: 9, borderRadius: 20, justifyContent: "space-between",
-      backgroundColor: color.panel, borderWidth: 1, borderColor: color.line, overflow: "hidden" },
-    quickOn: { backgroundColor: color.accent + "1c", borderColor: color.lineBright },
-    quickName: { color: color.text, fontSize: 11, fontWeight: "600", letterSpacing: -0.2, lineHeight: 13, marginTop: 10 },
-    quickState: { color: color.faint, fontSize: 10.5, fontWeight: "600", marginTop: 3 },
     // Support server
     supportCard: { padding: 18, borderRadius: 24, marginTop: 4, backgroundColor: color.panel, borderWidth: 1, borderColor: color.lineBright, overflow: "hidden" },
     supportIcon: { width: 48, height: 48, borderRadius: 15, marginRight: 13, alignItems: "center", justifyContent: "center",
@@ -1011,20 +1004,9 @@ export function createMobileScreen(React, RN, store, runtime) {
     function homeView() {
       const enabled = plugins.filter(plugin => plugin.enabled)
         .sort((a, b) => (a.priority ?? 10000) - (b.priority ?? 10000) || a.title.localeCompare(b.title));
-      const quick = [...plugins].sort((a, b) => (a.priority ?? 10000) - (b.priority ?? 10000) || a.title.localeCompare(b.title)).slice(0, 8);
       const update = state.updater;
       const updateLabel = update?.phase === "available" ? t("Update available")
         : update?.phase === "pending" ? t("Update ready") : t("Check for updates");
-
-      function homeLink(name, label, description, onPress, { external = false, divider = true } = {}) {
-        return h(Pressable, { onPress, accessibilityRole: external ? "link" : "button", accessibilityLabel: label,
-          accessibilityHint: description || undefined, testID: "home-" + name,
-          style: ({ pressed }) => [s.listRow, divider && s.divider, pressed && { backgroundColor: color.text + "08" }] },
-          h(View, { style: s.rowIcon }, icon(name, 20, color.accent)),
-          h(View, { style: s.grow }, h(Text, { style: s.label }, label),
-            description ? h(Text, { style: [s.caption, { marginTop: 2 }], numberOfLines: 1 }, description) : null),
-          h(View, { style: { marginLeft: 9 } }, icon(external ? "external" : "chevron", 17, color.faint)));
-      }
 
       // Offered until the user acts on it. Settings keeps a link to the server after that.
       function supportCard() {
@@ -1055,25 +1037,7 @@ export function createMobileScreen(React, RN, store, runtime) {
           }, { filter: true, selected: update?.phase === "available" || update?.phase === "pending" })),
         state.callStarted == null ? null : h(View, { style: [s.panel, { marginTop: 4 }] },
           actionRow("clock", "Call Timer", t("Current call · {duration}", { duration: duration(state.callStarted, time) }), () => go("Plugins"))),
-        supportCard(),
-        sectionHead(t("Quick toggles"), h(Text, { style: s.hint }, t("Hold for details"))),
-        h(View, { style: s.quickGrid }, quick.map(plugin => h(Pressable, {
-          key: plugin.id, onPress: () => changePlugin(plugin, !plugin.enabled), onLongPress: () => openSheet(plugin), delayLongPress: 380,
-          disabled: pluginLocked(plugin), accessibilityRole: "switch", accessibilityLabel: plugin.title,
-          accessibilityState: { checked: plugin.enabled, disabled: pluginLocked(plugin) }, testID: "quick-" + plugin.id,
-          style: ({ pressed }) => [s.quick, plugin.enabled && s.quickOn, pressed && { transform: [{ scale: 0.95 }] }, pluginLocked(plugin) && !plugin.busy && s.disabled]
-        }, h(PluginIcon, { plugin, size: 18, on: plugin.enabled, color,
-          style: [s.pluginIcon, { width: 32, height: 32, borderRadius: 10, marginRight: 0 }, plugin.enabled && s.pluginIconOn] }),
-        h(View, null,
-          h(Text, { style: s.quickName, numberOfLines: 2, accessible: false }, plugin.title.replace(/([a-z])([A-Z])/g, "$1​$2")),
-          h(Text, { style: [s.quickState, plugin.enabled && { color: color.accent }] }, plugin.busy ? t("Applying…") : plugin.enabled ? t("On") : t("Off")))))),
-        sectionHead(t("More"), null),
-        h(View, { style: s.panel },
-          homeLink("community", t("Community"), ready ? t("{count} saved", { count: preferences.saved.length }) : t("Loading…"), () => go("Community"), { divider: false }),
-          homeLink("appearance", t("Appearance"), color.name, () => go("Settings", "appearance")),
-          runtime.shareConfig ? homeLink("plugins", t("Share & import"), t("Profiles and configs with other Moggcord users"), () => go("Settings", "share")) : null,
-          homeLink("backup", t("Backup & Restore"), runtime.saveBackupFile ? t("Save everything as a file, or restore one") : t("Plugin switches, colors and saved items"), () => go("Settings", "backup")),
-          homeLink("external", "moggcord.cc", t("Plugins, themes and downloads"), () => void open(origin), { external: true })));
+        supportCard());
     }
 
     const tabLabels = { Home: t("Home"), Plugins: t("Plugins"), Community: t("Community"), Settings: t("Settings") };

@@ -116,7 +116,6 @@ test("Settings saves and restores backups as files, with copied text behind one 
   const runtime = createRuntime([], []);
   for (const name of ["saveBackupFile", "restoreBackupFile", "copyBackupText", "restoreBackupText"]) runtime[name] = () => runtime.calls.push([name]);
   const app = await mountScreen(runtime);
-  assert(app.text().includes("Save everything as a file, or restore one"));
   await app.press(byTestID("nav-settings"));
 
   for (const [id, call] of [["backup-save", "saveBackupFile"], ["backup-open", "restoreBackupFile"]]) {

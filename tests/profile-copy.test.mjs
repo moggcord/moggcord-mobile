@@ -143,3 +143,26 @@ test("a shared profile in the profiles channel reads as a card instead of its JS
   assert.equal(card.profileCard({}, { username: "yu", globalName: "Yu" }), "🎨 Yu\n@yu\nLong-press to copy or preview it.");
   assert.deepEqual(plain(card.profileDetails({ nitro: true, profileEffectId: "1", profileFrameId: "2" })), ["Nitro", "Profile effect", "Profile frame"]);
 });
+
+test("a shared profile in the profiles channel is drawn as an embed like Moggcord PC's card", () => {
+  const banner = "https://cdn.discordapp.com/attachments/1/2/banner.png?ex=1&is=2&hm=3";
+  const attachments = [{ filename: "banner.png", url: banner, proxy_url: "https://media.discordapp.net/attachments/1/2/banner.png", width: 960, height: 384 }];
+  const look = { globalName: "Neon Night", username: "neon", pronouns: "they/them", nitro: true, bio: "  line one\nline two  ", accentColor: 0x112233, banner };
+  const embed = plain(card.profileEmbed(look, { id: OTHER, username: "author", avatar: "a".repeat(32) }, attachments));
+  assert.equal(embed.type, "rich");
+  assert.equal(embed.title, "Neon Night");
+  assert.equal(embed.description, "@neon · they/them\nNitro\n\nline one\nline two");
+  assert.equal(embed.color, 0x112233);
+  assert.deepEqual(embed.thumbnail, { url: `https://cdn.discordapp.com/avatars/${OTHER}/${"a".repeat(32)}.png?size=128`, proxy_url: `https://cdn.discordapp.com/avatars/${OTHER}/${"a".repeat(32)}.png?size=128`, width: 128, height: 128 });
+  assert.deepEqual(embed.image, { url: banner, proxy_url: attachments[0].proxy_url, width: 960, height: 384 }, "an uploaded banner keeps its own size and preview link");
+  assert.equal(embed.footer.text, "Long-press to copy or preview it.");
+
+  // Unset parts come from the author's own Discord profile, as on PC
+  const own = plain(card.profileEmbed({}, { id: OTHER, username: "yu", globalName: "Yu", avatar: null }, [], "a_" + "b".repeat(32)));
+  assert.equal(own.title, "Yu");
+  assert.equal(own.description, "@yu");
+  assert.equal(own.color, 0x5865f2);
+  assert.equal(own.thumbnail, undefined, "no avatar of their own: Discord's default shows in the profile, not in the card");
+  assert.equal(own.image.url, `https://cdn.discordapp.com/banners/${OTHER}/a_${"b".repeat(32)}.gif?size=600`);
+  assert.equal(plain(card.profileEmbed({}, { id: OTHER, username: "yu" }, [], "not a hash")).image, undefined);
+});

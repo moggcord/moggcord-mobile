@@ -10,7 +10,7 @@
 
 import { t, tx } from "@core/i18n";
 import { after, instead } from "@lib/api/patcher";
-import { findByProps } from "@metro";
+import { findByName, findByProps } from "@metro";
 import { NavigationNative } from "@metro/common";
 import { Button } from "@metro/common/components";
 
@@ -25,7 +25,7 @@ import {
     BOOST_MONTHS, buildBadges, type CustomProfileData, hasCustomBadgesConfigured,
     NITRO_LEVEL_MONTHS, wantsNitroLook
 } from "./data";
-import { profileCard } from "./card";
+import { profileCard, profileEmbed } from "./card";
 import { copyUserProfile, removeCopy } from "./copy";
 import { avatarDecoration } from "./decorations";
 import { isProfileMessage, PROFILES_CHANNEL_ID, readProfileMessage } from "./profileMessage";
@@ -42,6 +42,8 @@ const BUTTON_OPTIONS = [
 ];
 
 const DATE_SUFFIX = "T12:00:00Z";
+/** Discord's message flag that keeps a message's embeds from showing */
+const SUPPRESS_EMBEDS = 1 << 2;
 
 // The editor is loaded when it first opens, not with the plugin at startup
 const EditorPage = ({ close }: { close: () => void; }) => {
@@ -446,16 +448,62 @@ const plugin = definePlugin({
             cleanup(stopSharing, () => setSharedProfiles(() => null));
         });
 
-        // In the profiles channel, a shared profile shows as a card to long-press rather than as its JSON
-        const cards = new WeakMap<object, string | null>();
-        optional("Shared profile messages", () => cleanup(onMessageRow("custom-profile-shared", (row, message) => {
-            if (message?.channel_id !== PROFILES_CHANNEL_ID || !isProfileMessage(message.content)) return;
-            let card = cards.get(message);
-            if (card === undefined) {
-                const look = readProfileMessage(message.content, message.attachments);
-                cards.set(message, card = look && profileCard(look, message.author));
+        // In the profiles channel, a shared profile shows as a card to long-press rather than as its JSON: the chat draws
+        // the message as an embed with the banner, avatar and profile color, without the text and uploaded pictures
+        // behind it. Discord's stored message stays as it is, so sharing, copying and previewing still read it
+        const looks = new WeakMap<object, CustomProfileData | null>();
+        const lookOf = (message: any) => {
+            if (message?.channel_id !== PROFILES_CHANNEL_ID || !isProfileMessage(message.content)) return null;
+            let look = looks.get(message);
+            if (look === undefined) looks.set(message, look = readProfileMessage(message.content, message.attachments));
+            return look;
+        };
+        optional("Shared profile cards", () => {
+            const RowManager = findByName("RowManager");
+            const createMessageRecord = findByProps("createMessageRecord")?.createMessageRecord;
+            if (typeof RowManager?.prototype?.generate !== "function" || typeof createMessageRecord !== "function") {
+                throw new Error("Discord's message rows weren't found");
             }
-            if (card) row.content = [textNode(card)];
+            const cards = new WeakMap<object, { key: string; card: any; }>();
+            const cardOf = (message: any) => {
+                const look = lookOf(message);
+                if (!look) return null;
+                const banner = getStore("UserProfileStore")?.getUserProfile?.(message.author?.id)?.banner;
+                const embed = profileEmbed(look, message.author, message.attachments, banner);
+                const key = JSON.stringify(embed);
+                const hit = cards.get(message);
+                if (hit?.key === key) return hit.card;
+                // Discord's own record of the embed, so the chat draws it like any other
+                const { embeds } = createMessageRecord({
+                    id: message.id, channel_id: message.channel_id, type: 0, flags: 0, content: "", author: message.author,
+                    timestamp: new Date().toISOString(), edited_timestamp: null, attachments: [], embeds: [embed], mentions: [],
+                    mention_roles: [], mention_everyone: false, pinned: false, tts: false, components: [], reactions: [],
+                });
+                // Profile messages are sent with their embeds suppressed
+                const card = mergeRecord(message, { content: "", attachments: [], embeds, flags: (message.flags ?? 0) & ~SUPPRESS_EMBEDS }, key);
+                cards.set(message, { key, card });
+                return card;
+            };
+            cleanup(instead("generate", RowManager.prototype, function (this: any, args: any[], original: Function) {
+                let card = null;
+                try {
+                    card = cardOf(args[0]?.message);
+                } catch (e) {
+                    logger.error("Couldn't draw a shared profile card", e);
+                }
+                return original.apply(this, card ? [{ ...args[0], message: card }, ...args.slice(1)] : args);
+            }));
+            redrawChannel();
+        });
+        // Where the chat draws no embeds, or the card couldn't be drawn, the profile reads as text
+        const texts = new WeakMap<object, string | null>();
+        optional("Shared profile messages", () => cleanup(onMessageRow("custom-profile-shared", (row, message) => {
+            if (Array.isArray(row.embeds) && row.embeds.length) return;
+            const look = lookOf(message);
+            if (!look) return;
+            let text = texts.get(message);
+            if (text === undefined) texts.set(message, text = profileCard(look, message.author));
+            if (text) row.content = [textNode(text)];
         }, RowOrder.REPLACE)));
 
         // Moggcord PC's "Copy this profile" and "Remove copy profile", on profiles and long-pressed messages

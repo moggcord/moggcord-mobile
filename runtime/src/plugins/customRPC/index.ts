@@ -8,6 +8,7 @@ import { tx } from "@core/i18n";
 
 import { definePlugin, onSettingChange } from "../api";
 import { ASSET_APP, externalAsset, setActivity } from "../shared/presence";
+import Images from "./Images";
 
 const ACTIVITY_TYPES = [
     { label: tx("Playing"), value: "0" },
@@ -29,9 +30,9 @@ export default definePlugin({
         name: { type: "string", label: tx("Name"), description: tx("The game or app name people see"), default: "Moggcord" },
         details: { type: "string", label: tx("Details"), description: tx("The first line under the name"), default: "" },
         state: { type: "string", label: tx("State"), description: tx("The second line under the name"), default: "" },
-        largeImage: { type: "string", label: tx("Large image"), description: tx("A link to an image"), placeholder: "https://…", default: "" },
+        largeImage: { type: "string", label: tx("Large image"), description: tx("A link to an image, or choose one from your phone below"), placeholder: "https://…", default: "" },
         largeText: { type: "string", label: tx("Large image text"), default: "" },
-        smallImage: { type: "string", label: tx("Small image"), description: tx("A link to an image"), placeholder: "https://…", default: "" },
+        smallImage: { type: "string", label: tx("Small image"), description: tx("A link to an image, or choose one from your phone below"), placeholder: "https://…", default: "" },
         smallText: { type: "string", label: tx("Small image text"), default: "" },
         showElapsed: { type: "boolean", label: tx("Show elapsed time"), description: tx("Show how long the activity has been going"), default: true },
         button1Text: { type: "string", label: tx("First button text"), default: "" },
@@ -40,6 +41,7 @@ export default definePlugin({
         button2Url: { type: "string", label: tx("Second button link"), placeholder: "https://…", default: "" },
         appId: { type: "string", label: tx("Application ID"), description: tx("Optional; a Discord application whose name and art to use. Image links work without one."), default: "" },
     },
+    SettingsComponent: Images,
     start({ store, cleanup, logger }) {
         const started = Date.now();
         let generation = 0;

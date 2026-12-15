@@ -281,12 +281,6 @@
         "es": "Un enlace a un sonido; déjalo vacío para no reproducir ninguno",
         "fr": "Un lien vers un son à jouer ; laissez vide pour aucun"
     },
-    "A link to an image": {
-        "tr": "Bir görselin bağlantısı",
-        "ru": "Ссылка на изображение",
-        "es": "Un enlace a una imagen",
-        "fr": "Un lien vers une image"
-    },
     "A little cat that runs to wherever you touch the screen.": {
         "tr": "Ekranda nereye dokunursan oraya koşan küçük bir kedi.",
         "ru": "Маленький кот, который бежит туда, где вы касаетесь экрана.",
@@ -11761,5 +11755,54 @@
         "es": "En Android. Los iPhone deslizan el cursor por sí solos.",
         "ru": "На Android. iPhone сам плавно двигает курсор.",
         "tr": "Android'de. iPhone'lar imleci kendisi kaydırır."
+    },
+    "Uploading the image…": {
+        "de": "Bild wird hochgeladen…",
+        "fr": "Envoi de l'image…",
+        "es": "Subiendo la imagen…",
+        "ru": "Загрузка изображения…",
+        "tr": "Görsel yükleniyor…"
+    },
+    "Choose an image": {
+        "de": "Bild auswählen",
+        "fr": "Choisir une image",
+        "es": "Elegir una imagen",
+        "ru": "Выбрать изображение",
+        "tr": "Görsel seç"
+    },
+    "Remove": {
+        "de": "Entfernen",
+        "fr": "Retirer",
+        "es": "Quitar",
+        "ru": "Убрать",
+        "tr": "Kaldır"
+    },
+    "Large image": {
+        "de": "Großes Bild",
+        "fr": "Grande image",
+        "es": "Imagen grande",
+        "ru": "Большое изображение",
+        "tr": "Büyük görsel"
+    },
+    "Small image": {
+        "de": "Kleines Bild",
+        "fr": "Petite image",
+        "es": "Imagen pequeña",
+        "ru": "Маленькое изображение",
+        "tr": "Küçük görsel"
+    },
+    "Images from your phone are uploaded to catbox.moe, so Discord can show them. Anyone with the link can see them, like everyone sees your status.": {
+        "de": "Bilder vom Handy werden auf catbox.moe hochgeladen, damit Discord sie anzeigen kann. Jeder mit dem Link kann sie sehen, so wie jeder deinen Status sieht.",
+        "fr": "Les images de ton téléphone sont envoyées sur catbox.moe pour que Discord puisse les afficher. Toute personne ayant le lien peut les voir, comme tout le monde voit ton statut.",
+        "es": "Las imágenes de tu teléfono se suben a catbox.moe para que Discord pueda mostrarlas. Cualquiera con el enlace puede verlas, igual que todos ven tu estado.",
+        "ru": "Изображения с телефона загружаются на catbox.moe, чтобы Discord мог их показать. Их может увидеть любой, у кого есть ссылка, как все видят твой статус.",
+        "tr": "Telefonundaki görseller, Discord gösterebilsin diye catbox.moe'ya yüklenir. Bağlantıya sahip herkes onları görebilir, tıpkı herkesin durumunu görmesi gibi."
+    },
+    "A link to an image, or choose one from your phone below": {
+        "de": "Ein Link zu einem Bild, oder wähl unten eins von deinem Handy aus",
+        "fr": "Un lien vers une image, ou choisis-en une de ton téléphone ci-dessous",
+        "es": "Un enlace a una imagen, o elige una de tu teléfono abajo",
+        "ru": "Ссылка на изображение или выбери его с телефона ниже",
+        "tr": "Bir görsel bağlantısı ya da aşağıdan telefonundan bir tane seç"
     }
 }

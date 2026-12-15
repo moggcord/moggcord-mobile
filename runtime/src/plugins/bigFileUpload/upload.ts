@@ -54,8 +54,8 @@ export const PICKER_OPTIONS = {
     presentationStyle: "pageSheet",
 };
 
-/** Asks the app's photo and video picker for a file, or only for videos; undefined when the user backs out */
-export function pickFile(mediaType: "mixed" | "video" = "mixed"): Promise<PickedFile | undefined> {
+/** Asks the app's photo and video picker for a file, or only for videos or photos; undefined when the user backs out */
+export function pickFile(mediaType: "mixed" | "video" | "photo" = "mixed"): Promise<PickedFile | undefined> {
     const picker = getNativeModule("ImagePickerManager");
     if (typeof picker?.launchImageLibrary !== "function") return Promise.reject(new Error(t("Couldn't open the photo picker")));
     return new Promise((resolve, reject) => picker.launchImageLibrary({ ...PICKER_OPTIONS, mediaType }, (res: any) => {

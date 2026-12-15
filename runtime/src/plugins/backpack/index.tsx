@@ -79,6 +79,8 @@ let anchor: Rect | null = null;
 /** Where the open bar is, so a touch elsewhere closes it */
 let shelfRect: Rect | null = null;
 let removeShelf: (() => void) | null = null;
+/** Where a touch on the bar began, to tell a tap on one of its buttons from scrolling it */
+let touchStart: { x: number; y: number; } | null = null;
 
 function openShelf(at: Rect) {
     anchor = at;
@@ -163,7 +165,15 @@ function Shelf() {
     return <View ref={layer} pointerEvents="box-none" style={StyleSheet.absoluteFill}
         onLayout={() => layer.current?.measureInWindow((x: number, y: number, width: number, height: number) => setScreen({ x, y, width, height }))}>
         {screen ? <View ref={bar} style={[styles.shelf, { backgroundColor: solidBackground(), bottom: screen.y + screen.height - anchor.y + 6 }]}
-            onLayout={() => bar.current?.measureInWindow((x: number, y: number, width: number, height: number) => shelfRect = { x, y, width, height })}>
+            onLayout={() => bar.current?.measureInWindow((x: number, y: number, width: number, height: number) => shelfRect = { x, y, width, height })}
+            onTouchStart={e => void (touchStart = { x: e.nativeEvent.pageX, y: e.nativeEvent.pageY })}
+            onTouchEnd={e => {
+                // A tap on a button closes the bar once the button has had the tap: what it opens, like a sheet,
+                // comes up under the bar, which is drawn over every screen
+                const start = touchStart;
+                touchStart = null;
+                if (start && Math.hypot(e.nativeEvent.pageX - start.x, e.nativeEvent.pageY - start.y) < 10) setTimeout(closeShelf, 120);
+            }}>
             <ScrollView horizontal showsHorizontalScrollIndicator={false} keyboardShouldPersistTaps="always" contentContainerStyle={styles.row}>
                 {inside.map(button => <button.render key={button.key} />)}
             </ScrollView>

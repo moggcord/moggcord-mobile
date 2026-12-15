@@ -146,6 +146,16 @@ test("Backpack is on by default and packs every shown chat bar button into one b
   touch(100, 700);
   touch(310, 750);
   assert.equal(overlays.size, 1, "touching the bar or the backpack leaves it open");
+  const finger = (x, y) => ({ nativeEvent: { pageX: x, pageY: y } });
+  shelf.props.onTouchStart(finger(100, 700));
+  shelf.props.onTouchEnd(finger(160, 702));
+  assert.equal(overlays.size, 1, "scrolling the bar leaves it open");
+  shelf.props.onTouchStart(finger(100, 700));
+  shelf.props.onTouchEnd(finger(102, 701));
+  assert.equal(overlays.size, 0, "tapping a button in it closes it, so what the button opens isn't under the bar");
+  render(bar.type, bar.props).props.children.props.onPress();
+  render([...overlays.values()][0], {});
+  assert.equal(overlays.size, 1);
   touch(100, 400);
   assert.equal(overlays.size, 0, "touching anywhere else closes it");
 

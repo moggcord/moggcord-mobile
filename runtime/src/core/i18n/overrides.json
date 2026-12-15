@@ -11597,5 +11597,124 @@
         "es": "Esta versión de Discord no puede guardar archivos",
         "ru": "Эта версия Discord не умеет сохранять файлы",
         "tr": "Discord'un bu sürümü dosya kaydedemiyor"
+    },
+    "The AI is getting too many questions right now. Wait a moment and ask again.": {
+        "de": "Die KI bekommt gerade zu viele Fragen. Warte kurz und frag noch mal.",
+        "fr": "L'IA reçoit trop de questions en ce moment. Attends un peu et redemande.",
+        "es": "La IA está recibiendo demasiadas preguntas ahora mismo. Espera un momento y vuelve a preguntar.",
+        "ru": "Сейчас ИИ получает слишком много вопросов. Подожди немного и спроси снова.",
+        "tr": "Yapay zekâya şu anda çok fazla soru geliyor. Biraz bekle ve tekrar sor."
+    },
+    "The AI answered with an error: {error}": {
+        "de": "Die KI hat mit einem Fehler geantwortet: {error}",
+        "fr": "L'IA a répondu par une erreur : {error}",
+        "es": "La IA respondió con un error: {error}",
+        "ru": "ИИ ответил ошибкой: {error}",
+        "tr": "Yapay zekâ bir hatayla yanıt verdi: {error}"
+    },
+    "Ask an AI anything with /ki or /askai, with a free Google Gemini key or your own service": {
+        "de": "Frag eine KI alles mit /ki oder /askai, mit einem kostenlosen Google-Gemini-Key oder deinem eigenen Dienst",
+        "fr": "Pose n'importe quelle question à une IA avec /ki ou /askai, avec une clé Google Gemini gratuite ou ton propre service",
+        "es": "Pregunta lo que quieras a una IA con /ki o /askai, con una clave gratuita de Google Gemini o tu propio servicio",
+        "ru": "Спрашивай ИИ о чём угодно через /ki или /askai — с бесплатным ключом Google Gemini или своим сервисом",
+        "tr": "/ki veya /askai ile bir yapay zekâya her şeyi sor; ücretsiz bir Google Gemini anahtarıyla ya da kendi hizmetinle"
+    },
+    "Service": {
+        "de": "Dienst",
+        "fr": "Service",
+        "es": "Servicio",
+        "ru": "Сервис",
+        "tr": "Hizmet"
+    },
+    "Google Gemini (free key)": {
+        "de": "Google Gemini (kostenloser Key)",
+        "fr": "Google Gemini (clé gratuite)",
+        "es": "Google Gemini (clave gratuita)",
+        "ru": "Google Gemini (бесплатный ключ)",
+        "tr": "Google Gemini (ücretsiz anahtar)"
+    },
+    "Other (OpenAI-compatible)": {
+        "de": "Anderer (OpenAI-kompatibel)",
+        "fr": "Autre (compatible OpenAI)",
+        "es": "Otro (compatible con OpenAI)",
+        "ru": "Другой (совместимый с OpenAI)",
+        "tr": "Diğer (OpenAI uyumlu)"
+    },
+    "For Gemini, get one for free at aistudio.google.com/apikey. It stays on this phone.": {
+        "de": "Für Gemini bekommst du einen kostenlos auf aistudio.google.com/apikey. Er bleibt auf diesem Handy.",
+        "fr": "Pour Gemini, obtiens-en une gratuitement sur aistudio.google.com/apikey. Elle reste sur ce téléphone.",
+        "es": "Para Gemini, consigue una gratis en aistudio.google.com/apikey. Se queda en este teléfono.",
+        "ru": "Для Gemini его можно бесплатно получить на aistudio.google.com/apikey. Он остаётся на этом телефоне.",
+        "tr": "Gemini için aistudio.google.com/apikey adresinden ücretsiz alabilirsin. Bu telefonda kalır."
+    },
+    "Model": {
+        "de": "Modell",
+        "fr": "Modèle",
+        "es": "Modelo",
+        "ru": "Модель",
+        "tr": "Model"
+    },
+    "Leave it empty for the service's usual model": {
+        "de": "Leer lassen für das übliche Modell des Dienstes",
+        "fr": "Laisse vide pour le modèle habituel du service",
+        "es": "Déjalo vacío para usar el modelo habitual del servicio",
+        "ru": "Оставь пустым, чтобы использовать обычную модель сервиса",
+        "tr": "Hizmetin olağan modeli için boş bırak"
+    },
+    "Only for \"Other\"": {
+        "de": "Nur für „Anderer“",
+        "fr": "Uniquement pour « Autre »",
+        "es": "Solo para «Otro»",
+        "ru": "Только для «Другой»",
+        "tr": "Yalnızca \"Diğer\" için"
+    },
+    "Add an API key in AskAI's settings first. A Gemini key is free: {link}": {
+        "de": "Trag zuerst einen API-Key in den Einstellungen von AskAI ein. Ein Gemini-Key ist kostenlos: {link}",
+        "fr": "Ajoute d'abord une clé API dans les paramètres d'AskAI. Une clé Gemini est gratuite : {link}",
+        "es": "Primero añade una clave API en los ajustes de AskAI. Una clave de Gemini es gratis: {link}",
+        "ru": "Сначала добавь API-ключ в настройках AskAI. Ключ Gemini бесплатный: {link}",
+        "tr": "Önce AskAI ayarlarına bir API anahtarı ekle. Gemini anahtarı ücretsiz: {link}"
+    },
+    "Add the service's API address in AskAI's settings first.": {
+        "de": "Trag zuerst die API-Adresse des Dienstes in den Einstellungen von AskAI ein.",
+        "fr": "Ajoute d'abord l'adresse API du service dans les paramètres d'AskAI.",
+        "es": "Primero añade la dirección API del servicio en los ajustes de AskAI.",
+        "ru": "Сначала добавь API-адрес сервиса в настройках AskAI.",
+        "tr": "Önce hizmetin API adresini AskAI ayarlarına ekle."
+    },
+    "That question is too long. Keep it under {count} characters.": {
+        "de": "Die Frage ist zu lang. Bleib unter {count} Zeichen.",
+        "fr": "Cette question est trop longue. Reste sous {count} caractères.",
+        "es": "Esa pregunta es demasiado larga. Mantenla por debajo de {count} caracteres.",
+        "ru": "Вопрос слишком длинный. Уложись в {count} символов.",
+        "tr": "Bu soru çok uzun. {count} karakterin altında tut."
+    },
+    "Couldn't reach the AI. Check your connection and try again.": {
+        "de": "Die KI ist nicht erreichbar. Prüf deine Verbindung und versuch es noch mal.",
+        "fr": "Impossible de joindre l'IA. Vérifie ta connexion et réessaie.",
+        "es": "No se pudo contactar con la IA. Revisa tu conexión e inténtalo de nuevo.",
+        "ru": "Не удалось связаться с ИИ. Проверь подключение и попробуй снова.",
+        "tr": "Yapay zekâya ulaşılamadı. Bağlantını kontrol edip tekrar dene."
+    },
+    "The AI gave no answer. Try asking differently.": {
+        "de": "Die KI hat nicht geantwortet. Versuch es anders zu fragen.",
+        "fr": "L'IA n'a pas répondu. Essaie de poser la question autrement.",
+        "es": "La IA no dio respuesta. Prueba a preguntar de otra forma.",
+        "ru": "ИИ не ответил. Попробуй спросить по-другому.",
+        "tr": "Yapay zekâ yanıt vermedi. Farklı şekilde sormayı dene."
+    },
+    "Send the question and answer to the chat instead of only showing them to you": {
+        "de": "Frage und Antwort in den Chat senden, statt sie nur dir zu zeigen",
+        "fr": "Envoyer la question et la réponse dans le chat au lieu de seulement te les montrer",
+        "es": "Enviar la pregunta y la respuesta al chat en lugar de mostrártelas solo a ti",
+        "ru": "Отправить вопрос и ответ в чат, а не только показать их тебе",
+        "tr": "Soruyu ve yanıtı yalnızca sana göstermek yerine sohbete gönder"
+    },
+    "Ask an AI something": {
+        "de": "Frag eine KI etwas",
+        "fr": "Demande quelque chose à une IA",
+        "es": "Pregúntale algo a una IA",
+        "ru": "Спроси что-нибудь у ИИ",
+        "tr": "Bir yapay zekâya bir şey sor"
     }
 }

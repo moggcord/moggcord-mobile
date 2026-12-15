@@ -19,7 +19,7 @@ Publishing a GitHub release publishes the in-app update. The **Publish in-app up
 3. It commits the runtime to the `updates` branch and waits until raw.githubusercontent.com serves it, then commits the two manifests. It refuses to change a published runtime or to offer an older version than the one that's out.
 4. It waits until both manifests offer the new version. raw.githubusercontent.com keeps files for up to five minutes.
 
-To publish a release again, run the workflow by hand with its tag. A release therefore needs its version set in `package.json`, passing tests, and both native artifacts from GitHub Actions attached under the names above.
+A release can go out with the APK first, when GitHub has no Mac free for the iOS build: the workflow then publishes the update for Android alone and warns. Once the iOS kit is attached, run the workflow by hand with the tag to publish it for iOS too; Android keeps its manifest. To publish a release again, run the workflow by hand with its tag. A release therefore needs its version set in `package.json`, passing tests, and both native artifacts from GitHub Actions attached under the names above.
 
 Keep a copy of the private key outside the repository, like in a password manager. Losing it requires a new key in `ios/UpdatePublicKey.h`, new loaders, and every user installing one of them once, as 0.5.8 did. Never replace the key merely to publish a normal update.
 

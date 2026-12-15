@@ -166,7 +166,9 @@ jobs:
   ios:
     name: iOS loader
     runs-on: macos-15
-    timeout-minutes: 15
+    # The time waiting for a Mac counts too, and GitHub sometimes has none free for a while: the build takes 5 to 7
+    # minutes, the rest is for that wait, which a restart would only begin again
+    timeout-minutes: 60
     needs: shared
     steps:
       - uses: actions/checkout@v7.0.1

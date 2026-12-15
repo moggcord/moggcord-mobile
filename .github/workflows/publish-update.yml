@@ -2,7 +2,8 @@
 #
 # Takes moggcord-mobile.js from the release's Android APK, checks that the iOS kit carries the same file, signs it
 # for both platforms with the MOGGCORD_UPDATE_SIGNING_KEY secret and commits it to the `updates` branch, which the
-# apps read through raw.githubusercontent.com. The runtime goes up first and the manifests only once it is served,
+# apps read through raw.githubusercontent.com. A release that has no iOS kit yet, because GitHub had no Mac free for
+# its build, goes out for Android alone: run this workflow by hand with its tag once the kit is attached, for iOS. The runtime goes up first and the manifests only once it is served,
 # so the apps never see an update whose download is missing. See docs/in-app-updates.md.
 name: Publish in-app update
 
@@ -51,17 +52,26 @@ jobs:
       - name: Take the runtime from the release
         run: |
           [[ "$(node -p 'require("./package.json").version')" == "$VERSION" ]] || { echo "::error::package.json at $TAG isn't $VERSION."; exit 1; }
-          gh release download "$TAG" -R "$GITHUB_REPOSITORY" -D "$RUNNER_TEMP/release" \
-            -p Moggcord-Android.apk -p "Moggcord-Mobile-iOS-$TAG-kit.zip"
+          kit="Moggcord-Mobile-iOS-$TAG-kit.zip"
+          gh release download "$TAG" -R "$GITHUB_REPOSITORY" -D "$RUNNER_TEMP/release" -p Moggcord-Android.apk
           mkdir -p dist
           unzip -p "$RUNNER_TEMP/release/Moggcord-Android.apk" assets/moggcord-mobile.js > dist/moggcord-mobile.js
-          unzip -p "$RUNNER_TEMP/release/Moggcord-Mobile-iOS-$TAG-kit.zip" MoggcordMobile.dylib > "$RUNNER_TEMP/MoggcordMobile.dylib"
+          platforms="android"
+          if gh release view "$TAG" -R "$GITHUB_REPOSITORY" --json assets --jq '.assets[].name' | grep -qxF "$kit"; then
+            gh release download "$TAG" -R "$GITHUB_REPOSITORY" -D "$RUNNER_TEMP/release" -p "$kit"
+            unzip -p "$RUNNER_TEMP/release/$kit" MoggcordMobile.dylib > "$RUNNER_TEMP/MoggcordMobile.dylib"
+            platforms="ios android"
+          else
+            echo "::warning::$TAG has no iOS kit yet, so only Android gets the update. Run this workflow with $TAG once it's attached."
+          fi
+          echo "PLATFORMS=$platforms" >> "$GITHUB_ENV"
           node --input-type=module -e '
             import fs from "node:fs";
             const js = fs.readFileSync("dist/moggcord-mobile.js");
-            if (!js.length || !fs.readFileSync(process.argv[1]).includes(js)) throw new Error("The iOS kit carries another runtime than the APK.");
+            if (!js.length) throw new Error("The APK carries no runtime.");
+            if (process.argv[1] && !fs.readFileSync(process.argv[1]).includes(js)) throw new Error("The iOS kit carries another runtime than the APK.");
             if (!js.includes(`"${process.env.VERSION}"`)) throw new Error("The runtime is not version " + process.env.VERSION + ".");
-          ' "$RUNNER_TEMP/MoggcordMobile.dylib"
+          ' "$([[ "$platforms" == *ios* ]] && echo "$RUNNER_TEMP/MoggcordMobile.dylib")"
           sha256sum dist/moggcord-mobile.js
 
       - name: Sign for iOS and Android
@@ -80,7 +90,9 @@ jobs:
           trap 'rm -f "$key"' EXIT
           python="$RUNNER_TEMP/venv/bin/python"
           # The script refuses a key that doesn't match ios/UpdatePublicKey.h, which both loaders are built with
-          "$python" scripts/sign-mobile-update.py --key "$key" --output "$RUNNER_TEMP/ios-manifest.json"
+          if [[ "$PLATFORMS" == *ios* ]]; then
+            "$python" scripts/sign-mobile-update.py --key "$key" --output "$RUNNER_TEMP/ios-manifest.json"
+          fi
           "$python" scripts/sign-mobile-update.py --key "$key" --platform android \
             --discord-build "$ANDROID_DISCORD_BUILD" --output "$RUNNER_TEMP/android-manifest.json"
 
@@ -96,7 +108,7 @@ jobs:
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
 
           # Never offer an older version than the one that's out
-          for platform in ios android; do
+          for platform in $PLATFORMS; do
             if [[ -f "$platform/manifest.json" ]]; then
               node -e '
                 const [file, wanted] = process.argv.slice(1);
@@ -109,7 +121,7 @@ jobs:
           done
 
           # Versioned runtimes never change once published
-          for platform in ios android; do
+          for platform in $PLATFORMS; do
             file="$platform/$VERSION/moggcord-mobile.js"
             if [[ -e "$file" ]]; then
               cmp -s "$file" ../dist/moggcord-mobile.js || { echo "::error::$file is already published with other content."; exit 1; }
@@ -125,7 +137,7 @@ jobs:
           fi
 
           expected="$(sha256sum ../dist/moggcord-mobile.js | cut -d' ' -f1)"
-          for platform in ios android; do
+          for platform in $PLATFORMS; do
             url="$ORIGIN$platform/$VERSION/moggcord-mobile.js"
             for attempt in $(seq 1 40); do
               served="$(curl -fsSL "$url" | sha256sum | cut -d' ' -f1 || true)"
@@ -136,9 +148,18 @@ jobs:
             echo "$url is served."
           done
 
-          cp "$RUNNER_TEMP/ios-manifest.json" ios/manifest.json
-          cp "$RUNNER_TEMP/android-manifest.json" android/manifest.json
-          git add ios/manifest.json android/manifest.json
+          for platform in $PLATFORMS; do
+            # A platform that already offers this version keeps its manifest: running again for iOS changes no Android
+            if [[ -f "$platform/manifest.json" ]] && node -e '
+              const [file, wanted] = process.argv.slice(1);
+              process.exit(JSON.parse(Buffer.from(JSON.parse(require("fs").readFileSync(file, "utf8")).payload, "base64")).version === wanted ? 0 : 1);
+            ' "$platform/manifest.json" "$VERSION"; then
+              echo "$platform already offers $VERSION."
+              continue
+            fi
+            cp "$RUNNER_TEMP/$platform-manifest.json" "$platform/manifest.json"
+            git add "$platform/manifest.json"
+          done
           if ! git diff --cached --quiet; then
             git commit -q -m "Offer $VERSION as the in-app update"
             git push -q origin HEAD:updates
@@ -147,7 +168,7 @@ jobs:
       - name: Check that the apps are offered the update
         run: |
           # raw.githubusercontent.com keeps files for up to five minutes
-          for platform in ios android; do
+          for platform in $PLATFORMS; do
             for attempt in $(seq 1 50); do
               live="$(curl -fsSL "$ORIGIN$platform/manifest.json" | node -e '
                 let text = ""; process.stdin.on("data", d => text += d).on("end", () => {

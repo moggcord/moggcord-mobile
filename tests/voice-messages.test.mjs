@@ -390,3 +390,29 @@ test("a downloaded voice message is saved in the format picked", async () => {
   assert.deepEqual(Array.from(bytes[2]), Array.from(voice.bytes), "the original is the file as it was");
   assert.equal(w.toasts.at(-1), "Saved");
 });
+
+test("a gallery video handed over as a content:// link is read through Android's content resolver, not as a file", async () => {
+  const w = world();
+  const opened = [];
+  w.globals.fetch = async url => {
+    opened.push(url);
+    return { blob: async () => ({ bytes: "video" }) };
+  };
+  w.globals.FileReader = class {
+    readAsDataURL(blob) {
+      this.result = blob.bytes === "video" ? "data:video/mp4;base64,T2dnUw==" : "data:,";
+      this.onload();
+    }
+  };
+  const uri = "content://media/external/video/media/20";
+  const { module } = await startPlugin(VOICE, Object.assign(w, {
+    modules: (base => () => base({
+      "../bigFileUpload/upload": { pickFile: async () => ({ uri, name: "clip.mp4", type: "video/mp4", size: 4 }) },
+      "@lib/api/native/modules": { NativeFileModule: { readFile: async path => { throw new Error(`${path}: open failed: ENOENT`); } } },
+    }))(w.modules),
+  }));
+  const picked = await module.pickSound("gallery");
+  assert.equal(opened[0], uri);
+  assert.equal(picked.name, "clip.mp4");
+  same([...picked.bytes], [79, 103, 103, 83]);
+});

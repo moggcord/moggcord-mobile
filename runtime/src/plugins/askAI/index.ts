@@ -7,7 +7,8 @@
 import { t, tx } from "@core/i18n";
 
 import { definePlugin } from "../api";
-import { botMessage, command, type CommandArgs, type CommandOption } from "../hooks";
+import { botMessage, command, type CommandArgs, type CommandOption, send as sendMessage } from "../hooks";
+import { prompt } from "../ui/dialogs";
 
 export const PROVIDERS: Record<string, { url: string; model: string; keyPage: string; }> = {
     gemini: { url: "https://generativelanguage.googleapis.com/v1beta/openai", model: "gemini-flash-latest", keyPage: "https://aistudio.google.com/apikey" },
@@ -83,26 +84,38 @@ export default definePlugin({
         system: { type: "string", label: tx("Instructions"), description: tx("How it should answer"), default: "Answer briefly, in the language of the question. Discord markdown is supported.", multiline: true },
     },
     start({ store, cleanup }) {
-        const run = async ({ question, send }: CommandArgs, ctx: { channel: { id: string; }; }) => {
-            const text = String(question ?? "").trim();
-            if (!text) return;
-            if (!store.apiKey.trim()) {
-                const page = PROVIDERS[store.provider]?.keyPage ?? PROVIDERS.gemini.keyPage;
-                return botMessage(ctx.channel.id, t("Add an API key in AskAI's settings first. A Gemini key is free: {link}", { link: page }));
-            }
-            if (store.provider === "custom" && !/^https?:\/\//.test(store.customUrl.trim())) return botMessage(ctx.channel.id, t("Add the service's API address in AskAI's settings first."));
-            if (text.length > MAX_QUESTION) return botMessage(ctx.channel.id, t("That question is too long. Keep it under {count} characters.", { count: MAX_QUESTION }));
-            botMessage(ctx.channel.id, t("Thinking…"));
+        const respond = async (text: string, toChat: boolean, channelId: string) => {
+            botMessage(channelId, t("Thinking…"));
             let answer: string;
             try {
                 answer = await ask(text, store);
             } catch (e) {
-                if (e instanceof AskError) return botMessage(ctx.channel.id, e.message);
-                return botMessage(ctx.channel.id, t("Couldn't reach the AI. Check your connection and try again."));
+                if (e instanceof AskError) return botMessage(channelId, e.message);
+                return botMessage(channelId, t("Couldn't reach the AI. Check your connection and try again."));
             }
-            if (!answer) return botMessage(ctx.channel.id, t("The AI gave no answer. Try asking differently."));
-            if (send) return chatMessage(text, answer);
-            botMessage(ctx.channel.id, answer.slice(0, MAX_MESSAGE));
+            if (!answer) return botMessage(channelId, t("The AI gave no answer. Try asking differently."));
+            if (toChat) sendMessage(channelId, chatMessage(text, answer));
+            else botMessage(channelId, answer.slice(0, MAX_MESSAGE));
+        };
+        const run = async ({ question, send }: CommandArgs, ctx: { channel: { id: string; }; }) => {
+            const text = String(question ?? "").trim();
+            const channelId = ctx.channel.id;
+            if (!text) return;
+            if (text.length > MAX_QUESTION) return botMessage(channelId, t("That question is too long. Keep it under {count} characters.", { count: MAX_QUESTION }));
+            if (store.provider === "custom" && !/^https?:\/\//.test(store.customUrl.trim())) return botMessage(channelId, t("Add the service's API address in AskAI's settings first."));
+            if (store.apiKey.trim()) return respond(text, Boolean(send), channelId);
+            // No key yet: asked for right here, so it can't end up in another plugin's settings, then the question is answered
+            const page = PROVIDERS[store.provider]?.keyPage ?? PROVIDERS.gemini.keyPage;
+            prompt({
+                title: t("Paste your API key"),
+                description: t("AskAI needs a key once; it's saved in AskAI's settings and stays on this phone. A Gemini key is free: {link}", { link: page }),
+                placeholder: "AIza… / sk-…",
+                confirm: t("Save and ask"),
+                onSubmit(key) {
+                    store.apiKey = key.trim();
+                    void respond(text, Boolean(send), channelId);
+                },
+            });
         };
         const options: CommandOption[] = [
             { name: "question", description: tx("Your question"), required: true },

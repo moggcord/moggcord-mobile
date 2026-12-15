@@ -9,7 +9,7 @@ const i18n = {
 
 /** Starts AskAI with stand-ins for Discord's commands and the network */
 async function askAI(settings = {}, respond = () => ({ status: 200, body: { choices: [{ message: { content: "Paris." } }] } })) {
-  const w = { commands: new Map(), bot: [], requests: [] };
+  const w = { commands: new Map(), bot: [], sent: [], prompts: [], requests: [] };
   const fetch = async (url, init) => {
     w.requests.push({ url, init, body: JSON.parse(init.body) });
     const { status, body } = await respond(url, init);
@@ -20,8 +20,10 @@ async function askAI(settings = {}, respond = () => ({ status: 200, body: { choi
     "../api": { definePlugin: definition => definition },
     "../hooks": {
       botMessage: (channel, text) => w.bot.push(text),
+      send: (channel, text) => w.sent.push([channel, text]),
       command(def) { w.commands.set(def.name, def); return () => w.commands.delete(def.name); }
-    }
+    },
+    "../ui/dialogs": { prompt: options => w.prompts.push(options) }
   }, { fetch });
   const plugin = module.default;
   const store = { ...Object.fromEntries(Object.entries(plugin.settings).map(([key, setting]) => [key, setting.default])), ...settings };
@@ -54,9 +56,12 @@ test("AskAI answers /ai with Google Gemini by default, only for you", async () =
 
 test("AskAI sends the question and answer to the chat when asked to", async () => {
   const { w } = await askAI({ apiKey: "k" });
-  assert.equal(await w.run("ai", { question: "Wie spät?\nJetzt", send: true }), "> Wie spät?\n> Jetzt\nParis.");
+  await w.run("ai", { question: "Wie spät?\nJetzt", send: true });
+  assert.deepEqual(w.sent, [["c1", "> Wie spät?\n> Jetzt\nParis."]]);
+  assert.deepEqual(w.bot, ["Thinking…"], "the answer isn't shown twice");
   const long = await askAI({ apiKey: "k" }, () => ({ status: 200, body: { choices: [{ message: { content: "x".repeat(5000) } }] } }));
-  assert.equal((await long.w.run("ai", { question: "a", send: true })).length, 2000, "within Discord's limit");
+  await long.w.run("ai", { question: "a", send: true });
+  assert.equal(long.w.sent[0][1].length, 2000, "within Discord's limit");
 });
 
 test("AskAI uses the chosen service, model and address", async () => {
@@ -73,12 +78,8 @@ test("AskAI uses the chosen service, model and address", async () => {
 });
 
 test("AskAI explains what's missing or wrong instead of failing quietly", async () => {
-  const noKey = await askAI();
-  await noKey.w.run("ai", { question: "hi" });
-  assert.deepEqual(noKey.w.bot, ["Add an API key in AskAI's settings first. A Gemini key is free: https://aistudio.google.com/apikey"]);
-  assert.equal(noKey.w.requests.length, 0);
 
-  const noUrl = await askAI({ apiKey: "k", provider: "custom" });
+  const noUrl = await askAI({ provider: "custom" });
   await noUrl.w.run("ai", { question: "hi" });
   assert.deepEqual(noUrl.w.bot, ["Add the service's API address in AskAI's settings first."]);
 
@@ -101,4 +102,23 @@ test("AskAI explains what's missing or wrong instead of failing quietly", async 
   const empty = await askAI({ apiKey: "k" }, () => ({ status: 200, body: { choices: [] } }));
   await empty.w.run("ai", { question: "hi" });
   assert.match(empty.w.bot[1], /no answer/);
+});
+
+test("AskAI asks for the key right where you ask, saves it to its settings and then answers", async () => {
+  const { w, store } = await askAI();
+  await w.run("ai", { question: "Was ist 2+2?", send: true });
+  assert.equal(w.requests.length, 0, "nothing goes out without a key");
+  assert.equal(w.prompts.length, 1);
+  const [dialog] = w.prompts;
+  assert.equal(dialog.title, "Paste your API key");
+  assert.match(dialog.description, /https:\/\/aistudio\.google\.com\/apikey/);
+  await dialog.onSubmit("  AIza-pasted \n");
+  assert.equal(store.apiKey, "AIza-pasted", "kept in AskAI's own settings");
+  await new Promise(resolve => setImmediate(resolve));
+  assert.equal(w.requests[0].init.headers.Authorization, "Bearer AIza-pasted");
+  assert.deepEqual(w.sent, [["c1", "> Was ist 2+2?\nParis."]]);
+
+  await w.run("ai", { question: "Noch was" });
+  assert.equal(w.prompts.length, 1, "asked only once");
+  assert.equal(w.bot.at(-1), "Paris.");
 });

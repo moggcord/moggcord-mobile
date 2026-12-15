@@ -11668,13 +11668,6 @@
         "ru": "Только для «Другой»",
         "tr": "Yalnızca \"Diğer\" için"
     },
-    "Add an API key in AskAI's settings first. A Gemini key is free: {link}": {
-        "de": "Trag zuerst einen API-Key in den Einstellungen von AskAI ein. Ein Gemini-Key ist kostenlos: {link}",
-        "fr": "Ajoute d'abord une clé API dans les paramètres d'AskAI. Une clé Gemini est gratuite : {link}",
-        "es": "Primero añade una clave API en los ajustes de AskAI. Una clave de Gemini es gratis: {link}",
-        "ru": "Сначала добавь API-ключ в настройках AskAI. Ключ Gemini бесплатный: {link}",
-        "tr": "Önce AskAI ayarlarına bir API anahtarı ekle. Gemini anahtarı ücretsiz: {link}"
-    },
     "Add the service's API address in AskAI's settings first.": {
         "de": "Trag zuerst die API-Adresse des Dienstes in den Einstellungen von AskAI ein.",
         "fr": "Ajoute d'abord l'adresse API du service dans les paramètres d'AskAI.",
@@ -11716,5 +11709,26 @@
         "es": "Pregúntale algo a una IA",
         "ru": "Спроси что-нибудь у ИИ",
         "tr": "Bir yapay zekâya bir şey sor"
+    },
+    "Paste your API key": {
+        "de": "API-Key einfügen",
+        "fr": "Colle ta clé API",
+        "es": "Pega tu clave API",
+        "ru": "Вставь свой API-ключ",
+        "tr": "API anahtarını yapıştır"
+    },
+    "AskAI needs a key once; it's saved in AskAI's settings and stays on this phone. A Gemini key is free: {link}": {
+        "de": "AskAI braucht einmal einen Key. Er wird in den Einstellungen von AskAI gespeichert und bleibt auf diesem Handy. Ein Gemini-Key ist kostenlos: {link}",
+        "fr": "AskAI a besoin d'une clé une seule fois ; elle est enregistrée dans les paramètres d'AskAI et reste sur ce téléphone. Une clé Gemini est gratuite : {link}",
+        "es": "AskAI necesita una clave una sola vez; se guarda en los ajustes de AskAI y se queda en este teléfono. Una clave de Gemini es gratis: {link}",
+        "ru": "AskAI нужен ключ один раз: он сохраняется в настройках AskAI и остаётся на этом телефоне. Ключ Gemini бесплатный: {link}",
+        "tr": "AskAI'nin bir kez anahtara ihtiyacı var; AskAI ayarlarına kaydedilir ve bu telefonda kalır. Gemini anahtarı ücretsiz: {link}"
+    },
+    "Save and ask": {
+        "de": "Speichern und fragen",
+        "fr": "Enregistrer et demander",
+        "es": "Guardar y preguntar",
+        "ru": "Сохранить и спросить",
+        "tr": "Kaydet ve sor"
     }
 }

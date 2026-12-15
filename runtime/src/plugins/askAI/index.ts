@@ -1,6 +1,6 @@
 /* Copyright (c) 2026 Moggcord contributors. SPDX-License-Identifier: GPL-3.0-or-later */
 /*
- * Ask an AI something with /ki or /askai. Google Gemini is the default: its key is free from Google AI Studio and needs
+ * Ask an AI something with /ai. Google Gemini is the default: its key is free from Google AI Studio and needs
  * no payment details. OpenAI, OpenRouter or any other OpenAI-compatible service work as well.
  */
 
@@ -65,7 +65,7 @@ export function chatMessage(question: string, answer: string) {
 export default definePlugin({
     id: "moggcord.ask-ai",
     name: "AskAI",
-    description: tx("Ask an AI anything with /ki or /askai, with a free Google Gemini key or your own service"),
+    description: tx("Ask an AI anything with /ai, with a free Google Gemini key or your own service"),
     icon: "SparklesIcon",
     tags: ["Utility", "Fun"],
     settings: {
@@ -109,8 +109,7 @@ export default definePlugin({
             { name: "send", description: tx("Send the question and answer to the chat instead of only showing them to you"), type: "boolean" },
         ];
         cleanup(
-            command({ name: "ki", description: tx("Ask an AI something"), options, run }),
-            command({ name: "askai", description: tx("Ask an AI something"), options, run }),
+            command({ name: "ai", description: tx("Ask an AI something"), options, run }),
         );
     },
 });

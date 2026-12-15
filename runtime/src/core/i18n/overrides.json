@@ -11612,12 +11612,12 @@
         "ru": "ИИ ответил ошибкой: {error}",
         "tr": "Yapay zekâ bir hatayla yanıt verdi: {error}"
     },
-    "Ask an AI anything with /ki or /askai, with a free Google Gemini key or your own service": {
-        "de": "Frag eine KI alles mit /ki oder /askai, mit einem kostenlosen Google-Gemini-Key oder deinem eigenen Dienst",
-        "fr": "Pose n'importe quelle question à une IA avec /ki ou /askai, avec une clé Google Gemini gratuite ou ton propre service",
-        "es": "Pregunta lo que quieras a una IA con /ki o /askai, con una clave gratuita de Google Gemini o tu propio servicio",
-        "ru": "Спрашивай ИИ о чём угодно через /ki или /askai — с бесплатным ключом Google Gemini или своим сервисом",
-        "tr": "/ki veya /askai ile bir yapay zekâya her şeyi sor; ücretsiz bir Google Gemini anahtarıyla ya da kendi hizmetinle"
+    "Ask an AI anything with /ai, with a free Google Gemini key or your own service": {
+        "de": "Frag eine KI alles mit /ai, mit einem kostenlosen Google-Gemini-Key oder deinem eigenen Dienst",
+        "fr": "Pose n'importe quelle question à une IA avec /ai, avec une clé Google Gemini gratuite ou ton propre service",
+        "es": "Pregunta lo que quieras a una IA con /ai, con una clave gratuita de Google Gemini o tu propio servicio",
+        "ru": "Спрашивай ИИ о чём угодно через /ai — с бесплатным ключом Google Gemini или своим сервисом",
+        "tr": "/ai ile bir yapay zekâya her şeyi sor; ücretsiz bir Google Gemini anahtarıyla ya da kendi hizmetinle"
     },
     "Service": {
         "de": "Dienst",

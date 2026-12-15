@@ -32,13 +32,13 @@ async function askAI(settings = {}, respond = () => ({ status: 200, body: { choi
   return { w, plugin, module, store };
 }
 
-test("AskAI answers /ki and /askai with Google Gemini by default, only for you", async () => {
+test("AskAI answers /ai with Google Gemini by default, only for you", async () => {
   const { w, plugin, store } = await askAI({ apiKey: "AIza-test" });
   assert.equal(plugin.id, "moggcord.ask-ai");
-  assert.deepEqual([...w.commands.keys()], ["ki", "askai"]);
+  assert.deepEqual([...w.commands.keys()], ["ai"]);
   assert.equal(store.provider, "gemini");
 
-  const result = await w.run("ki", { question: "  Was ist die Hauptstadt von Frankreich?  " });
+  const result = await w.run("ai", { question: "  Was ist die Hauptstadt von Frankreich?  " });
   assert.equal(result, undefined, "nothing is sent");
   assert.deepEqual(w.bot, ["Thinking…", "Paris."]);
   const [request] = w.requests;
@@ -54,19 +54,19 @@ test("AskAI answers /ki and /askai with Google Gemini by default, only for you",
 
 test("AskAI sends the question and answer to the chat when asked to", async () => {
   const { w } = await askAI({ apiKey: "k" });
-  assert.equal(await w.run("askai", { question: "Wie spät?\nJetzt", send: true }), "> Wie spät?\n> Jetzt\nParis.");
+  assert.equal(await w.run("ai", { question: "Wie spät?\nJetzt", send: true }), "> Wie spät?\n> Jetzt\nParis.");
   const long = await askAI({ apiKey: "k" }, () => ({ status: 200, body: { choices: [{ message: { content: "x".repeat(5000) } }] } }));
-  assert.equal((await long.w.run("ki", { question: "a", send: true })).length, 2000, "within Discord's limit");
+  assert.equal((await long.w.run("ai", { question: "a", send: true })).length, 2000, "within Discord's limit");
 });
 
 test("AskAI uses the chosen service, model and address", async () => {
   const openai = await askAI({ apiKey: "sk", provider: "openai", model: " gpt-4.1 " });
-  await openai.w.run("ki", { question: "hi" });
+  await openai.w.run("ai", { question: "hi" });
   assert.equal(openai.w.requests[0].url, "https://api.openai.com/v1/chat/completions");
   assert.equal(openai.w.requests[0].body.model, "gpt-4.1");
 
   const custom = await askAI({ apiKey: "sk", provider: "custom", customUrl: "https://ai.example/v1/", system: "" });
-  await custom.w.run("ki", { question: "hi" });
+  await custom.w.run("ai", { question: "hi" });
   assert.equal(custom.w.requests[0].url, "https://ai.example/v1/chat/completions");
   assert.equal("model" in custom.w.requests[0].body, false, "the service picks its own");
   assert.deepEqual(custom.w.requests[0].body.messages.map(m => m.role), ["user"]);
@@ -74,31 +74,31 @@ test("AskAI uses the chosen service, model and address", async () => {
 
 test("AskAI explains what's missing or wrong instead of failing quietly", async () => {
   const noKey = await askAI();
-  await noKey.w.run("ki", { question: "hi" });
+  await noKey.w.run("ai", { question: "hi" });
   assert.deepEqual(noKey.w.bot, ["Add an API key in AskAI's settings first. A Gemini key is free: https://aistudio.google.com/apikey"]);
   assert.equal(noKey.w.requests.length, 0);
 
   const noUrl = await askAI({ apiKey: "k", provider: "custom" });
-  await noUrl.w.run("ki", { question: "hi" });
+  await noUrl.w.run("ai", { question: "hi" });
   assert.deepEqual(noUrl.w.bot, ["Add the service's API address in AskAI's settings first."]);
 
   const tooLong = await askAI({ apiKey: "k" });
-  await tooLong.w.run("ki", { question: "a".repeat(4001) });
+  await tooLong.w.run("ai", { question: "a".repeat(4001) });
   assert.match(tooLong.w.bot[0], /too long/);
 
   const gemini = await askAI({ apiKey: "bad" }, () => ({ status: 400, body: [{ error: { code: 400, message: "Please pass a valid API key" } }] }));
-  await gemini.w.run("ki", { question: "hi" });
+  await gemini.w.run("ai", { question: "hi" });
   assert.equal(gemini.w.bot[1], "The AI answered with an error: Please pass a valid API key");
 
   const busy = await askAI({ apiKey: "k" }, () => ({ status: 429, body: {} }));
-  await busy.w.run("ki", { question: "hi" });
+  await busy.w.run("ai", { question: "hi" });
   assert.match(busy.w.bot[1], /too many questions/);
 
   const offline = await askAI({ apiKey: "k" }, () => { throw new TypeError("Network request failed"); });
-  await offline.w.run("ki", { question: "hi" });
+  await offline.w.run("ai", { question: "hi" });
   assert.match(offline.w.bot[1], /Couldn't reach the AI/);
 
   const empty = await askAI({ apiKey: "k" }, () => ({ status: 200, body: { choices: [] } }));
-  await empty.w.run("ki", { question: "hi" });
+  await empty.w.run("ai", { question: "hi" });
   assert.match(empty.w.bot[1], /no answer/);
 });

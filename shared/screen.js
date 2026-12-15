@@ -15,7 +15,6 @@ const categories = [["All", ""], ["Chat", "ChatIcon"], ["Utility", "WrenchIcon"]
   ["Appearance", "PaintPaletteIcon"], ["Customisation", "PencilIcon"], ["Notifications", "BellIcon"], ["Emotes", "ReactionIcon"]];
 const categoryIcons = Object.fromEntries(categories);
 const railItem = 66;
-const runningChips = 20;
 const emptyResults = { entries: [], total: 0, next: 0, error: "" };
 const fill = { position: "absolute", top: 0, left: 0, right: 0, bottom: 0 };
 const digitRows = (() => {
@@ -25,6 +24,10 @@ const digitRows = (() => {
   return Array.from({ length: 12 }, () => Array.from({ length: 40 }, () =>
     random() < 0.46 ? glyphs[Math.floor(random() * glyphs.length)] : " ").join(" "));
 })();
+// The hero's digits fall in a loop: rows repeat every block, and so does their shade, so no seam shows
+const digitLine = 13;
+const digitBlock = digitRows.length * digitLine;
+const digitShade = digitRows.map((line, index) => 0.14 + 0.16 * ((index * 5) % digitRows.length) / (digitRows.length - 1));
 
 function useResults(React, key, offset, retry, load, t) {
   const [value, setValue] = React.useState({ key: "", ...emptyResults, loading: false });
@@ -115,8 +118,9 @@ function stylesFor(color, ios) {
     badgeText: { fontSize: 11.5, fontWeight: "700" },
     // Hero
     hero: { marginHorizontal: -16, paddingHorizontal: 20, paddingTop: 12, paddingBottom: 28, overflow: "hidden" },
-    digits: { position: "absolute", top: 2, left: 0, right: 0, height: 170 },
-    digitRow: { fontFamily: ios ? "Menlo" : "monospace", fontSize: 9, lineHeight: 13, letterSpacing: 0.4 },
+    // Taller than the space above the planet, which hides the field's lower edge
+    digits: { position: "absolute", top: 0, left: 0, right: 0, height: 230, overflow: "hidden" },
+    digitRow: { fontFamily: ios ? "Menlo" : "monospace", fontSize: 9, lineHeight: digitLine, height: digitLine, letterSpacing: 0.4 },
     planet: { position: "absolute", top: 96, left: "50%", marginLeft: -460, width: 920, height: 920, borderRadius: 460,
       backgroundColor: color.background, borderWidth: 1.5, borderColor: color.accent + "cc",
       ...(ios ? { shadowColor: color.glow, shadowOpacity: 0.9, shadowRadius: 26, shadowOffset: { width: 0, height: -6 } } : {}) },
@@ -131,19 +135,11 @@ function stylesFor(color, ios) {
     count: { color: color.primaryLight, fontSize: 88, lineHeight: 92, fontWeight: "800", letterSpacing: -5, fontVariant: ["tabular-nums"],
       // Android cuts a text's glow off at the edges of its letters, which drew a box around the number: there the glow is an image
       ...ios ? { textShadowColor: color.glow + "aa", textShadowRadius: 26, textShadowOffset: { width: 0, height: 0 } } : null },
-    countGlow: { position: "absolute", top: -34, bottom: -34, left: -44, right: -44 },
+    countGlow: { position: "absolute", top: 84, left: "50%", marginLeft: -170, width: 340, height: 196 },
     countTotal: { color: color.faint, fontSize: 24, fontWeight: "700", letterSpacing: -1, marginLeft: 6, marginBottom: 14 },
     countLabel: { color: color.muted, fontSize: 15, marginTop: 4, marginBottom: 22 },
     heroActions: { flexDirection: "row", justifyContent: "center", flexWrap: "wrap" },
-    // Running and quick toggles
-    chips: { paddingHorizontal: 16, paddingBottom: 4 },
-    chip: { flexDirection: "row", alignItems: "center", height: 42, paddingLeft: 5, paddingRight: 14, marginRight: 8, borderRadius: 999,
-      backgroundColor: color.panel, borderWidth: 1, borderColor: color.line },
-    chipIcon: { width: 32, height: 32, borderRadius: 16, marginRight: 9, alignItems: "center", justifyContent: "center", overflow: "hidden" },
-    chipText: { color: color.text, fontSize: 13, fontWeight: "600", letterSpacing: -0.2 },
-    chipDot: { width: 6, height: 6, borderRadius: 3, marginLeft: 9, backgroundColor: success },
-    emptyRun: { flexDirection: "row", alignItems: "center", justifyContent: "space-between", padding: 14, borderRadius: 18,
-      borderWidth: 1, borderStyle: "dashed", borderColor: color.border },
+    // Quick toggles
     quickGrid: { flexDirection: "row", flexWrap: "wrap", justifyContent: "space-between" },
     quick: { width: "23.4%", minHeight: 100, padding: 9, marginBottom: 9, borderRadius: 20, justifyContent: "space-between",
       backgroundColor: color.panel, borderWidth: 1, borderColor: color.line, overflow: "hidden" },
@@ -356,14 +352,22 @@ export function createMobileScreen(React, RN, store, runtime) {
 
   function Hero({ count, total, ready, color, s, children }) {
     const drift = useValue(0);
+    const pulse = useValue(0);
+    const fall = useValue(0);
     React.useEffect(() => {
       if (!drift || reduceMotion || typeof Animated.loop !== "function") return;
-      const loop = Animated.loop(Animated.sequence([
-        Animated.timing(drift, { toValue: 1, duration: 7000, useNativeDriver: true }),
-        Animated.timing(drift, { toValue: 0, duration: 7000, useNativeDriver: true })
+      const swing = (value, duration) => Animated.loop(Animated.sequence([
+        Animated.timing(value, { toValue: 1, duration, useNativeDriver: true }),
+        Animated.timing(value, { toValue: 0, duration, useNativeDriver: true })
       ]));
-      loop.start();
-      return () => loop.stop();
+      const loops = [
+        swing(drift, 7000),
+        swing(pulse, 2600),
+        // The digits fall by one block of rows and start over on the same picture, so the loop never jumps
+        Animated.loop(Animated.timing(fall, { toValue: 1, duration: 14000, easing: RN.Easing?.linear, useNativeDriver: true }))
+      ];
+      loops.forEach(loop => loop.start());
+      return () => loops.forEach(loop => loop.stop());
     }, []);
     const pop = useValue(1);
     const last = React.useRef(count);
@@ -376,12 +380,17 @@ export function createMobileScreen(React, RN, store, runtime) {
     }, [count]);
     return h(View, { style: s.hero },
       h(View, { style: s.digits, pointerEvents: "none", accessible: false },
-        digitRows.map((line, index) => h(Text, { key: index, numberOfLines: 1, ellipsizeMode: "clip",
-          style: [s.digitRow, { color: color.accent, opacity: 0.3 * (1 - index / digitRows.length) }] }, line))),
+        h(AView, { style: fall ? { transform: [{ translateY: mix(fall, -digitBlock, 0) }] } : null },
+          [...digitRows, ...digitRows, ...digitRows].map((line, index) => h(Text, { key: index, numberOfLines: 1, ellipsizeMode: "clip",
+            style: [s.digitRow, { color: color.accent, opacity: digitShade[index % digitRows.length] }] }, line)))),
       h(AView, { pointerEvents: "none", style: [fill, drift ? { transform: [{ translateX: mix(drift, -6, 6) }, { translateY: mix(drift, -2, 3) }] } : null] },
-        h(Glow, { color: color.glow, style: s.planetGlow, opacity: 0.55 }),
+        h(AView, { style: [s.planetGlow, pulse ? { opacity: mix(pulse, 0.65, 1) } : null] },
+          h(Glow, { color: color.glow, style: fill, opacity: 0.6 })),
         h(View, { style: s.planet }),
         h(Glow, { color: color.accent, style: s.planetHaze, opacity: 0.2 })),
+      // Behind the count, outside the views that fade in: Android draws a fading view into a layer cut to its own size,
+      // which showed the glow as a box
+      ios ? null : h(Glow, { color: color.glow, style: s.countGlow, opacity: 0.45, testID: "home-count-glow" }),
       h(Rise, { style: s.brandRow },
         h(Image, { source: { uri: logo }, style: s.logo, accessibilityIgnoresInvertColors: true, accessible: false }),
         h(Text, { style: s.wordmark }, "moggcord."),
@@ -391,8 +400,7 @@ export function createMobileScreen(React, RN, store, runtime) {
       h(View, { style: s.heroBody },
         h(Rise, { delay: 120, style: s.countRow },
           h(View, null,
-            ios ? null : h(Glow, { color: color.glow, style: s.countGlow, opacity: 0.6, testID: "home-count-glow" }),
-            h(AText, { style: [s.count, pop ? { transform: [{ scale: pop }] } : null], testID: "home-enabled-count", accessibilityLiveRegion: "polite",
+            h(AText,{ style: [s.count, pop ? { transform: [{ scale: pop }] } : null], testID: "home-enabled-count", accessibilityLiveRegion: "polite",
               accessibilityLabel: ready ? t("{count} of {total} plugins running", { count, total }) : t("Loading") }, ready ? String(count) : "–")),
           h(Text, { style: s.countTotal }, "/ " + total)),
         h(Rise, { delay: 230 }, h(Text, { style: s.countLabel }, t("plugins running"))),
@@ -1041,19 +1049,6 @@ export function createMobileScreen(React, RN, store, runtime) {
         state.callStarted == null ? null : h(View, { style: [s.panel, { marginTop: 4 }] },
           actionRow("clock", "Call Timer", t("Current call · {duration}", { duration: duration(state.callStarted, time) }), () => go("Plugins"))),
         supportCard(),
-        sectionHead(t("Running now"), h(Pressable, { onPress: () => { setPluginFilter("on"); setCategory("All"); go("Plugins"); },
-          accessibilityRole: "button", hitSlop: 8 }, h(Text, { style: s.link }, t("Manage")))),
-        enabled.length ? h(ScrollView, { horizontal: true, showsHorizontalScrollIndicator: false, style: { marginHorizontal: -16 },
-          contentContainerStyle: s.chips }, [...enabled.slice(0, runningChips).map(plugin => h(Pressable, {
-          key: plugin.id, onPress: () => openSheet(plugin), accessibilityRole: "button", accessibilityLabel: plugin.title,
-          style: ({ pressed }) => [s.chip, pressed && s.pressed]
-        }, h(PluginIcon, { plugin, size: 16, on: true, color, style: s.chipIcon }),
-        h(Text, { style: s.chipText }, plugin.title), h(View, { style: s.chipDot }))),
-        enabled.length > runningChips ? h(Pressable, { key: "more", onPress: () => { setPluginFilter("on"); setCategory("All"); go("Plugins"); },
-          accessibilityRole: "button", accessibilityLabel: t("Show all running plugins"), style: ({ pressed }) => [s.chip, { paddingLeft: 14 }, pressed && s.pressed] },
-        h(Text, { style: [s.chipText, { color: color.accent }] }, t("+{count} more", { count: enabled.length - runningChips }))) : null])
-          : h(View, { style: s.emptyRun }, h(Text, { style: [s.text, s.grow] }, ready ? t("Nothing is running yet.") : t("Loading…")),
-            button(t("Open plugins"), () => go("Plugins"), { primary: true })),
         sectionHead(t("Quick toggles"), h(Text, { style: s.hint }, t("Hold for details"))),
         h(View, { style: s.quickGrid }, quick.map(plugin => h(Pressable, {
           key: plugin.id, onPress: () => changePlugin(plugin, !plugin.enabled), onLongPress: () => openSheet(plugin), delayLongPress: 380,

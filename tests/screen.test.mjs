@@ -20,7 +20,7 @@ test("the redesigned screen renders every tab of the mobile menu", async () => {
 
   assert.equal(app.text(app.find(byTestID("home-enabled-count"))), "1");
   assert(app.find(byTestID("quick-moggcord.message-logger")), "popular plugins are quick toggles");
-  assert(app.text().includes("Running now"));
+  assert(!app.text().includes("Running now"), "home has no running strip; the count and the plugin menu show what's on");
 
   await app.press(byTestID("nav-plugins"));
   assert(app.find(byTestID("plugin-search")));
@@ -37,12 +37,11 @@ test("the redesigned screen renders every tab of the mobile menu", async () => {
   assert(app.find(byLabel("Dusk")));
 });
 
-test("home keeps the running strip short and draws each plugin's icon", async () => {
+test("home's quick toggles draw each plugin's icon", async () => {
   const many = Array.from({ length: 25 }, (_, index) => ({ id: "moggcord.plugin-" + index, title: "Plugin" + index, tags: ["Chat"],
     iconName: index ? "LinkIcon" : undefined }));
   const app = await mountScreen(createRuntime(many, many.map(plugin => plugin.id)));
-  assert(app.find(byLabel("Show all running plugins")));
-  assert(app.text().includes("+5 more"));
+  assert.equal(app.text(app.find(byTestID("home-enabled-count"))), "25");
   assert(app.find(node => node.type === "Image" && node.props.source?.uri === "icon:LinkIcon"));
   assert(app.find(node => node.type === "Image" && node.props.source?.uri === "icon:ChatIcon"), "plugins without an icon use their category's");
 });

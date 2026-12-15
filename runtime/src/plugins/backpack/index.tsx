@@ -10,7 +10,7 @@
 import { t, tx } from "@core/i18n";
 import { addOverlay, onTouch } from "@core/overlay";
 import { TableRow, TableRowGroup, TableSwitchRow } from "@metro/common/components";
-import { semanticColorOf } from "@ui/color";
+import { resolveSemanticColor, semanticColorOf } from "@ui/color";
 import { createStyles } from "@ui/styles";
 import { useEffect, useRef, useState } from "react";
 import { Keyboard, ScrollView, StyleSheet, View } from "react-native";
@@ -94,6 +94,33 @@ function closeShelf() {
     changed();
 }
 
+/** Whether a resolved color lets what's behind it show through, like the redesign's see-through chat input */
+function seeThrough(color: string) {
+    const hex = /^#(?:[0-9a-f]{3}|[0-9a-f]{6})([0-9a-f]{2})?$/i.exec(color);
+    if (hex) return !!hex[1] && hex[1].toLowerCase() !== "ff";
+    const rgba = /^rgba?\(([^)]+)\)$/i.exec(color.replace(/\s/g, ""));
+    if (rgba) {
+        const parts = rgba[1].split(/[,/]/);
+        return parts.length > 3 && parseFloat(parts[3]) < 1;
+    }
+    return color === "transparent";
+}
+
+/**
+ * The bar's background: the first of Discord's surface colors that covers what's behind it in this theme, so the
+ * messages and "is typing" text under the bar don't show through its buttons
+ */
+function solidBackground() {
+    for (const name of ["BACKGROUND_SURFACE_HIGH", "BACKGROUND_BASE_LOWER", "BACKGROUND_SECONDARY", "BACKGROUND_BASE_LOW", "BACKGROUND_PRIMARY"]) {
+        try {
+            const token = semanticColorOf(name);
+            const color = token && resolveSemanticColor(token);
+            if (typeof color === "string" && color && !seeThrough(color)) return color;
+        } catch { }
+    }
+    return "#2b2d31";
+}
+
 const useStyles = createStyles({
     shelf: {
         position: "absolute",
@@ -104,7 +131,11 @@ const useStyles = createStyles({
         paddingHorizontal: 6,
         paddingVertical: 4,
         borderColor: semanticColorOf("BORDER_SUBTLE", "BACKGROUND_MOD_STRONG", "BACKGROUND_MOD_NORMAL"),
-        backgroundColor: semanticColorOf("REDESIGN_CHAT_INPUT_BACKGROUND", "CHANNELTEXTAREA_BACKGROUND", "BACKGROUND_SECONDARY", "BACKGROUND_BASE_LOW"),
+        elevation: 6,
+        shadowColor: "#000",
+        shadowOpacity: 0.3,
+        shadowRadius: 8,
+        shadowOffset: { width: 0, height: 2 },
     },
     row: { flexDirection: "row", alignItems: "center", gap: 4 },
 });
@@ -131,7 +162,7 @@ function Shelf() {
     if (!anchor || !inside.length) return null;
     return <View ref={layer} pointerEvents="box-none" style={StyleSheet.absoluteFill}
         onLayout={() => layer.current?.measureInWindow((x: number, y: number, width: number, height: number) => setScreen({ x, y, width, height }))}>
-        {screen ? <View ref={bar} style={[styles.shelf, { bottom: screen.y + screen.height - anchor.y + 6 }]}
+        {screen ? <View ref={bar} style={[styles.shelf, { backgroundColor: solidBackground(), bottom: screen.y + screen.height - anchor.y + 6 }]}
             onLayout={() => bar.current?.measureInWindow((x: number, y: number, width: number, height: number) => shelfRect = { x, y, width, height })}>
             <ScrollView horizontal showsHorizontalScrollIndicator={false} keyboardShouldPersistTaps="always" contentContainerStyle={styles.row}>
                 {inside.map(button => <button.render key={button.key} />)}

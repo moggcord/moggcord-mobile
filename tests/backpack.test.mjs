@@ -73,7 +73,8 @@ async function world() {
       addOverlay(key, component) { overlays.set(key, component); return () => overlays.delete(key); },
       onTouch(listener) { touches.add(listener); return () => touches.delete(listener); },
     },
-    "@ui/color": { semanticColorOf: name => name },
+    // The theme's surfaces: the first is see-through, like the redesign's chat input
+    "@ui/color": { semanticColorOf: name => name, resolveSemanticColor: name => ({ BACKGROUND_SURFACE_HIGH: "#2b2d3199", BACKGROUND_BASE_LOWER: "#1e1f22" })[name] },
     "@ui/styles": { createStyles: sheet => () => sheet },
     "react-native": {
       View: "View", ScrollView: "ScrollView", StyleSheet: { absoluteFill: "fill" },
@@ -139,6 +140,7 @@ test("Backpack is on by default and packs every shown chat bar button into one b
   const shelf = layer.props.children;
   assert.equal(shelf.props.style[1].bottom, 800 - 740 + 6, "the second bar sits right above the chat bar");
   same(shelf.props.children.props.children.map(child => child.key), ["focus-mode", "channel-notes"], "with the packed buttons in it");
+  assert.equal(shelf.props.style[1].backgroundColor, "#1e1f22", "on a background that hides the chat behind it");
   place(shelf, 8, 690, 384, 44);
 
   touch(100, 700);

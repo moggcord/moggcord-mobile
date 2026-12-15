@@ -20,6 +20,7 @@
     "moggcord.auto-responder": "Automatically reply to DMs using AI to match your writing style.",
     "moggcord.auto-vaporwave": "Turn every message you send into ｆｕｌｌｗｉｄｔｈ text automatically.",
     "moggcord.avatar-grabber": "/avatar grabs the full-resolution avatar of any user (or yourself).",
+    "moggcord.backpack": "Puts the plugins' buttons beside the message box into one button that opens and closes them. Hold it to choose which stay in the bar",
     "moggcord.better-activities": "See everything a user is doing right now, from profiles and message menus",
     "moggcord.better-ban-reasons": "Ban with /ban and your own saved reasons to pick from",
     "moggcord.better-blocked-users": "A searchable list of the people you blocked, to unblock them in one tap",

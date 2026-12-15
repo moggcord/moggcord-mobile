@@ -82,7 +82,7 @@ export function moduleAt<T = any>(path: string): T | undefined {
 
 // Chat input buttons: one patch on Discord's chat input action row, shared by every plugin that adds a button
 
-interface ChatButton {
+export interface ChatButton {
     key: string;
     side: () => "left" | "right" | "none";
     render: ComponentType;
@@ -92,6 +92,27 @@ interface ChatButton {
 
 const chatButtons = new Map<string, ChatButton>();
 let unpatchChatInput: (() => void) | null = null;
+
+/** Draws the plugins' chat bar buttons together, like Moggcord PC's chatBarButtonWrapper: Backpack packs them into one button */
+export interface ChatButtonGroup {
+    /** In place of each plugin button: draws it, or nothing while it's packed away */
+    Slot: ComponentType<{ button: ChatButton; }>;
+    /** First of the plugin buttons on the right, given the buttons that are shown on either side */
+    Bar: ComponentType<{ buttons: () => ChatButton[]; }>;
+}
+
+let chatButtonGroup: ChatButtonGroup | null = null;
+
+/** The plugins' chat bar buttons that their settings show on the left or the right */
+export const shownChatButtons = () => [...chatButtons.values()].filter(button => button.side() !== "none");
+
+/** Draws the plugins' chat bar buttons through `group` until the returned function is called */
+export function groupChatButtons(group: ChatButtonGroup) {
+    chatButtonGroup = group;
+    return () => {
+        if (chatButtonGroup === group) chatButtonGroup = null;
+    };
+}
 
 const ACTION_PATHS = {
     left: "modules/chat_input/native/action_buttons/ChatInputActions.tsx",
@@ -107,15 +128,23 @@ function insertButtons(tree: ReactElement, side: "left" | "right") {
         const node = findInReactTree(tree, n => Array.isArray(n?.props?.children));
         if (!node) return tree;
         const { children }: { children: any[]; } = node.props;
-        for (const button of chatButtons.values()) {
-            const index = children.findIndex(c => c?.key === `moggcord-${button.key}`);
+        const group = chatButtonGroup;
+        const drop = (key: string) => {
+            const index = children.findIndex(c => c?.key === key);
             if (index !== -1) children.splice(index, 1);
+        };
+        for (const button of chatButtons.values()) {
+            drop(`moggcord-${button.key}`);
             if (button.side() !== side) continue;
-            const element = <button.render key={`moggcord-${button.key}`} />;
+            const element = group
+                ? <group.Slot key={`moggcord-${button.key}`} button={button} />
+                : <button.render key={`moggcord-${button.key}`} />;
             // Left: after Discord's attachment button. Right: before the emoji button, or at the very end when `last`.
             if (side === "left" || button.last) children.push(element);
             else children.unshift(element);
         }
+        drop("moggcord-chat-button-group");
+        if (group && side === "right") children.unshift(<group.Bar key="moggcord-chat-button-group" buttons={shownChatButtons} />);
     } catch (e) {
         console.error("[Moggcord] adding chat input buttons failed", e);
     }

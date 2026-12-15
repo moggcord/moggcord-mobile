@@ -11804,5 +11804,54 @@
         "es": "Un enlace a una imagen, o elige una de tu teléfono abajo",
         "ru": "Ссылка на изображение или выбери его с телефона ниже",
         "tr": "Bir görsel bağlantısı ya da aşağıdan telefonundan bir tane seç"
+    },
+    "Puts the plugins' buttons beside the message box into one button that opens and closes them. Hold it to choose which stay in the bar": {
+        "de": "Packt die Buttons der Plugins neben dem Nachrichtenfeld in einen Button, der sie auf- und zuklappt. Halte ihn gedrückt, um auszuwählen, welche in der Leiste bleiben",
+        "fr": "Range les boutons des plugins à côté de la zone de message dans un seul bouton qui les ouvre et les ferme. Maintenez-le pour choisir ceux qui restent dans la barre",
+        "es": "Guarda los botones de los plugins junto al cuadro de mensaje en un solo botón que los abre y los cierra. Mantenlo pulsado para elegir cuáles se quedan en la barra",
+        "ru": "Убирает кнопки плагинов у поля сообщения в одну кнопку, которая их открывает и закрывает. Удерживайте её, чтобы выбрать, какие останутся на панели",
+        "tr": "Eklentilerin mesaj kutusunun yanındaki düğmelerini, onları açıp kapatan tek bir düğmeye toplar. Hangilerinin çubukta kalacağını seçmek için basılı tut"
+    },
+    "Backpack": {
+        "de": "Backpack",
+        "fr": "Sac à dos",
+        "es": "Mochila",
+        "ru": "Рюкзак",
+        "tr": "Sırt çantası"
+    },
+    "In the backpack": {
+        "de": "Im Backpack",
+        "fr": "Dans le sac à dos",
+        "es": "En la mochila",
+        "ru": "В рюкзаке",
+        "tr": "Sırt çantasında"
+    },
+    "In the chat bar": {
+        "de": "In der Chatleiste",
+        "fr": "Dans la barre de discussion",
+        "es": "En la barra del chat",
+        "ru": "На панели чата",
+        "tr": "Sohbet çubuğunda"
+    },
+    "Open the backpack ({count})": {
+        "de": "Backpack öffnen ({count})",
+        "fr": "Ouvrir le sac à dos ({count})",
+        "es": "Abrir la mochila ({count})",
+        "ru": "Открыть рюкзак ({count})",
+        "tr": "Sırt çantasını aç ({count})"
+    },
+    "Close the backpack": {
+        "de": "Backpack schließen",
+        "fr": "Fermer le sac à dos",
+        "es": "Cerrar la mochila",
+        "ru": "Закрыть рюкзак",
+        "tr": "Sırt çantasını kapat"
+    },
+    "Turn on a plugin's chat bar button and it goes in here": {
+        "de": "Schalte bei einem Plugin den Chatleisten-Button ein, dann landet er hier",
+        "fr": "Activez le bouton de la barre de discussion d'un plugin et il arrive ici",
+        "es": "Activa el botón de la barra del chat de un plugin y aparecerá aquí",
+        "ru": "Включите кнопку панели чата у плагина, и она появится здесь",
+        "tr": "Bir eklentinin sohbet çubuğu düğmesini aç, buraya gelir"
     }
 }

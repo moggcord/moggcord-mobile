@@ -8,12 +8,12 @@ const i18n = {
 };
 
 /** Starts AskAI with stand-ins for Discord's commands and the network */
-async function askAI(settings = {}, respond = () => ({ status: 200, body: { choices: [{ message: { content: "Paris." } }] } })) {
+async function askAI(settings = {}, respond = () => ({ status: 200, body: { choices: [{ message: { content: "Paris." } }] } }), globals = {}) {
   const w = { commands: new Map(), bot: [], sent: [], prompts: [], requests: [] };
   const fetch = async (url, init) => {
     w.requests.push({ url, init, body: JSON.parse(init.body) });
     const { status, body } = await respond(url, init);
-    return { ok: status >= 200 && status < 300, status, json: async () => body };
+    return { ok: status >= 200 && status < 300, status, headers: { get: () => null }, json: async () => body };
   };
   const module = await nativeModule("runtime/src/plugins/askAI/index.ts", {
     "@core/i18n": i18n,
@@ -24,7 +24,7 @@ async function askAI(settings = {}, respond = () => ({ status: 200, body: { choi
       command(def) { w.commands.set(def.name, def); return () => w.commands.delete(def.name); }
     },
     "../ui/dialogs": { prompt: options => w.prompts.push(options) }
-  }, { fetch });
+  }, { fetch, ...globals });
   const plugin = module.default;
   const store = { ...Object.fromEntries(Object.entries(plugin.settings).map(([key, setting]) => [key, setting.default])), ...settings };
   const cleanups = [];
@@ -79,7 +79,7 @@ test("AskAI uses the chosen service, model and address", async () => {
 
 test("AskAI explains what's missing or wrong instead of failing quietly", async () => {
 
-  const noUrl = await askAI({ provider: "custom" });
+  const noUrl = await askAI({ provider: "custom", apiKey: "k" });
   await noUrl.w.run("ai", { question: "hi" });
   assert.deepEqual(noUrl.w.bot, ["Add the service's API address in AskAI's settings first."]);
 
@@ -121,4 +121,43 @@ test("AskAI asks for the key right where you ask, saves it to its settings and t
   await w.run("ai", { question: "Noch was" });
   assert.equal(w.prompts.length, 1, "asked only once");
   assert.equal(w.bot.at(-1), "Paris.");
+});
+
+const FREE = { __GROQ_KEY__: "gsk-moggcord" };
+
+test("AskAI answers right away with Moggcord's free Groq key when you have none", async () => {
+  const { w } = await askAI({}, undefined, FREE);
+  await w.run("ai", { question: "Was ist 2+2?" });
+  assert.equal(w.prompts.length, 0, "no key is asked for");
+  assert.deepEqual(w.bot, ["Thinking…", "Paris."]);
+  const [request] = w.requests;
+  assert.equal(request.url, "https://api.groq.com/openai/v1/chat/completions");
+  assert.equal(request.init.headers.Authorization, "Bearer gsk-moggcord");
+  assert.equal(request.body.model, "openai/gpt-oss-120b");
+  assert.equal(request.body.reasoning_effort, "low");
+  assert.equal(request.body.messages.at(-1).content, "Was ist 2+2?");
+});
+
+test("AskAI's free answers move on to the next model while one has used up its limit", async () => {
+  const { w } = await askAI({}, (url, init) => JSON.parse(init.body).model === "openai/gpt-oss-120b"
+    ? { status: 429, body: { error: { message: "Rate limit reached" } } }
+    : { status: 200, body: { choices: [{ message: { content: "Vier." } }] } }, FREE);
+  await w.run("ai", { question: "2+2?" });
+  assert.deepEqual(w.requests.map(r => r.body.model), ["openai/gpt-oss-120b", "qwen/qwen3.8-27b"]);
+  assert.equal(w.bot.at(-1), "Vier.");
+  await w.run("ai", { question: "3+3?" });
+  assert.equal(w.requests.at(-1).body.model, "qwen/qwen3.8-27b", "the tired model rests for a while");
+  assert.equal("reasoning_effort" in w.requests.at(-1).body, false);
+
+  const empty = await askAI({}, () => ({ status: 429, body: {} }), FREE);
+  await empty.w.run("ai", { question: "hi" });
+  assert.equal(empty.w.requests.length, 3);
+  assert.match(empty.w.bot.at(-1), /no answers left right now.*https:\/\/console\.groq\.com\/keys/);
+});
+
+test("AskAI uses your own key instead of the free one when you add it", async () => {
+  const { w } = await askAI({ apiKey: "AIza-mine" }, undefined, FREE);
+  await w.run("ai", { question: "hi" });
+  assert.equal(w.requests[0].url, "https://generativelanguage.googleapis.com/v1beta/openai/chat/completions");
+  assert.equal(w.requests[0].init.headers.Authorization, "Bearer AIza-mine");
 });

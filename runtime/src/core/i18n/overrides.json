@@ -11594,13 +11594,6 @@
         "ru": "ИИ ответил ошибкой: {error}",
         "tr": "Yapay zekâ bir hatayla yanıt verdi: {error}"
     },
-    "Ask an AI anything with /ai, with a free Google Gemini key or your own service": {
-        "de": "Frag eine KI alles mit /ai, mit einem kostenlosen Google-Gemini-Key oder deinem eigenen Dienst",
-        "fr": "Pose n'importe quelle question à une IA avec /ai, avec une clé Google Gemini gratuite ou ton propre service",
-        "es": "Pregunta lo que quieras a una IA con /ai, con una clave gratuita de Google Gemini o tu propio servicio",
-        "ru": "Спрашивай ИИ о чём угодно через /ai — с бесплатным ключом Google Gemini или своим сервисом",
-        "tr": "/ai ile bir yapay zekâya her şeyi sor; ücretsiz bir Google Gemini anahtarıyla ya da kendi hizmetinle"
-    },
     "Service": {
         "de": "Dienst",
         "fr": "Service",
@@ -11621,13 +11614,6 @@
         "es": "Otro (compatible con OpenAI)",
         "ru": "Другой (совместимый с OpenAI)",
         "tr": "Diğer (OpenAI uyumlu)"
-    },
-    "For Gemini, get one for free at aistudio.google.com/apikey. It stays on this phone.": {
-        "de": "Für Gemini bekommst du einen kostenlos auf aistudio.google.com/apikey. Er bleibt auf diesem Handy.",
-        "fr": "Pour Gemini, obtiens-en une gratuitement sur aistudio.google.com/apikey. Elle reste sur ce téléphone.",
-        "es": "Para Gemini, consigue una gratis en aistudio.google.com/apikey. Se queda en este teléfono.",
-        "ru": "Для Gemini его можно бесплатно получить на aistudio.google.com/apikey. Он остаётся на этом телефоне.",
-        "tr": "Gemini için aistudio.google.com/apikey adresinden ücretsiz alabilirsin. Bu telefonda kalır."
     },
     "Model": {
         "de": "Modell",
@@ -11733,5 +11719,40 @@
         "ru": "Переводите название и тему канала командой /translatechannel; они отправляются в DeepL или Google Переводчик",
         "es": "Traduce el nombre y el tema de un canal con /translatechannel; se envían a DeepL o Google Translate",
         "fr": "Traduisez le nom et le sujet d'un salon avec /translatechannel ; ils sont envoyés à DeepL ou Google Traduction"
+    },
+    "Ask an AI anything with /ai. It answers right away for free; questions are sent to Groq, or to the service of your own key": {
+        "de": "Frag eine KI alles mit /ai. Sie antwortet sofort und kostenlos; Fragen gehen an Groq oder an den Dienst deines eigenen Keys",
+        "fr": "Pose n'importe quelle question à une IA avec /ai. Elle répond tout de suite, gratuitement ; les questions sont envoyées à Groq ou au service de ta propre clé",
+        "es": "Pregunta lo que quieras a una IA con /ai. Responde al instante y gratis; las preguntas se envían a Groq o al servicio de tu propia clave",
+        "ru": "Спрашивай ИИ о чём угодно через /ai. Он отвечает сразу и бесплатно; вопросы отправляются в Groq или в сервис твоего ключа",
+        "tr": "/ai ile bir yapay zekâya her şeyi sor. Hemen ve ücretsiz yanıt verir; sorular Groq'a ya da kendi anahtarının hizmetine gönderilir"
+    },
+    "Only used with your own API key": {
+        "de": "Nur mit deinem eigenen API-Key",
+        "fr": "Utilisé seulement avec ta propre clé API",
+        "es": "Solo se usa con tu propia clave API",
+        "ru": "Используется только с твоим API-ключом",
+        "tr": "Yalnızca kendi API anahtarınla kullanılır"
+    },
+    "Groq (free key)": {
+        "de": "Groq (kostenloser Key)",
+        "fr": "Groq (clé gratuite)",
+        "es": "Groq (clave gratuita)",
+        "ru": "Groq (бесплатный ключ)",
+        "tr": "Groq (ücretsiz anahtar)"
+    },
+    "Optional. Without one, Moggcord's free AI answers, and everyone shares its daily limit. Your own key has its own limit; Groq and Gemini give them for free. It stays on this phone.": {
+        "de": "Optional. Ohne Key antwortet die kostenlose KI von Moggcord, deren Tageslimit sich alle teilen. Ein eigener Key hat ein eigenes Limit; Groq und Gemini geben sie kostenlos. Er bleibt auf diesem Handy.",
+        "fr": "Facultatif. Sans clé, l'IA gratuite de Moggcord répond et tout le monde partage sa limite quotidienne. Ta propre clé a sa propre limite ; Groq et Gemini en donnent gratuitement. Elle reste sur ce téléphone.",
+        "es": "Opcional. Sin clave responde la IA gratuita de Moggcord, cuyo límite diario comparten todos. Tu propia clave tiene su propio límite; Groq y Gemini las dan gratis. Se queda en este teléfono.",
+        "ru": "Необязательно. Без ключа отвечает бесплатный ИИ Moggcord, и его дневной лимит общий для всех. У твоего ключа свой лимит; Groq и Gemini выдают их бесплатно. Он остаётся на этом телефоне.",
+        "tr": "İsteğe bağlı. Anahtar olmadan Moggcord'un ücretsiz yapay zekâsı yanıt verir ve günlük limitini herkes paylaşır. Kendi anahtarının kendi limiti olur; Groq ve Gemini bunları ücretsiz verir. Bu telefonda kalır."
+    },
+    "Moggcord's free AI has no answers left right now. Try again later, or add your own free key in AskAI's settings: {link}": {
+        "de": "Die kostenlose KI von Moggcord hat gerade keine Antworten mehr übrig. Versuch es später noch mal oder trag einen eigenen kostenlosen Key in den Einstellungen von AskAI ein: {link}",
+        "fr": "L'IA gratuite de Moggcord n'a plus de réponses pour le moment. Réessaie plus tard ou ajoute ta propre clé gratuite dans les paramètres d'AskAI : {link}",
+        "es": "La IA gratuita de Moggcord no tiene más respuestas ahora mismo. Inténtalo más tarde o añade tu propia clave gratuita en los ajustes de AskAI: {link}",
+        "ru": "У бесплатного ИИ Moggcord сейчас закончились ответы. Попробуй позже или добавь свой бесплатный ключ в настройках AskAI: {link}",
+        "tr": "Moggcord'un ücretsiz yapay zekâsının şu an yanıt hakkı kalmadı. Sonra tekrar dene ya da AskAI ayarlarına kendi ücretsiz anahtarını ekle: {link}"
     }
 }

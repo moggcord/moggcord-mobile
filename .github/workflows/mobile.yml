@@ -76,8 +76,9 @@ jobs:
       - run: npm ci
       - run: npm run build
         env:
-          # Moggcord's DeepL key for translations; the iOS build gets the same one, so both carry the same payload
+          # Moggcord's DeepL and Groq keys for translations and AskAI; the iOS build gets the same ones, so both carry the same payload
           MOGGCORD_DEEPL_KEY: ${{ secrets.MOGGCORD_DEEPL_KEY }}
+          MOGGCORD_GROQ_KEY: ${{ secrets.MOGGCORD_GROQ_KEY }}
       - name: Assemble launcher APKs
         run: |
           test -f "$ANDROID_HOME/platforms/android-36/android.jar"
@@ -179,6 +180,7 @@ jobs:
       - run: npm run build
         env:
           MOGGCORD_DEEPL_KEY: ${{ secrets.MOGGCORD_DEEPL_KEY }}
+          MOGGCORD_GROQ_KEY: ${{ secrets.MOGGCORD_GROQ_KEY }}
       - name: Test signed runtime updates and startup recovery
         run: bash scripts/test-ios-updates.sh
       - name: Test native platform indicator rendering on iOS

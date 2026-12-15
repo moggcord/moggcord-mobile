@@ -11,6 +11,8 @@ declare global {
     var __BUILDS_BRANCH__: string;
     /** Moggcord's DeepL key from the MOGGCORD_DEEPL_KEY Actions secret; empty in builds without it */
     var __DEEPL_KEY__: string;
+    /** Moggcord's Groq key for AskAI's free answers, from the MOGGCORD_GROQ_KEY Actions secret; empty in builds without it */
+    var __GROQ_KEY__: string;
     var __turboModuleProxy: (name: string) => any;
 
     interface Window {

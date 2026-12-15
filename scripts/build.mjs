@@ -19,7 +19,8 @@ await build({
   define: { window: "globalThis", __DEV__: "false", __MOGGCORD_TEST__: "false",
     __BUILDS_BRANCH__: '"main"', MOGGCORD_MOBILE_VERSION: JSON.stringify(version),
     // Kept out of the source: release builds get it from an Actions secret
-    __DEEPL_KEY__: JSON.stringify(process.env.MOGGCORD_DEEPL_KEY ?? "") },
+    __DEEPL_KEY__: JSON.stringify(process.env.MOGGCORD_DEEPL_KEY ?? ""),
+    __GROQ_KEY__: JSON.stringify(process.env.MOGGCORD_GROQ_KEY ?? "") },
   inject: ["runtime/shims/asyncIteratorSymbol.js", "runtime/shims/promiseAllSettled.js"],
   alias: {
     "!bunny-deps-shim!": path.join(root, "runtime/shims/depsModule.ts"),

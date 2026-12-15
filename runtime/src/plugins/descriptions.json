@@ -9,7 +9,7 @@
     "moggcord.anti-move-deco": "Puts you back in your voice channel when someone moves or disconnects you",
     "moggcord.anti-nickname": "Automatically resets any nickname forcefully assigned to you in a server. Works even without admin permissions.",
     "moggcord.anti-snitch": "Alerts you with a sound and toast whenever selected users start typing in your current channel.",
-    "moggcord.ask-ai": "Ask an AI anything with /ai, with a free Google Gemini key or your own service",
+    "moggcord.ask-ai": "Ask an AI anything with /ai. It answers right away for free; questions are sent to Groq, or to the service of your own key",
     "moggcord.at-someone": "Mention a random member of the channel",
     "moggcord.auto-correct": "Automatically corrects spelling and grammar before sending. Requires a Groq API key.",
     "moggcord.auto-dnd-while-playing": "Automatically updates your online status (online, idle, dnd) when launching games",

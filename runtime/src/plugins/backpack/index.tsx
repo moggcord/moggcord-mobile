@@ -4,12 +4,16 @@
  * SPDX-License-Identifier: GPL-3.0-or-later
  *
  * Moggcord PC's Backpack on the phone: the plugins' chat bar buttons go into one button beside the message box, which
- * opens to show them in the bar and closes to tidy them away again.
+ * opens a second bar above the message box with them, like PC's popout above its button.
  */
 
 import { t, tx } from "@core/i18n";
+import { addOverlay, onTouch } from "@core/overlay";
 import { TableRow, TableRowGroup, TableSwitchRow } from "@metro/common/components";
-import { useEffect, useState } from "react";
+import { semanticColorOf } from "@ui/color";
+import { createStyles } from "@ui/styles";
+import { useEffect, useRef, useState } from "react";
+import { Keyboard, ScrollView, StyleSheet, View } from "react-native";
 
 import { definePlugin } from "../api";
 import { type ChatButton, getChatInputActionButton, groupChatButtons, shownChatButtons } from "../common";
@@ -65,26 +69,99 @@ function Slot({ button }: { button: ChatButton; }) {
     return packed(button) ? null : <button.render />;
 }
 
+interface Rect { x: number; y: number; width: number; height: number; }
+
+const within = (rect: Rect | null, x: number, y: number) =>
+    !!rect && x >= rect.x && x <= rect.x + rect.width && y >= rect.y && y <= rect.y + rect.height;
+
+/** Where the backpack button is on the screen while its bar is open */
+let anchor: Rect | null = null;
+/** Where the open bar is, so a touch elsewhere closes it */
+let shelfRect: Rect | null = null;
+let removeShelf: (() => void) | null = null;
+
+function openShelf(at: Rect) {
+    anchor = at;
+    removeShelf ??= addOverlay("moggcord-backpack", Shelf);
+    changed();
+}
+
+function closeShelf() {
+    if (!removeShelf) return;
+    removeShelf();
+    removeShelf = null;
+    anchor = shelfRect = null;
+    changed();
+}
+
+const useStyles = createStyles({
+    shelf: {
+        position: "absolute",
+        left: 8,
+        right: 8,
+        borderRadius: 24,
+        borderWidth: 1,
+        paddingHorizontal: 6,
+        paddingVertical: 4,
+        borderColor: semanticColorOf("BORDER_SUBTLE", "BACKGROUND_MOD_STRONG", "BACKGROUND_MOD_NORMAL"),
+        backgroundColor: semanticColorOf("REDESIGN_CHAT_INPUT_BACKGROUND", "CHANNELTEXTAREA_BACKGROUND", "BACKGROUND_SECONDARY", "BACKGROUND_BASE_LOW"),
+    },
+    row: { flexDirection: "row", alignItems: "center", gap: 4 },
+});
+
+/** The second bar, above the message box: drawn over every screen, where Android lets its buttons be touched */
+function Shelf() {
+    useBackpack();
+    const styles = useStyles();
+    const layer = useRef<any>(null);
+    const bar = useRef<any>(null);
+    const [screen, setScreen] = useState<Rect | null>(null);
+    useEffect(() => {
+        // A touch anywhere but the bar or the backpack closes it, as do the keyboard and the message box moving
+        const offTouch = onTouch((x, y) => {
+            if (!within(shelfRect, x, y) && !within(anchor, x, y)) closeShelf();
+        });
+        const keyboard = ["keyboardDidShow", "keyboardDidHide"].map(event => Keyboard.addListener(event as any, closeShelf));
+        return () => {
+            offTouch();
+            keyboard.forEach(listener => listener.remove());
+        };
+    }, []);
+    const inside = shownChatButtons().filter(packed);
+    if (!anchor || !inside.length) return null;
+    return <View ref={layer} pointerEvents="box-none" style={StyleSheet.absoluteFill}
+        onLayout={() => layer.current?.measureInWindow((x: number, y: number, width: number, height: number) => setScreen({ x, y, width, height }))}>
+        {screen ? <View ref={bar} style={[styles.shelf, { bottom: screen.y + screen.height - anchor.y + 6 }]}
+            onLayout={() => bar.current?.measureInWindow((x: number, y: number, width: number, height: number) => shelfRect = { x, y, width, height })}>
+            <ScrollView horizontal showsHorizontalScrollIndicator={false} keyboardShouldPersistTaps="always" contentContainerStyle={styles.row}>
+                {inside.map(button => <button.render key={button.key} />)}
+            </ScrollView>
+        </View> : null}
+    </View>;
+}
+
 function Bar({ buttons }: { buttons: () => ChatButton[]; }) {
     useBackpack();
-    const [open, setOpen] = useState(false);
+    const button = useRef<any>(null);
+    // Leaving the chat closes the bar
+    useEffect(() => closeShelf, []);
     const inside = buttons().filter(packed);
     if (!inside.length) return null;
-    const contents = inside.map(button => <button.render key={button.key} />);
     const Button = getChatInputActionButton();
+    const open = !!removeShelf;
     const Icon = generatedIcon(open ? "ChevronSmallDownIcon" : "ChevronSmallUpIcon");
     // Without Discord's button or icon the packed buttons would be out of reach, so they stay in the bar
-    if (!Button || !Icon) return <>{contents}</>;
-    return <>
+    if (!Button || !Icon) return <>{inside.map(packedButton => <packedButton.render key={packedButton.key} />)}</>;
+    return <View ref={button} collapsable={false}>
         <Button
-            key="backpack"
             accessibilityLabel={open ? t("Close the backpack") : t("Open the backpack ({count})", { count: inside.length })}
             IconComponent={Icon}
-            onPress={() => setOpen(!open)}
+            onPress={() => open
+                ? closeShelf()
+                : button.current?.measureInWindow((x: number, y: number, width: number, height: number) => openShelf({ x, y, width, height }))}
             onLongPress={chooseWhatsPacked}
         />
-        {open ? contents : null}
-    </>;
+    </View>;
 }
 
 function Contents() {
@@ -113,6 +190,7 @@ export default definePlugin({
         changed();
         cleanup(groupChatButtons({ Slot, Bar }), () => {
             running = false;
+            closeShelf();
             kept = new Set();
             save = () => { };
             changed();

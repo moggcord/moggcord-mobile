@@ -28,6 +28,8 @@
     "es-toolkit": "1.39.7",
     "esbuild-plugin-globals": "0.2.0",
     "fuzzysort": "3.1.0",
+    "js-mp3": "0.1.0",
+    "opusscript": "0.1.1",
     "spitroast": "1.4.4"
   }
 }

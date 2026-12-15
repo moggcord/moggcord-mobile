@@ -86,6 +86,8 @@ interface ChatButton {
     key: string;
     side: () => "left" | "right" | "none";
     render: ComponentType;
+    /** On the right: after Discord's own buttons, at the far right of the chat bar, instead of before the emoji button */
+    last?: boolean;
 }
 
 const chatButtons = new Map<string, ChatButton>();
@@ -110,8 +112,8 @@ function insertButtons(tree: ReactElement, side: "left" | "right") {
             if (index !== -1) children.splice(index, 1);
             if (button.side() !== side) continue;
             const element = <button.render key={`moggcord-${button.key}`} />;
-            // Left: after Discord's attachment button. Right: before the emoji button.
-            if (side === "left") children.push(element);
+            // Left: after Discord's attachment button. Right: before the emoji button, or at the very end when `last`.
+            if (side === "left" || button.last) children.push(element);
             else children.unshift(element);
         }
     } catch (e) {

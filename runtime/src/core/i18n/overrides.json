@@ -11324,5 +11324,278 @@
         "es": "Dejar de intentar reconectar tras esta cantidad de fallos seguidos",
         "ru": "Прекратить попытки переподключения после стольких неудач подряд",
         "tr": "Üst üste bu kadar başarısız denemeden sonra yeniden bağlanmayı bırak"
+    },
+    "Discord didn't give a place to upload the voice message": {
+        "de": "Discord hat keinen Upload-Platz für die Sprachnachricht vergeben",
+        "fr": "Discord n'a pas fourni d'emplacement pour envoyer le message vocal",
+        "es": "Discord no dio un lugar para subir el mensaje de voz",
+        "ru": "Discord не выделил место для загрузки голосового сообщения",
+        "tr": "Discord sesli mesajı yüklemek için yer vermedi"
+    },
+    "Uploading the voice message failed ({status})": {
+        "de": "Hochladen der Sprachnachricht fehlgeschlagen ({status})",
+        "fr": "L'envoi du message vocal a échoué ({status})",
+        "es": "No se pudo subir el mensaje de voz ({status})",
+        "ru": "Не удалось загрузить голосовое сообщение ({status})",
+        "tr": "Sesli mesaj yüklenemedi ({status})"
+    },
+    "That file is too big for a voice message. Pick one under {size} MB.": {
+        "de": "Die Datei ist zu groß für eine Sprachnachricht. Wähle eine unter {size} MB.",
+        "fr": "Ce fichier est trop gros pour un message vocal. Choisis-en un de moins de {size} Mo.",
+        "es": "Ese archivo es demasiado grande para un mensaje de voz. Elige uno de menos de {size} MB.",
+        "ru": "Файл слишком большой для голосового сообщения. Выбери файл меньше {size} МБ.",
+        "tr": "Bu dosya sesli mesaj için çok büyük. {size} MB altında bir dosya seç."
+    },
+    "Turning {file} into a voice message…": {
+        "de": "{file} wird in eine Sprachnachricht umgewandelt…",
+        "fr": "Conversion de {file} en message vocal…",
+        "es": "Convirtiendo {file} en un mensaje de voz…",
+        "ru": "{file} превращается в голосовое сообщение…",
+        "tr": "{file} sesli mesaja dönüştürülüyor…"
+    },
+    "Converting… {percent}%": {
+        "de": "Wird umgewandelt… {percent} %",
+        "fr": "Conversion… {percent} %",
+        "es": "Convirtiendo… {percent} %",
+        "ru": "Преобразование… {percent}%",
+        "tr": "Dönüştürülüyor… %{percent}"
+    },
+    "Sending the voice message…": {
+        "de": "Sprachnachricht wird gesendet…",
+        "fr": "Envoi du message vocal…",
+        "es": "Enviando el mensaje de voz…",
+        "ru": "Отправка голосового сообщения…",
+        "tr": "Sesli mesaj gönderiliyor…"
+    },
+    "Voice message sent": {
+        "de": "Sprachnachricht gesendet",
+        "fr": "Message vocal envoyé",
+        "es": "Mensaje de voz enviado",
+        "ru": "Голосовое сообщение отправлено",
+        "tr": "Sesli mesaj gönderildi"
+    },
+    "Sending the voice message failed: {error}": {
+        "de": "Senden der Sprachnachricht fehlgeschlagen: {error}",
+        "fr": "L'envoi du message vocal a échoué : {error}",
+        "es": "No se pudo enviar el mensaje de voz: {error}",
+        "ru": "Не удалось отправить голосовое сообщение: {error}",
+        "tr": "Sesli mesaj gönderilemedi: {error}"
+    },
+    "Send as a voice message?": {
+        "de": "Als Sprachnachricht senden?",
+        "fr": "Envoyer comme message vocal ?",
+        "es": "¿Enviar como mensaje de voz?",
+        "ru": "Отправить как голосовое сообщение?",
+        "tr": "Sesli mesaj olarak gönderilsin mi?"
+    },
+    "{file} ({length}) is sent as a voice message that every Discord app plays.": {
+        "de": "{file} ({length}) wird als Sprachnachricht gesendet, die jede Discord-App abspielt.",
+        "fr": "{file} ({length}) est envoyé comme message vocal lisible dans toutes les applis Discord.",
+        "es": "{file} ({length}) se envía como un mensaje de voz que reproduce cualquier app de Discord.",
+        "ru": "{file} ({length}) отправится как голосовое сообщение, которое воспроизводится в любом приложении Discord.",
+        "tr": "{file} ({length}), her Discord uygulamasının oynatabildiği bir sesli mesaj olarak gönderilir."
+    },
+    "{file} is sent as a voice message that every Discord app plays.": {
+        "de": "{file} wird als Sprachnachricht gesendet, die jede Discord-App abspielt.",
+        "fr": "{file} est envoyé comme message vocal lisible dans toutes les applis Discord.",
+        "es": "{file} se envía como un mensaje de voz que reproduce cualquier app de Discord.",
+        "ru": "{file} отправится как голосовое сообщение, которое воспроизводится в любом приложении Discord.",
+        "tr": "{file}, her Discord uygulamasının oynatabildiği bir sesli mesaj olarak gönderilir."
+    },
+    "Send": {
+        "de": "Senden",
+        "fr": "Envoyer",
+        "es": "Enviar",
+        "ru": "Отправить",
+        "tr": "Gönder"
+    },
+    "You can't send voice messages in this channel": {
+        "de": "In diesem Kanal kannst du keine Sprachnachrichten senden",
+        "fr": "Tu ne peux pas envoyer de messages vocaux dans ce salon",
+        "es": "No puedes enviar mensajes de voz en este canal",
+        "ru": "В этом канале нельзя отправлять голосовые сообщения",
+        "tr": "Bu kanalda sesli mesaj gönderemezsin"
+    },
+    "Send a voice message": {
+        "de": "Sprachnachricht senden",
+        "fr": "Envoyer un message vocal",
+        "es": "Enviar un mensaje de voz",
+        "ru": "Отправить голосовое сообщение",
+        "tr": "Sesli mesaj gönder"
+    },
+    "Video from the gallery": {
+        "de": "Video aus der Galerie",
+        "fr": "Vidéo de la galerie",
+        "es": "Vídeo de la galería",
+        "ru": "Видео из галереи",
+        "tr": "Galeriden video"
+    },
+    "Sends the video's sound": {
+        "de": "Sendet den Ton des Videos",
+        "fr": "Envoie le son de la vidéo",
+        "es": "Envía el sonido del vídeo",
+        "ru": "Отправляет звук из видео",
+        "tr": "Videonun sesini gönderir"
+    },
+    "Sound or video file": {
+        "de": "Audio- oder Videodatei",
+        "fr": "Fichier audio ou vidéo",
+        "es": "Archivo de audio o vídeo",
+        "ru": "Аудио- или видеофайл",
+        "tr": "Ses veya video dosyası"
+    },
+    "Send videos and MP3, WAV, OGG or M4A files as voice messages, turned into OGG so everyone can play them. Button at the right of the chat bar or /voicemessage.": {
+        "de": "Sendet Videos und MP3-, WAV-, OGG- oder M4A-Dateien als Sprachnachrichten, umgewandelt in OGG, damit alle sie abspielen können. Button rechts in der Chatleiste oder /voicemessage.",
+        "fr": "Envoie des vidéos et des fichiers MP3, WAV, OGG ou M4A comme messages vocaux, convertis en OGG pour que tout le monde puisse les écouter. Bouton à droite de la barre de chat ou /voicemessage.",
+        "es": "Envía vídeos y archivos MP3, WAV, OGG o M4A como mensajes de voz, convertidos a OGG para que todos puedan reproducirlos. Botón a la derecha de la barra del chat o /voicemessage.",
+        "ru": "Отправляет видео и файлы MP3, WAV, OGG или M4A как голосовые сообщения, преобразуя их в OGG, чтобы их могли воспроизвести все. Кнопка справа в панели чата или /voicemessage.",
+        "tr": "Videoları ve MP3, WAV, OGG veya M4A dosyalarını herkesin oynatabilmesi için OGG'ye dönüştürüp sesli mesaj olarak gönderir. Sohbet çubuğunun sağındaki düğme veya /voicemessage."
+    },
+    "Sends voice messages without notifying anyone, like @silent": {
+        "de": "Sendet Sprachnachrichten, ohne jemanden zu benachrichtigen, wie @silent",
+        "fr": "Envoie les messages vocaux sans notifier personne, comme @silent",
+        "es": "Envía los mensajes de voz sin notificar a nadie, como @silent",
+        "ru": "Отправляет голосовые сообщения без уведомлений, как @silent",
+        "tr": "Sesli mesajları kimseye bildirim göndermeden yollar, @silent gibi"
+    },
+    "Send a video or sound file as a voice message": {
+        "de": "Ein Video oder eine Audiodatei als Sprachnachricht senden",
+        "fr": "Envoyer une vidéo ou un fichier audio comme message vocal",
+        "es": "Enviar un vídeo o archivo de audio como mensaje de voz",
+        "ru": "Отправить видео или аудиофайл как голосовое сообщение",
+        "tr": "Bir videoyu veya ses dosyasını sesli mesaj olarak gönder"
+    },
+    "Downloading failed ({status})": {
+        "de": "Download fehlgeschlagen ({status})",
+        "fr": "Le téléchargement a échoué ({status})",
+        "es": "La descarga falló ({status})",
+        "ru": "Не удалось скачать ({status})",
+        "tr": "İndirme başarısız ({status})"
+    },
+    "Downloading failed": {
+        "de": "Download fehlgeschlagen",
+        "fr": "Le téléchargement a échoué",
+        "es": "La descarga falló",
+        "ru": "Не удалось скачать",
+        "tr": "İndirme başarısız"
+    },
+    "This sound can't be saved as MP4": {
+        "de": "Dieser Ton kann nicht als MP4 gespeichert werden",
+        "fr": "Ce son ne peut pas être enregistré en MP4",
+        "es": "Este sonido no se puede guardar como MP4",
+        "ru": "Этот звук нельзя сохранить в MP4",
+        "tr": "Bu ses MP4 olarak kaydedilemez"
+    },
+    "Converting to MP3…": {
+        "de": "Wird in MP3 umgewandelt…",
+        "fr": "Conversion en MP3…",
+        "es": "Convirtiendo a MP3…",
+        "ru": "Преобразование в MP3…",
+        "tr": "MP3'e dönüştürülüyor…"
+    },
+    "Downloading…": {
+        "de": "Wird heruntergeladen…",
+        "fr": "Téléchargement…",
+        "es": "Descargando…",
+        "ru": "Скачивание…",
+        "tr": "İndiriliyor…"
+    },
+    "file": {
+        "de": "Datei",
+        "fr": "fichier",
+        "es": "archivo",
+        "ru": "файл",
+        "tr": "dosya"
+    },
+    "Plays everywhere": {
+        "de": "Läuft überall",
+        "fr": "Se lit partout",
+        "es": "Se reproduce en todas partes",
+        "ru": "Воспроизводится везде",
+        "tr": "Her yerde oynatılır"
+    },
+    "The same sound, without converting": {
+        "de": "Derselbe Ton, ohne Umwandlung",
+        "fr": "Le même son, sans conversion",
+        "es": "El mismo sonido, sin convertir",
+        "ru": "Тот же звук, без преобразования",
+        "tr": "Aynı ses, dönüştürmeden"
+    },
+    "Original ({format})": {
+        "de": "Original ({format})",
+        "fr": "Original ({format})",
+        "es": "Original ({format})",
+        "ru": "Оригинал ({format})",
+        "tr": "Orijinal ({format})"
+    },
+    "The file as Discord has it": {
+        "de": "Die Datei so, wie Discord sie hat",
+        "fr": "Le fichier tel que Discord l'a",
+        "es": "El archivo tal como lo tiene Discord",
+        "ru": "Файл в том виде, в каком он есть у Discord",
+        "tr": "Dosya, Discord'daki hâliyle"
+    },
+    "Download as": {
+        "de": "Herunterladen als",
+        "fr": "Télécharger en",
+        "es": "Descargar como",
+        "ru": "Скачать как",
+        "tr": "Farklı indir"
+    },
+    "Download voice messages and sound files from the message menu, as MP3, MP4 or the original file": {
+        "de": "Lädt Sprachnachrichten und Audiodateien über das Nachrichtenmenü herunter, als MP3, MP4 oder Originaldatei",
+        "fr": "Télécharge les messages vocaux et fichiers audio depuis le menu du message, en MP3, MP4 ou fichier d'origine",
+        "es": "Descarga mensajes de voz y archivos de audio desde el menú del mensaje, como MP3, MP4 o el archivo original",
+        "ru": "Скачивает голосовые сообщения и аудиофайлы из меню сообщения в MP3, MP4 или исходном виде",
+        "tr": "Sesli mesajları ve ses dosyalarını mesaj menüsünden MP3, MP4 veya orijinal dosya olarak indirir"
+    },
+    "Download Audio": {
+        "de": "Audio herunterladen",
+        "fr": "Télécharger l'audio",
+        "es": "Descargar audio",
+        "ru": "Скачать аудио",
+        "tr": "Sesi indir"
+    },
+    "This file can't be turned into a voice message. Use MP3, WAV, OGG, M4A, MP4 or MOV.": {
+        "de": "Diese Datei kann nicht in eine Sprachnachricht umgewandelt werden. Nutze MP3, WAV, OGG, M4A, MP4 oder MOV.",
+        "fr": "Ce fichier ne peut pas être converti en message vocal. Utilise du MP3, WAV, OGG, M4A, MP4 ou MOV.",
+        "es": "Este archivo no se puede convertir en un mensaje de voz. Usa MP3, WAV, OGG, M4A, MP4 o MOV.",
+        "ru": "Этот файл нельзя превратить в голосовое сообщение. Используй MP3, WAV, OGG, M4A, MP4 или MOV.",
+        "tr": "Bu dosya sesli mesaja dönüştürülemez. MP3, WAV, OGG, M4A, MP4 veya MOV kullan."
+    },
+    "This video has no sound Moggcord can read": {
+        "de": "Dieses Video hat keinen Ton, den Moggcord lesen kann",
+        "fr": "Cette vidéo n'a pas de son que Moggcord peut lire",
+        "es": "Este vídeo no tiene sonido que Moggcord pueda leer",
+        "ru": "В этом видео нет звука, который может прочитать Moggcord",
+        "tr": "Bu videoda Moggcord'un okuyabileceği bir ses yok"
+    },
+    "The sound couldn't be decoded ({error})": {
+        "de": "Der Ton konnte nicht gelesen werden ({error})",
+        "fr": "Le son n'a pas pu être décodé ({error})",
+        "es": "No se pudo decodificar el sonido ({error})",
+        "ru": "Не удалось декодировать звук ({error})",
+        "tr": "Ses çözülemedi ({error})"
+    },
+    "The sound couldn't be encoded ({error})": {
+        "de": "Der Ton konnte nicht umgewandelt werden ({error})",
+        "fr": "Le son n'a pas pu être encodé ({error})",
+        "es": "No se pudo codificar el sonido ({error})",
+        "ru": "Не удалось закодировать звук ({error})",
+        "tr": "Ses kodlanamadı ({error})"
+    },
+    "Voice messages from files can be up to {minutes} minutes long": {
+        "de": "Sprachnachrichten aus Dateien dürfen bis zu {minutes} Minuten lang sein",
+        "fr": "Les messages vocaux à partir de fichiers peuvent durer jusqu'à {minutes} minutes",
+        "es": "Los mensajes de voz desde archivos pueden durar hasta {minutes} minutos",
+        "ru": "Голосовые сообщения из файлов могут длиться до {minutes} минут",
+        "tr": "Dosyalardan sesli mesajlar en fazla {minutes} dakika olabilir"
+    },
+    "This version of Discord can't save files": {
+        "de": "Diese Discord-Version kann keine Dateien speichern",
+        "fr": "Cette version de Discord ne peut pas enregistrer de fichiers",
+        "es": "Esta versión de Discord no puede guardar archivos",
+        "ru": "Эта версия Discord не умеет сохранять файлы",
+        "tr": "Discord'un bu sürümü dosya kaydedemiyor"
     }
 }

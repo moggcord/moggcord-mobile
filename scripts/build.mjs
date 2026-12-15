@@ -22,7 +22,9 @@ await build({
   alias: {
     "!bunny-deps-shim!": path.join(root, "runtime/shims/depsModule.ts"),
     spitroast: path.join(root, "node_modules/spitroast"),
-    "react/jsx-runtime": path.join(root, "runtime/shims/jsxRuntime.ts")
+    "react/jsx-runtime": path.join(root, "runtime/shims/jsxRuntime.ts"),
+    fs: path.join(root, "runtime/shims/emptyModule.ts"),
+    path: path.join(root, "runtime/shims/emptyModule.ts")
   },
   logLimit: 8,
   plugins: [

@@ -23,5 +23,13 @@ Catppuccin, the mobile theme marketplace and the individual theme authors.
 The [thumbnail source list](runtime/src/plugins/themeLibrary/bundled-previews.ts)
 links to each original, and the library credits each theme's authors.
 
+VoiceMessages turns sound files into Ogg Opus with
+[opusscript](https://github.com/abalabahaha/opusscript) (MIT), which bundles
+[libopus](https://opus-codec.org/) (BSD-3-Clause, notice in
+`node_modules/opusscript/build/COPYING.libopus`), [js-mp3](https://github.com/soundbus-technologies/js-mp3) (MIT),
+and the vendored [aac.js](https://github.com/audiocogs/aac.js) (LGPL-3.0) and
+[Aurora.js](https://github.com/audiocogs/aurora.js) base classes (MIT) in
+[runtime/vendor](runtime/vendor/README.md), with their licenses.
+
 Moggcord changes include branding, settings integration, bundled plugin
 management, the compact voice control, update behavior and storage integration.

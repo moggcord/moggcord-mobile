@@ -30,7 +30,48 @@ export interface Translation {
     text: string;
 }
 
+// Moggcord's DeepL key, put in by the release build from an Actions secret so it isn't in the source. Translations go
+// to DeepL first; Google Translate takes over when there's no key, DeepL lacks the language, or its monthly quota is used up.
+const DEEPL_KEY = typeof __DEEPL_KEY__ === "string" ? __DEEPL_KEY__ : "";
+const DEEPL_URL = DEEPL_KEY.endsWith(":fx") ? "https://api-free.deepl.com/v2/translate" : "https://api.deepl.com/v2/translate";
+// DeepL wants a variant for these, or calls them differently
+const DEEPL_TARGETS: Record<string, string> = {
+    en: "EN-US", "en-us": "EN-US", "en-gb": "EN-GB", pt: "PT-BR", "pt-br": "PT-BR", "pt-pt": "PT-PT",
+    zh: "ZH-HANS", "zh-cn": "ZH-HANS", "zh-tw": "ZH-HANT", no: "NB",
+};
+let deeplPausedUntil = 0;
+
+/** DeepL's translation, or undefined when Google should do it */
+export async function translateWithDeepL(text: string, to: string, from = "auto", now = Date.now()): Promise<Translation | undefined> {
+    if (!DEEPL_KEY || now < deeplPausedUntil) return;
+    const target = to.toLowerCase();
+    const source = from.toLowerCase().split("-")[0];
+    let res: Response;
+    try {
+        res = await fetch(DEEPL_URL, {
+            method: "POST",
+            headers: { "Authorization": `DeepL-Auth-Key ${DEEPL_KEY}`, "Content-Type": "application/json" },
+            body: JSON.stringify({
+                text: [text],
+                target_lang: DEEPL_TARGETS[target] ?? target.split("-")[0].toUpperCase(),
+                ...source && source !== "auto" ? { source_lang: source.toUpperCase() } : {},
+            }),
+        });
+    } catch {
+        return;
+    }
+    // The quota is used up or the key was turned off: Google translates for a while before DeepL is tried again
+    if (res.status === 456 || res.status === 403) deeplPausedUntil = now + 60 * 60_000;
+    if (!res.ok) return;
+    const data = await res.json().catch(() => undefined);
+    const translation = data?.translations?.[0];
+    if (typeof translation?.text !== "string") return;
+    return { from: String(translation.detected_source_language ?? from).toLowerCase(), text: translation.text };
+}
+
 export async function translate(text: string, to: string, from = "auto"): Promise<Translation> {
+    const deepl = await translateWithDeepL(text, to, from);
+    if (deepl) return deepl;
     const query = [
         ["params.client", "gtx"],
         ["dataTypes", "TRANSLATION"],

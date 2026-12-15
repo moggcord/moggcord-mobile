@@ -9,6 +9,8 @@ declare global {
     var __MOGGCORD_TEST__: boolean;
     /** The branch this build is published to, which the update check reads: --builds-branch, builds-next by default */
     var __BUILDS_BRANCH__: string;
+    /** Moggcord's DeepL key from the MOGGCORD_DEEPL_KEY Actions secret; empty in builds without it */
+    var __DEEPL_KEY__: string;
     var __turboModuleProxy: (name: string) => any;
 
     interface Window {

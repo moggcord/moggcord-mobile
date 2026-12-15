@@ -83,24 +83,6 @@
         "es": "Previsualiza adjuntos PDF desde el menú del mensaje; el archivo se abre en el visor en línea de Google, que lo descarga",
         "fr": "Prévisualisez les pièces jointes PDF depuis le menu du message ; le fichier est ouvert par la visionneuse en ligne de Google, qui le télécharge"
     },
-    "Translate messages from the message menu, translate what you send, or use /translate; the text is sent to Google Translate": {
-        "tr": "Mesajları mesaj menüsünden çevir, gönderdiklerini çevir ya da /translate kullan; metin Google Çeviri'ye gönderilir",
-        "ru": "Переводите сообщения из меню сообщения, переводите то, что отправляете, или используйте /translate; текст отправляется в Google Переводчик",
-        "es": "Traduce mensajes desde el menú del mensaje, traduce lo que envías o usa /translate; el texto se envía a Google Translate",
-        "fr": "Traduisez les messages depuis le menu du message, traduisez ce que vous envoyez ou utilisez /translate ; le texte est envoyé à Google Traduction"
-    },
-    "Auto translate messages to your language with caching, per-channel toggles, and more options; the messages are sent to Google Translate": {
-        "tr": "Mesajları önbellekle, kanal başına aç/kapa ve daha fazla seçenekle kendi diline otomatik çevirir; mesajlar Google Çeviri'ye gönderilir",
-        "ru": "Автоматически переводит сообщения на ваш язык с кешированием, переключателями по каналам и другими настройками; сообщения отправляются в Google Переводчик",
-        "es": "Traduce automáticamente los mensajes a tu idioma con caché, activación por canal y más opciones; los mensajes se envían a Google Translate",
-        "fr": "Traduit automatiquement les messages dans votre langue avec cache, activation par salon et d'autres options ; les messages sont envoyés à Google Traduction"
-    },
-    "Translate a channel's name and topic with /translatechannel; they are sent to Google Translate": {
-        "tr": "Bir kanalın adını ve konusunu /translatechannel ile çevir; bunlar Google Çeviri'ye gönderilir",
-        "ru": "Переводите название и тему канала командой /translatechannel; они отправляются в Google Переводчик",
-        "es": "Traduce el nombre y el tema de un canal con /translatechannel; se envían a Google Translate",
-        "fr": "Traduisez le nom et le sujet d'un salon avec /translatechannel ; ils sont envoyés à Google Traduction"
-    },
     "Send a QR code of any text or link with /qr; the text is sent to api.qrserver.com, which draws it": {
         "tr": "/qr ile herhangi bir metnin ya da linkin QR kodunu gönder; metin, kodu çizen api.qrserver.com'a gönderilir",
         "ru": "Отправляйте QR-код любого текста или ссылки командой /qr; текст отправляется на api.qrserver.com, который его рисует",
@@ -11730,5 +11712,26 @@
         "es": "Guardar y preguntar",
         "ru": "Сохранить и спросить",
         "tr": "Kaydet ve sor"
+    },
+    "Translate messages from the message menu, translate what you send, or use /translate; the text is sent to DeepL or Google Translate": {
+        "de": "Übersetze Nachrichten über das Nachrichtenmenü, übersetze, was du sendest, oder nutze /translate; der Text wird an DeepL oder Google Übersetzer gesendet",
+        "tr": "Mesajları mesaj menüsünden çevir, gönderdiklerini çevir ya da /translate kullan; metin DeepL'e veya Google Çeviri'ye gönderilir",
+        "ru": "Переводите сообщения из меню сообщения, переводите то, что отправляете, или используйте /translate; текст отправляется в DeepL или Google Переводчик",
+        "es": "Traduce mensajes desde el menú del mensaje, traduce lo que envías o usa /translate; el texto se envía a DeepL o Google Translate",
+        "fr": "Traduisez les messages depuis le menu du message, traduisez ce que vous envoyez ou utilisez /translate ; le texte est envoyé à DeepL ou Google Traduction"
+    },
+    "Auto translate messages to your language with caching, per-channel toggles, and more options; the messages are sent to DeepL or Google Translate": {
+        "de": "Übersetzt Nachrichten automatisch in deine Sprache, mit Zwischenspeicher, Schaltern pro Kanal und mehr; die Nachrichten werden an DeepL oder Google Übersetzer gesendet",
+        "tr": "Mesajları önbellekle, kanal başına aç/kapa ve daha fazla seçenekle kendi diline otomatik çevirir; mesajlar DeepL'e veya Google Çeviri'ye gönderilir",
+        "ru": "Автоматически переводит сообщения на ваш язык с кешированием, переключателями по каналам и другими настройками; сообщения отправляются в DeepL или Google Переводчик",
+        "es": "Traduce automáticamente los mensajes a tu idioma con caché, activación por canal y más opciones; los mensajes se envían a DeepL o Google Translate",
+        "fr": "Traduit automatiquement les messages dans votre langue avec cache, activation par salon et d'autres options ; les messages sont envoyés à DeepL ou Google Traduction"
+    },
+    "Translate a channel's name and topic with /translatechannel; they are sent to DeepL or Google Translate": {
+        "de": "Übersetze Name und Thema eines Kanals mit /translatechannel; sie werden an DeepL oder Google Übersetzer gesendet",
+        "tr": "Bir kanalın adını ve konusunu /translatechannel ile çevir; bunlar DeepL'e veya Google Çeviri'ye gönderilir",
+        "ru": "Переводите название и тему канала командой /translatechannel; они отправляются в DeepL или Google Переводчик",
+        "es": "Traduce el nombre y el tema de un canal con /translatechannel; se envían a DeepL o Google Translate",
+        "fr": "Traduisez le nom et le sujet d'un salon avec /translatechannel ; ils sont envoyés à DeepL ou Google Traduction"
     }
 }

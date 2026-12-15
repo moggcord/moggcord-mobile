@@ -632,6 +632,7 @@ export function aacTrack(b: Uint8Array): { config: Uint8Array; frames: Uint8Arra
     // The esds box sits among the entry's children, after its fixed fields (28 bytes, or more in QuickTime's versions)
     const at = indexOf(entry, "esds", 8);
     if (at < 4) return null;
+    // After the box's size, type, version and flags: the descriptors start right there
     const esds = entry.subarray(at + 8, at - 4 + u32be(entry, at - 4));
     // MPEG-4 descriptors, each a tag and a length of up to four 7-bit bytes: find the decoder-specific info (tag 5)
     const config = (function find(from: number, to: number): Uint8Array | null {
@@ -661,7 +662,7 @@ export function aacTrack(b: Uint8Array): { config: Uint8Array; frames: Uint8Arra
             i += length;
         }
         return null;
-    })(4, esds.length);
+    })(0, esds.length);
     if (!config?.length) return null;
     const frames = sound.track.offsets.map((offset, i) => b.subarray(offset, offset + sound.track.sizes[i]));
     return { config, frames };

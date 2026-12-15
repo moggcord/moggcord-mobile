@@ -16,7 +16,9 @@ await build({
   tsconfig: "runtime/tsconfig.json", bundle: true, format: "iife", target: "es2020",
   supported: { "const-and-let": false }, minify: true, charset: "ascii",
   loader: { ".jpg": "dataurl", ".png": "dataurl", ".html": "text" },
-  define: { window: "globalThis", __DEV__: "false", __MOGGCORD_TEST__: "false",
+  // Discord's Hermes has globalThis but no Node-style global, which the AAC decoder reads: it crashed with "Property
+  // 'global' doesn't exist" when a video's sound was converted
+  define: { window: "globalThis", global: "globalThis", __DEV__: "false", __MOGGCORD_TEST__: "false",
     __BUILDS_BRANCH__: '"main"', MOGGCORD_MOBILE_VERSION: JSON.stringify(version),
     // Kept out of the source: release builds get it from an Actions secret
     __DEEPL_KEY__: JSON.stringify(process.env.MOGGCORD_DEEPL_KEY ?? ""),

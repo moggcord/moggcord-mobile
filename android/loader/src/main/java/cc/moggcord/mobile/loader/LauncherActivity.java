@@ -37,6 +37,10 @@ public final class LauncherActivity extends Activity {
     private static int message;
     private static String detail;
     private static Intent confirmation;
+    // Checked once per start of the launcher; a release that waits for the install permission is kept here.
+    private static boolean updateChecked;
+    private static boolean requestedUpdatePermission;
+    private static LauncherUpdate.Release pendingUpdate;
     private boolean requestedPermission;
     private boolean primaryAction = true;
     private ShineDrawable actionShine;
@@ -93,7 +97,60 @@ public final class LauncherActivity extends Activity {
                 setMessage(R.string.install_permission_required, null);
             }
         }
+        if (requestedUpdatePermission) {
+            requestedUpdatePermission = false;
+            if (getPackageManager().canRequestPackageInstalls() && pendingUpdate != null) {
+                startUpdate(pendingUpdate);
+            } else {
+                pendingUpdate = null;
+                setMessage(R.string.launcher_update_permission, null);
+            }
+        } else if (pendingUpdate != null) {
+            startUpdate(pendingUpdate);
+        }
         refresh();
+        checkForUpdate();
+    }
+
+    /** Looks for a newer launcher as soon as it opens and installs it right away, like the desktop installers. */
+    private void checkForUpdate() {
+        // Debug builds have their own package name, which a release can't update.
+        if (updateChecked || BuildConfig.DEBUG || installing) return;
+        updateChecked = true;
+        new Thread(() -> {
+            try {
+                LauncherUpdate.Release release = LauncherUpdate.check(BuildConfig.RUNTIME_VERSION);
+                if (release != null) MAIN.post(() -> { if (foreground != null) foreground.startUpdate(release); else pendingUpdate = release; });
+            } catch (Exception error) {
+                Log.w(TAG, "Could not check for a newer launcher.", error);
+            }
+        }, "moggcord-launcher-update").start();
+    }
+
+    private void startUpdate(LauncherUpdate.Release release) {
+        if (installing) return;
+        if (!getPackageManager().canRequestPackageInstalls()) {
+            pendingUpdate = release;
+            requestedUpdatePermission = true;
+            setMessage(R.string.launcher_update_permission, null);
+            if (!open(new Intent(Settings.ACTION_MANAGE_UNKNOWN_APP_SOURCES, Uri.parse("package:" + getPackageName())),
+                    R.string.install_permission)) {
+                requestedUpdatePermission = false;
+            }
+            return;
+        }
+        pendingUpdate = null;
+        Context context = getApplicationContext();
+        installing = true;
+        setMessage(R.string.launcher_update_downloading, getString(R.string.app_version, release.version()));
+        new Thread(() -> {
+            try {
+                LauncherUpdate.install(context, release, BuildConfig.RUNTIME_VERSION);
+            } catch (Exception | LinkageError error) {
+                Log.e(TAG, "Could not update the launcher.", error);
+                MAIN.post(() -> finishInstall(R.string.launcher_update_failed, error.getLocalizedMessage()));
+            }
+        }, "moggcord-launcher-update").start();
     }
 
     @Override
@@ -155,6 +212,7 @@ public final class LauncherActivity extends Activity {
                 getString(message) + "\n" + detail);
             installStatus.setTextColor(getColor(message == R.string.install_success ? R.color.launcher_live
                 : message == R.string.install_failed || message == R.string.install_permission_required
+                    || message == R.string.launcher_update_failed || message == R.string.launcher_update_permission
                     ? R.color.launcher_hot : R.color.launcher_muted));
         }
         Button uninstall = findViewById(R.id.uninstall_moggcord);
@@ -281,18 +339,20 @@ public final class LauncherActivity extends Activity {
     public static final class InstallResultReceiver extends BroadcastReceiver {
         @Override
         public void onReceive(Context context, Intent intent) {
-            if (!DiscordInstaller.RESULT.equals(intent.getAction())) return;
+            boolean update = LauncherUpdate.RESULT.equals(intent.getAction());
+            if (!update && !DiscordInstaller.RESULT.equals(intent.getAction())) return;
             int status = intent.getIntExtra(PackageInstaller.EXTRA_STATUS, PackageInstaller.STATUS_FAILURE);
+            int failed = update ? R.string.launcher_update_failed : R.string.install_failed;
             switch (status) {
                 case PackageInstaller.STATUS_PENDING_USER_ACTION -> {
                     confirmation = Build.VERSION.SDK_INT >= 33
                         ? intent.getParcelableExtra(Intent.EXTRA_INTENT, Intent.class)
                         : intent.getParcelableExtra(Intent.EXTRA_INTENT);
                     if (confirmation == null) {
-                        finishInstall(R.string.install_failed, context.getString(R.string.confirmation_unavailable));
+                        finishInstall(failed, context.getString(R.string.confirmation_unavailable));
                     } else {
                         installing = true;
-                        setMessage(R.string.confirm_install, null);
+                        setMessage(update ? R.string.launcher_update_confirm : R.string.confirm_install, null);
                         // The system's install dialog only opens from a resumed Activity, inside refresh(). A long
                         // install often leaves the launcher paused, so foreground is null and the dialog never opened:
                         // the install sat at "waiting for confirmation" until the user reopened the app themselves.
@@ -301,9 +361,9 @@ public final class LauncherActivity extends Activity {
                         if (foreground == null) bringForwardForConfirmation(context);
                     }
                 }
-                case PackageInstaller.STATUS_SUCCESS -> finishInstall(R.string.install_success, null);
-                case PackageInstaller.STATUS_FAILURE_ABORTED -> finishInstall(R.string.install_canceled, null);
-                default -> finishInstall(R.string.install_failed, intent.getStringExtra(PackageInstaller.EXTRA_STATUS_MESSAGE));
+                case PackageInstaller.STATUS_SUCCESS -> finishInstall(update ? R.string.launcher_update_done : R.string.install_success, null);
+                case PackageInstaller.STATUS_FAILURE_ABORTED -> finishInstall(update ? R.string.launcher_update_canceled : R.string.install_canceled, null);
+                default -> finishInstall(failed, intent.getStringExtra(PackageInstaller.EXTRA_STATUS_MESSAGE));
             }
         }
     }

@@ -33,4 +33,10 @@
     <string name="confirmation_unavailable">Android could not open the installation dialog. Try again.</string>
     <string name="could_not_open">Could not open %1$s.</string>
     <string name="uninstall_moggcord">Uninstall Moggcord</string>
+    <string name="launcher_update_downloading">Downloading the new launcher. Keep this screen open.</string>
+    <string name="launcher_update_confirm">Confirm the launcher update in the Android dialog.</string>
+    <string name="launcher_update_permission">Allow installs from Moggcord in Android settings to update the launcher.</string>
+    <string name="launcher_update_done">The launcher is up to date.</string>
+    <string name="launcher_update_canceled">Launcher update canceled.</string>
+    <string name="launcher_update_failed">The launcher could not be updated.</string>
 </resources>

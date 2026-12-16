@@ -10,6 +10,8 @@ Moggcord for Android installs a separate app using the compatible Discord APK al
 
 If Discord is missing, **Get Discord** opens its Play Store page. The launcher prepares a local copy and installs it as `cc.moggcord.mobile.discord`. Your original Discord app and its data stay on the device. The new app has its own sign-in and settings. A separate root or LSPosed setup is unnecessary for this path.
 
+The launcher updates itself. Each time it opens, it looks for a newer release on GitHub, checks the download against the SHA-256 digest GitHub lists for it and asks you to confirm the update in Android's install dialog. Debug builds don't update themselves.
+
 To refresh the copy, update Discord in the Play Store and choose **Reinstall Moggcord**. Keep the launcher installed so it can reuse the private signing key it created for this device. If you clear the launcher's data or remove it, Android may require you to uninstall the Moggcord copy before it will accept a fresh one.
 
 ## Build the launcher

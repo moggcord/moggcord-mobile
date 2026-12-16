@@ -2,6 +2,7 @@ node_modules/
 dist/
 .gradle/
 build/
+tools/ipa-kit/target/
 local.properties
 .idea/
 *.apk

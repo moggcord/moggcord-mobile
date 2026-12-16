@@ -163,6 +163,38 @@ jobs:
     secrets:
       DISCORD_DEVELOPMENT_WEBHOOK_URL: ${{ secrets.DISCORD_DEVELOPMENT_WEBHOOK_URL }}
 
+  ipa-kit:
+    name: IPA builder (${{ matrix.name }})
+    strategy:
+      matrix:
+        include:
+          - name: Windows
+            os: windows-latest
+            file: moggcord-ipa.exe
+            kit: moggcord-ipa-windows.exe
+          - name: Linux
+            os: ubuntu-22.04
+            file: moggcord-ipa
+            kit: moggcord-ipa-linux
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v7.0.1
+        with:
+          persist-credentials: false
+      - name: Test and build the IPA builder
+        shell: bash
+        run: |
+          cargo test --locked --manifest-path tools/ipa-kit/Cargo.toml
+          cargo build --locked --release --manifest-path tools/ipa-kit/Cargo.toml
+          mkdir -p dist/ipa-kit
+          cp "tools/ipa-kit/target/release/${{ matrix.file }}" "dist/ipa-kit/${{ matrix.kit }}"
+      - uses: actions/upload-artifact@v7.0.2
+        with:
+          name: Moggcord-Mobile-IPA-builder-${{ matrix.name }}
+          path: dist/ipa-kit
+          if-no-files-found: error
+
   ios:
     name: iOS loader
     # Intel Macs with macOS 15: the same Xcode as macos-15, which builds the same loader, but these were free when
@@ -171,7 +203,7 @@ jobs:
     # The time waiting for a Mac counts too, and GitHub sometimes has none free for a while: the build takes 5 to 7
     # minutes, the rest is for that wait, which a restart would only begin again
     timeout-minutes: 60
-    needs: shared
+    needs: [shared, ipa-kit]
     steps:
       - uses: actions/checkout@v7.0.1
         with:
@@ -202,6 +234,26 @@ jobs:
           mkdir -p dist/artifact-ios
           cp dist/ios/MoggcordMobile.dylib LICENSE NOTICE.md ios/README.md ios/vendor/LICENSE-META dist/artifact-ios/
           cp runtime/LICENSE dist/artifact-ios/LICENSE-MOBILE-RUNTIME
+      - name: Build the IPA builder for macOS
+        run: |
+          rustup target add aarch64-apple-darwin x86_64-apple-darwin
+          for target in aarch64-apple-darwin x86_64-apple-darwin; do
+            cargo build --locked --release --manifest-path tools/ipa-kit/Cargo.toml --target "$target"
+          done
+          lipo -create -output dist/artifact-ios/moggcord-ipa-macos \
+            tools/ipa-kit/target/aarch64-apple-darwin/release/moggcord-ipa tools/ipa-kit/target/x86_64-apple-darwin/release/moggcord-ipa
+      # The kit holds the builder for every computer, next to the loader it picks up by default
+      - uses: actions/download-artifact@v8
+        with:
+          pattern: Moggcord-Mobile-IPA-builder-*
+          path: dist/artifact-ios
+          merge-multiple: true
+      - name: Check the IPA builders in the kit
+        run: |
+          chmod +x dist/artifact-ios/moggcord-ipa-linux dist/artifact-ios/moggcord-ipa-macos
+          test -s dist/artifact-ios/moggcord-ipa-windows.exe
+          usage=$(dist/artifact-ios/moggcord-ipa-macos --help 2>&1 || true)
+          case "$usage" in *"Usage: moggcord-ipa"*) ;; *) echo "The macOS IPA builder does not start."; exit 1 ;; esac
       - uses: actions/upload-artifact@v7.0.2
         with:
           name: Moggcord-Mobile-iOS-dev

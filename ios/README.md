@@ -13,13 +13,20 @@ On Windows or macOS, you can also connect your device, load the IPA into [Sidelo
 ## Build a test IPA
 
 1. Open [the iOS downloads](https://moggcord.cc/#download-panel-ios), expand **Need to build an IPA?** and unzip the build kit on your computer.
-2. With Python 3.12, run the following command in that folder. Use an unencrypted arm64 Discord 344.1 IPA (build 110861) that you are allowed to modify.
+2. Run the IPA builder for your computer in that folder. It needs nothing else installed. Use an unencrypted arm64 Discord 344.1 IPA (build 110861) that you are allowed to modify.
 
 ```sh
-python build-ipa.py "Discord.ipa"
+# Windows
+.\moggcord-ipa-windows.exe "Discord.ipa"
+# macOS (Intel and Apple Silicon)
+./moggcord-ipa-macos "Discord.ipa"
+# Linux x64
+./moggcord-ipa-linux "Discord.ipa"
 ```
 
-Use the resulting **Moggcord-Mobile.ipa** with the signing steps above. When building from source, run `python scripts/build-ipa.py "Discord.ipa"` after compiling the loader. Use `--loader` to select a library in a different location.
+On macOS, if the builder is blocked because it was downloaded, run `xattr -d com.apple.quarantine moggcord-ipa-macos` once.
+
+Use the resulting **Moggcord-Mobile.ipa** with the signing steps above. Use `-o` to choose another output file and `--loader` to select a library in a different location. When building from source, run `cargo run --release --manifest-path tools/ipa-kit/Cargo.toml -- "Discord.ipa"` after compiling the loader; it uses `dist/ios/MoggcordMobile.dylib`.
 
 ## Build the loader
 

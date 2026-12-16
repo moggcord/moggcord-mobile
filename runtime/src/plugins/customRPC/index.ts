@@ -7,6 +7,7 @@
 import { tx } from "@core/i18n";
 
 import { definePlugin, onSettingChange } from "../api";
+import { subscribe } from "../common";
 import { ASSET_APP, externalAsset, setActivity } from "../shared/presence";
 import Images from "./Images";
 
@@ -45,12 +46,20 @@ export default definePlugin({
     start({ store, cleanup, logger }) {
         const started = Date.now();
         let generation = 0;
+        // A picked image is a link Discord has to fetch first. That fails while Discord is still starting, so after a
+        // restart the status came without its image; it's tried again later and whenever Discord connects.
+        let retry: ReturnType<typeof setTimeout> | undefined;
+        let attempts = 0;
         const update = async () => {
             const current = ++generation;
             const appId = store.appId.trim() || "0";
             const image = async (url: string) => url.trim() ? externalAsset(appId !== "0" ? appId : ASSET_APP, url.trim()).catch(e => void logger.warn("Couldn't load an image", e)) : undefined;
             const [large, small] = await Promise.all([image(store.largeImage), image(store.smallImage)]);
             if (current !== generation) return;
+            clearTimeout(retry);
+            const missing = Boolean(store.largeImage.trim() && !large || store.smallImage.trim() && !small);
+            if (!missing) attempts = 0;
+            else if (attempts < 6) retry = setTimeout(() => { attempts++; update(); }, 5000 * 2 ** attempts);
             const buttons = [[store.button1Text, store.button1Url], [store.button2Text, store.button2Url]].filter(([text, url]) => text.trim() && /^https?:\/\//.test(url.trim()));
             setActivity(CUSTOM_RPC, {
                 name: store.name.trim() || "Moggcord",
@@ -74,9 +83,12 @@ export default definePlugin({
         let timer: ReturnType<typeof setTimeout> | undefined;
         cleanup(
             () => clearTimeout(timer),
+            () => clearTimeout(retry),
+            subscribe("CONNECTION_OPEN", () => { attempts = 0; update(); }),
             () => setActivity(CUSTOM_RPC, null),
             onSettingChange(store, () => {
                 clearTimeout(timer);
+                attempts = 0;
                 timer = setTimeout(update, 1500);
             }),
         );

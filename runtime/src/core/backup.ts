@@ -333,7 +333,13 @@ export function parseBackup(text: string): ParsedBackup {
 }
 
 /** A download that hangs counts as failed, so the restore always finishes and Discord reloads */
-function within<T>(promise: Promise<T>, ms = 20_000): Promise<T> {
+/**
+ * Themes and fonts download side by side, and each gets this long at most: the phone only shows a toast meanwhile, so
+ * a slow download used to look like Moggcord had frozen. One that doesn't make it counts as failed.
+ */
+const DOWNLOAD_TIME = 8_000;
+
+function within<T>(promise: Promise<T>, ms = DOWNLOAD_TIME): Promise<T> {
     let timer: ReturnType<typeof setTimeout> | undefined;
     const timeout = new Promise<never>((_, reject) => { timer = setTimeout(() => reject(new Error("Timed out")), ms); });
     return Promise.race([promise, timeout]).finally(() => clearTimeout(timer));

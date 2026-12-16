@@ -143,7 +143,7 @@ test("restoring changes only the plugins that differ, and a theme that never dow
   const { parseBackup, restoreBackup, calls } = await loadBackup({}, {
     pluginSettings,
     themes: { fetchTheme: () => new Promise(() => {}) },
-    globals: { setTimeout: (fn, ms) => setTimeout(fn, ms === 20_000 ? 5 : ms), clearTimeout }
+    globals: { setTimeout: (fn, ms) => setTimeout(fn, ms === 8_000 ? 5 : ms), clearTimeout }
   });
   const backup = parseBackup(JSON.stringify({ format: "moggcord-settings", version: 1, createdAt: "2026-12-15T19:16:00Z",
     plugins: { "moggcord.message-logger": true, "moggcord.oneko": false, "moggcord.no-track": false, "moggcord.show-me-your-name": true,
@@ -156,4 +156,40 @@ test("restoring changes only the plugins that differ, and a theme that never dow
   assert.equal(current["moggcord.no-track"].enabled, false);
   assert.equal(current["moggcord.show-me-your-name"].enabled, true);
   assert.deepEqual(calls, ["flush"], "and the settings are still saved for the reload");
+});
+
+test("restoring closes the question first, then restores and reloads Discord", async () => {
+  const events = [];
+  const timers = [];
+  const jsx = (type, props) => ({ type, props });
+  let alert;
+  const actions = await nativeModule("runtime/src/core/backupActions.tsx", {
+    "react/jsx-runtime": { jsx, jsxs: jsx, Fragment: "Fragment" },
+    "@core/backup": { MAX_BACKUP_SIZE: 1, createBackup: async () => "", restoreBackup: async () => { events.push("restore"); return 0; },
+      parseBackup: () => ({ source: "mobile", createdAt: "2026-12-16T12:49:00Z", plugins: { a: true }, pluginSettings: {}, unknownPlugins: 2 }) },
+    "@core/files": { isCancelled: () => false, openTextFile: async () => "", saveTextFile: async () => "saved" },
+    "@core/i18n": { t: text => text },
+    "@lib/api/assets": { findAssetId: () => 1 },
+    "@lib/api/native/modules": { BundleUpdaterManager: { reload: () => events.push("reload") } },
+    "@lib/ui/alerts": { openAlert: (id, element) => { alert = { id, element }; }, dismissAlert: id => events.push("dismiss " + id) },
+    "@lib/ui/toasts": { showToast: text => events.push("toast " + text) },
+    "@lib/utils/formatDate": { __esModule: true, default: () => "December 16, 2026" },
+    "@metro/common": { clipboard: { getString: async () => "{}" } },
+    "@metro/common/components": { AlertActionButton: "AlertActionButton", AlertActions: "AlertActions", AlertModal: "AlertModal" }
+  }, { setTimeout: (fn, ms) => timers.push([fn, ms]) });
+
+  await actions.restoreBackupText();
+  assert.equal(alert.id, "moggcord-restore-backup");
+  const [restore] = alert.element.props.actions.props.children;
+  restore.props.onPress();
+  assert.deepEqual(events, ["dismiss moggcord-restore-backup"], "nothing restores while the question is still on screen");
+
+  const [[start, wait]] = timers.splice(0);
+  assert.ok(wait > 0, "the screen gets to close the question first");
+  start();
+  await new Promise(resolve => setImmediate(resolve));
+  assert.deepEqual(events.slice(1), ["toast Restoring your backup…", "restore"]);
+  const [[reload]] = timers.splice(0);
+  reload();
+  assert.equal(events.at(-1), "reload");
 });

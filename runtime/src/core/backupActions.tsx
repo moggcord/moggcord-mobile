@@ -10,7 +10,7 @@ import { isCancelled, openTextFile, saveTextFile } from "@core/files";
 import { t } from "@core/i18n";
 import { findAssetId } from "@lib/api/assets";
 import { BundleUpdaterManager } from "@lib/api/native/modules";
-import { openAlert } from "@lib/ui/alerts";
+import { dismissAlert, openAlert } from "@lib/ui/alerts";
 import { showToast } from "@lib/ui/toasts";
 import formatDate from "@lib/utils/formatDate";
 import { clipboard } from "@metro/common";
@@ -82,15 +82,26 @@ function describe(backup: ParsedBackup): string {
     return text;
 }
 
+const RESTORE_ALERT = "moggcord-restore-backup";
+
 function confirmRestore(backup: ParsedBackup) {
-    openAlert("moggcord-restore-backup", <AlertModal
+    openAlert(RESTORE_ALERT, <AlertModal
         title={t("Restore this backup?")}
         content={describe(backup)}
         actions={<AlertActions>
-            <AlertActionButton text={t("Restore and reload")} variant="destructive" onPress={runBackupAction(() => restore(backup))} />
+            <AlertActionButton text={t("Restore and reload")} variant="destructive" onPress={() => startRestore(backup)} />
             <AlertActionButton text={t("Cancel")} variant="secondary" />
         </AlertActions>}
     />);
+}
+
+/**
+ * Closes the question first and lets the screen show that before the restore starts: restoring while it was still
+ * open left the dialog standing on a screen that looked frozen until Discord reloaded
+ */
+function startRestore(backup: ParsedBackup) {
+    try { dismissAlert(RESTORE_ALERT); } catch { }
+    setTimeout(runBackupAction(() => restore(backup)), 100);
 }
 
 async function restore(backup: ParsedBackup) {

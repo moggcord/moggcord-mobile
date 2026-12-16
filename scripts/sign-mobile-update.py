@@ -37,6 +37,7 @@ if args.platform == "android" and not bundle.isascii():
 revision = subprocess.check_output(["git", "rev-parse", "HEAD"], cwd=root, text=True).strip()
 if args.platform == "ios":
     loader_version = int(re.search(r"moggcord_loader_version\s*=\s*(\d+)", (root / "ios/LoaderVersion.h").read_text())[1])
+    # The loader from 0.5.38 on ignores this; loaders up to 0.5.37 only take updates that name their Discord build
     discord_build = "110861"
 else:
     verifier = root / "android/loader/src/main/java/cc/moggcord/mobile/loader/AndroidRuntimeUpdates.java"

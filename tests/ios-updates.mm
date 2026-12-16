@@ -43,7 +43,7 @@ int main() { @autoreleasepool {
     check([store verifyEnvelope:@"{\"payload\":\"e30=\",\"signature\":\"AA==\"}" error:nil] == nil, "An invalid signature was accepted");
     check([store verifyEnvelope:envelope(privateKey, first, @"1.1.0", @{@"minLoader": @2}) error:nil] != nil, "The current loader version was rejected");
     check([store verifyEnvelope:envelope(privateKey, first, @"1.1.0", @{@"minLoader": @3}) error:nil] == nil, "A newer loader requirement was ignored");
-    check([store verifyEnvelope:envelope(privateKey, first, @"1.1.0", @{@"discordBuild": @"other"}) error:nil] == nil, "A different Discord build was accepted");
+    check([store verifyEnvelope:envelope(privateKey, first, @"1.1.0", @{@"discordBuild": @"other"}) error:nil] != nil, "An update for another Discord build was rejected");
     check([store verifyEnvelope:envelope(privateKey, first, @"1.1.0", @{@"bundle": @"https://example.com/code.js"}) error:nil] == nil, "An unapproved origin was accepted");
     check([store verifyEnvelope:envelope(privateKey, first, @"1.1.0", @{@"bytes": @YES}) error:nil] == nil, "A boolean byte count was accepted");
     check(![store stageEnvelope:signedFirst source:[NSData data] currentVersion:@"1.0.0" error:nil], "An incomplete payload was accepted");

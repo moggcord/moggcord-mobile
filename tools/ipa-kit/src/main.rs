@@ -162,10 +162,11 @@ pub fn build(source: &Path, loader: &Path, destination: &Path) -> Result<()> {
     }
 
     let mut info: plist::Value = plist::from_bytes(&read_entry(&mut original, INFO_PLIST)?).map_err(|error| text(&error))?;
-    let dictionary = info.as_dictionary_mut().ok_or("This kit targets Discord 344.1 (build 110861).")?;
+    let dictionary = info.as_dictionary_mut().ok_or("Choose an iOS Discord IPA.")?;
     let field = |key: &str| dictionary.get(key).and_then(plist::Value::as_string).map(str::to_owned);
-    require(field("CFBundleIdentifier").as_deref() == Some("com.hammerandchisel.discord") && field("CFBundleExecutable").as_deref() == Some("Discord")
-        && field("CFBundleVersion").as_deref() == Some("110861"), "This kit targets Discord 344.1 (build 110861).")?;
+    // Any Discord build works whose React Native host the loader can attach to, which the check below looks for
+    require(field("CFBundleIdentifier").as_deref() == Some("com.hammerandchisel.discord") && field("CFBundleExecutable").as_deref() == Some("Discord"),
+        "Choose an iOS Discord IPA.")?;
     let executable = read_entry(&mut original, EXECUTABLE)?;
     let contains = |needle: &[u8]| executable.windows(needle.len()).any(|window| window == needle);
     require(contains(b"RCTHost\0") && contains(b"instance:didInitializeRuntime:\0"), "The Discord build is missing the compatible React Native host.")?;
@@ -217,7 +218,7 @@ pub fn build(source: &Path, loader: &Path, destination: &Path) -> Result<()> {
 
 fn usage() -> ! {
     eprintln!("Usage: moggcord-ipa <Discord.ipa> [--loader MoggcordMobile.dylib] [-o Moggcord-Mobile.ipa]");
-    eprintln!("Builds an IPA from a local Discord 344.1 IPA and the Moggcord loader.");
+    eprintln!("Builds an IPA from a local Discord IPA and the Moggcord loader.");
     std::process::exit(2);
 }
 

@@ -19,12 +19,12 @@ The release also offers **MoggcordMobile.dylib** on its own, a single download f
 3. Add **MoggcordMobile.dylib** as a tweak, then sign and install.
 4. Open the installed app and go to **Discord Settings → Moggcord Mobile**.
 
-Use an unencrypted arm64 Discord 344.1 IPA (build 110861) that you are allowed to modify and that has no other tweaks. The loader needs no Substrate or ElleKit, so leave those options off. Unlike the IPA builder, this way does not check the Discord build first and keeps the name Discord on your home screen.
+Use an unencrypted arm64 Discord IPA that you are allowed to modify and that has no other tweaks. Discord builds with the bridgeless React Native host work, from about Discord 332 on; 344.1 (build 110861) is the one tested most. The loader needs no Substrate or ElleKit, so leave those options off. Unlike the IPA builder, this way does not check the Discord IPA first and keeps the name Discord on your home screen.
 
 ## Build a test IPA
 
 1. Open [the iOS downloads](https://moggcord.cc/#download-panel-ios), expand **Need to build an IPA?** and unzip the build kit on your computer.
-2. Run the IPA builder for your computer in that folder. It needs nothing else installed. Use an unencrypted arm64 Discord 344.1 IPA (build 110861) that you are allowed to modify.
+2. Run the IPA builder for your computer in that folder. It needs nothing else installed. Use an unencrypted arm64 Discord IPA that you are allowed to modify. The builder checks that it has the React Native host the loader needs, as Discord builds have from about Discord 332 on.
 
 ```sh
 # Windows

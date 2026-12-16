@@ -124,7 +124,10 @@ fn refuses_unsuitable_bases() {
     let source = folder.path().join("Discord.ipa");
     let output = folder.path().join("out.ipa");
     let attempt = |entries: Vec<(&str, Vec<u8>)>| { ipa(&source, &entries); build(&source, &loader(folder.path()), &output).unwrap_err() };
-    assert_eq!(attempt(base(vec![], "110000", false)), "This kit targets Discord 344.1 (build 110861).");
+    // Other Discord builds are fine as long as they have the React Native host
+    ipa(&source, &base(vec![], "120000", false));
+    build(&source, &loader(folder.path()), &output).unwrap();
+    fs::remove_file(&output).unwrap();
     assert_eq!(attempt(base(vec![], "110861", true)), "Choose a compatible Discord IPA with an unencrypted executable.");
     let mut injected = base(vec![], "110861", false);
     injected.push(("Payload/Discord.app/Frameworks/Other.dylib", vec![1]));

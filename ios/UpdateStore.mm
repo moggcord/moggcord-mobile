@@ -86,9 +86,8 @@ BOOL integer(id number, NSUInteger min, NSUInteger max) {
     if (!integer(manifest[@"minLoader"], 1, moggcord_loader_version)) {
         fail(error, @"This update needs a newer loader. Install the latest IPA once."); return nil;
     }
-    if (![manifest[@"discordBuild"] isEqual:self.hostBuild]) {
-        fail(error, @"This update targets a different Discord build. Install the latest compatible IPA."); return nil;
-    }
+    // Like on Android, an update runs on whichever Discord the loader was put into: the manifest's discordBuild is
+    // only for loaders up to 0.5.37, which still compare it with their own build.
     NSString *url = [NSString stringWithFormat:@"https://raw.githubusercontent.com/moggcord/moggcord-mobile/updates/ios/%@/moggcord-mobile.js", manifest[@"version"]];
     if (![manifest[@"bundle"] isEqual:url]) { fail(error, @"The update download address is invalid."); return nil; }
     return manifest;

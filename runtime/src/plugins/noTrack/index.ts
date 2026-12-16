@@ -35,10 +35,17 @@ interface TrackAction {
     resolve?(): void;
 }
 
+/**
+ * Discord's tracking functions return a promise that settles once the event is sent, and some of its code goes on from
+ * there with .then(). One that returned nothing threw at that point instead, which could stop what came after, like
+ * finishing signing in. These answer as if the event was sent.
+ */
+const sent = () => Promise.resolve();
+
 /** Replaces the module's functions that exist with ones that do nothing; the rest may be gone from this Discord */
-const silence = (module: any, keys: string[]) => keys
+const silence = (module: any, keys: string[], replacement: (...args: any[]) => unknown = noop) => keys
     .filter(key => typeof module?.[key] === "function")
-    .map(key => instead(key, module, noop));
+    .map(key => instead(key, module, replacement));
 
 export default definePlugin({
     id: "moggcord.no-track",
@@ -48,21 +55,21 @@ export default definePlugin({
     tags: ["Privacy"],
     enabledByDefault: true,
     start({ cleanup }) {
-        const silenceWhenLoaded = (module: any, keys: string[]) => patchWhenLoaded(module, loaded => {
-            const unpatches = silence(loaded, keys);
+        const silenceWhenLoaded = (module: any, keys: string[], replacement?: (...args: any[]) => unknown) => patchWhenLoaded(module, loaded => {
+            const unpatches = silence(loaded, keys, replacement);
             return () => unpatches.forEach(unpatch => unpatch());
         });
 
         cleanup(
-            silenceWhenLoaded(Analytics, ["track"]),
+            silenceWhenLoaded(Analytics, ["track"], sent),
             patchWhenLoaded(Analytics, ({ AnalyticsActionHandlers: handlers }) => {
                 const unpatches = silence(handlers, ["handleTrack", "handleFingerprint"]);
                 return () => unpatches.forEach(unpatch => unpatch());
             }),
-            silenceWhenLoaded(NetworkAnalytics, ["trackNetworkAction"]),
+            silenceWhenLoaded(NetworkAnalytics, ["trackNetworkAction"], sent),
             // Only the function: the module's default is a hook, which must keep calling the same hooks while mounted
-            silenceWhenLoaded(Impressions, ["trackImpression"]),
-            silenceWhenLoaded(VoiceAnalytics, ["trackWithMetadata"]),
+            silenceWhenLoaded(Impressions, ["trackImpression"], sent),
+            silenceWhenLoaded(VoiceAnalytics, ["trackWithMetadata"], sent),
             silenceWhenLoaded(Metrics, ["increment", "distribution"]),
             // Who you are and what you did, kept for crash reports
             silenceWhenLoaded(SentryInit, ["initSentry"]),

@@ -16,9 +16,9 @@
 | Platform | Package | Download size | Guide |
 | --- | --- | ---: | --- |
 | <img src="https://raw.githubusercontent.com/moggcord/.github/main/profile/assets/android.svg" width="20" height="20" alt=""> **Android 9+** | [Launcher APK](https://github.com/moggcord/moggcord-mobile/releases/latest/download/Moggcord-Android.apk) | 19.8 MiB | [Setup](android/README.md) |
-| <img src="https://raw.githubusercontent.com/moggcord/.github/main/profile/assets/apple.svg" width="20" height="20" alt=""> **iOS / iPadOS 16+** | [IPA kit](https://github.com/moggcord/moggcord-mobile/releases/latest) | 2.1 MiB | [Signing guide](ios/README.md) |
+| <img src="https://raw.githubusercontent.com/moggcord/.github/main/profile/assets/apple.svg" width="20" height="20" alt=""> **iOS / iPadOS 16+** | [IPA kit](https://github.com/moggcord/moggcord-mobile/releases/latest) or [loader only](https://github.com/moggcord/moggcord-mobile/releases/latest/download/MoggcordMobile.dylib) | 2.1 MiB | [Signing guide](ios/README.md) |
 
-Android requires a compatible Discord installation. On iOS and iPadOS, the kit turns an arm64 Discord IPA into the Moggcord IPA, which you sign with AltStore Classic or Sideloadly. Since 0.5.8, updates come in the app; if you installed 0.5.7 or older, install 0.5.8 once. Download sizes refer to the linked packages. Installed storage varies with the Discord installation.
+Android requires a compatible Discord installation. On iOS and iPadOS, the kit turns an arm64 Discord IPA into the Moggcord IPA, which you sign with AltStore Classic or Sideloadly. Without a computer, add `MoggcordMobile.dylib` as a tweak in a signing app such as Feather. Since 0.5.8, updates come in the app; if you installed 0.5.7 or older, install 0.5.8 once. Download sizes refer to the linked packages. Installed storage varies with the Discord installation.
 
 On Android, open the launcher and choose **Install in Discord**. It creates a separate Moggcord app with its own sign-in and settings. On iPhone or iPad, follow the signing steps in the iOS guide. In the installed app, open **Discord Settings → Moggcord Mobile**.
 

@@ -10,6 +10,17 @@ Moggcord Mobile targets iOS 16 and later with arm64 Discord builds using the bri
 
 On Windows or macOS, you can also connect your device, load the IPA into [Sideloadly](https://sideloadly.io/), and sign it with your Apple Account there.
 
+## Without a computer: add the loader as a tweak
+
+The release also offers **MoggcordMobile.dylib** on its own, a single download for your iPhone or iPad. Signing apps that add tweaks build the Moggcord IPA for you while they sign:
+
+1. Download **MoggcordMobile.dylib** from the [latest release](https://github.com/moggcord/moggcord-mobile/releases/latest/download/MoggcordMobile.dylib) and save it to Files.
+2. Open your Discord IPA in a signing app that injects tweaks, such as Feather or ESign on the device, or Sideloadly on Windows or macOS (**Advanced options → Inject dylibs/frameworks**).
+3. Add **MoggcordMobile.dylib** as a tweak, then sign and install.
+4. Open the installed app and go to **Discord Settings → Moggcord Mobile**.
+
+Use an unencrypted arm64 Discord 344.1 IPA (build 110861) that you are allowed to modify and that has no other tweaks. The loader needs no Substrate or ElleKit, so leave those options off. Unlike the IPA builder, this way does not check the Discord build first and keeps the name Discord on your home screen.
+
 ## Build a test IPA
 
 1. Open [the iOS downloads](https://moggcord.cc/#download-panel-ios), expand **Need to build an IPA?** and unzip the build kit on your computer.

@@ -55,3 +55,13 @@ test("the app never reads Node's global, which Discord's Hermes doesn't have", (
   const reads = [...payload.matchAll(/(?<![\w$.'"])global(?=\s*[.[])/g)].map(match => payload.slice(match.index - 30, match.index + 30));
   same(reads, [], "a read of global crashes with \"Property 'global' doesn't exist\"");
 });
+
+test("a TextDecoder for an encoding Hermes refuses never stops a library from loading", () => {
+  // opusscript asks for "utf8" and "utf-16le" as it loads, and Hermes's TextDecoder throws for both
+  const payload = readFileSync("dist/moggcord-mobile.js", "utf8");
+  const unguarded = [...payload.matchAll(/new TextDecoder\(["'][^"']+["']\)/g)]
+    .filter(match => !payload.slice(match.index - 30, match.index).endsWith("(function(){try{return "))
+    .map(match => payload.slice(match.index - 40, match.index + 40));
+  same(unguarded, [], "Failed to construct 'TextDecoder': The encoding label provided is invalid");
+  assert(payload.includes('(function(){try{return new TextDecoder("utf8")}catch'), "opusscript's decoders are still there, guarded");
+});

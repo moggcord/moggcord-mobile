@@ -52,7 +52,13 @@ await build({
                 "transform-optional-chaining", "transform-logical-assignment-operators"]
             }
           });
-          return { contents: result.code, loader: "js" };
+          // Hermes's TextDecoder refuses labels it doesn't know, like "utf8" or "utf-16le", which opusscript asks for
+          // as it loads: it crashed with "Failed to construct 'TextDecoder'" before a voice message was converted.
+          // Without a decoder it decodes those strings itself, so a label Hermes refuses now just leaves none
+          const code = args.path.includes("node_modules")
+            ? result.code.replace(/new TextDecoder\((["'][^"']+["'])\)/g, "(function(){try{return new TextDecoder($1)}catch(e){}})()")
+            : result.code;
+          return { contents: code, loader: "js" };
         });
       }
     },

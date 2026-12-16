@@ -165,7 +165,9 @@ jobs:
 
   ios:
     name: iOS loader
-    runs-on: macos-15
+    # Intel Macs with macOS 15: the same Xcode as macos-15, which builds the same loader, but these were free when
+    # macos-15 had none for over an hour
+    runs-on: macos-15-intel
     # The time waiting for a Mac counts too, and GitHub sometimes has none free for a while: the build takes 5 to 7
     # minutes, the rest is for that wait, which a restart would only begin again
     timeout-minutes: 60

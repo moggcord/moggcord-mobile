@@ -11860,5 +11860,19 @@
         "es": "Abriendo {file}…",
         "ru": "Открываем {file}…",
         "tr": "{file} açılıyor…"
+    },
+    "Preview": {
+        "de": "Vorschau",
+        "fr": "Aperçu",
+        "es": "Vista previa",
+        "ru": "Предпросмотр",
+        "tr": "Önizleme"
+    },
+    "{time} elapsed": {
+        "de": "{time} vergangen",
+        "fr": "{time} écoulé",
+        "es": "{time} transcurrido",
+        "ru": "Прошло {time}",
+        "tr": "{time} geçti"
     }
 }

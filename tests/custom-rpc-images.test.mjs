@@ -3,16 +3,17 @@ import assert from "node:assert/strict";
 import { nativeModule } from "./native-host.mjs";
 
 /** Loads CustomRPC's image picker with a stand-in photo picker and upload, and a JSX that builds plain trees */
-async function images({ picked = { uri: "file:///cat.png", name: "cat.png", type: "image/png", size: 10 }, upload = async () => "https://files.catbox.moe/abc.png " } = {}) {
+async function images({ picked = { uri: "file:///cat.png", name: "cat.png", type: "image/png", size: 10 }, upload = async () => "https://files.catbox.moe/abc.png ", running = false } = {}) {
   const w = { toasts: [], errors: [], uploads: [] };
   const jsx = (type, props) => ({ type, props });
   const module = await nativeModule("runtime/src/plugins/customRPC/Images.tsx", {
-    "@core/i18n": { t: text => text },
+    "@core/i18n": { t: (text, values) => text.replace(/\{(\w+)\}/g, (_, key) => values?.[key] ?? ""), tx: text => text },
     "@core/vendetta/storage": { useProxy() { } },
     "@lib/api/assets": { findAssetId: name => name },
     "@lib/ui/toasts": { showToast: text => w.toasts.push(text) },
-    "@metro/common/components": { Button: "Button", Stack: "Stack", Text: "Text" },
-    "react": { useState: value => [value, () => { }] },
+    "@metro/common/components": { Button: "Button", Card: "Card", Stack: "Stack", Text: "Text" },
+    "react": { useState: value => [typeof value === "function" ? value() : value, () => { }], useEffect() { } },
+    "../api": { isMoggcordPluginRunning: id => running && id === "moggcord.custom-rpc" },
     "react/jsx-runtime": { jsx, jsxs: jsx, Fragment: "Fragment" },
     "react-native": { ActivityIndicator: "ActivityIndicator", Image: "Image", View: "View" },
     "../bigFileUpload/upload": {
@@ -69,4 +70,33 @@ test("CustomRPC's picker says what went wrong when the upload fails, and keeps t
   await choose.props.onPress();
   assert.equal(store.largeImage, "https://example.com/keep.png");
   assert.match(String(w.errors[0]), /Catbox: busy/);
+});
+
+/** The texts a tree shows, in order */
+const texts = tree => tree.filter(e => e.type === "Text").map(e => [e.props.children].flat().join(""));
+const settings = extra => ({ type: "0", name: "Moggcord", details: "", state: "", largeImage: "", smallImage: "", showElapsed: true,
+  button1Text: "", button1Url: "", button2Text: "", button2Url: "", ...extra });
+
+test("CustomRPC's settings show a preview of the status only while CustomRPC is on", async () => {
+  const off = await images();
+  assert.ok(!texts(elements(off.module.default({ store: settings() }))).includes("Preview"), "no preview while it's off");
+
+  const { module } = await images({ running: true });
+  const store = settings({ type: "2", name: "Spotify ", details: "Song", state: " Artist", largeImage: "https://files.catbox.moe/big.png",
+    smallImage: "https://files.catbox.moe/small.png", button1Text: "Listen", button1Url: "https://example.com", button2Text: "Broken", button2Url: "nope" });
+  const tree = elements(module.default({ store }));
+  const shown = texts(tree);
+  assert.deepEqual(shown.slice(shown.indexOf("Preview")), ["Preview", "Listening to", "Spotify", "Song", "Artist", "0:00 elapsed"]);
+  assert.deepEqual(tree.filter(e => e.type === "Image").map(e => e.props.source.uri).slice(-2),
+    ["https://files.catbox.moe/big.png", "https://files.catbox.moe/small.png"], "the large image with the small one on it");
+  assert.deepEqual(tree.filter(e => e.type === "Button" && e.props.text === "Listen").length, 1, "only buttons with a link, as Discord shows");
+  assert.ok(!tree.some(e => e.props?.text === "Broken"));
+
+  const plain = texts(elements(module.default({ store: settings({ name: " ", showElapsed: false }) })));
+  assert.deepEqual(plain.slice(plain.indexOf("Preview")), ["Preview", "Playing", "Moggcord"], "an empty name shows as Moggcord, like the status");
+});
+
+test("CustomRPC's preview counts the time like Discord", async () => {
+  const { module } = await images();
+  assert.deepEqual([5, 65, 3725, -3].map(module.elapsed), ["0:05", "1:05", "1:02:05", "0:00"]);
 });

@@ -36,8 +36,21 @@ export const MessageActions = () => findByProps("sendMessage", "editMessage");
 export const ReactionActions = () => findByProps("addReaction", "removeReaction") ?? moduleAt("actions/ReactionActionCreators.tsx")?.default;
 export const HTTP = () => findByProps("getAPIBaseURL", "get");
 
-/** A REST request to Discord's API, with the app's session */
+/**
+ * Whether Discord is signed in. Until it is, for instance while someone types their two-factor or backup code, a
+ * request comes back 401, and Discord takes that as the session having ended: it reset the sign-in and sent people
+ * back to the start screen. A Discord that doesn't say counts as signed in.
+ */
+export function signedIn(): boolean {
+    const auth = getStore("AuthenticationStore");
+    if (typeof auth?.getToken === "function") return Boolean(auth.getToken());
+    if (typeof auth?.getId === "function") return Boolean(auth.getId());
+    return true;
+}
+
+/** A REST request to Discord's API, with the app's session; none goes out before Discord is signed in */
 export async function api(method: "get" | "post" | "patch" | "put" | "del", url: string, body?: unknown): Promise<any> {
+    if (!signedIn()) throw new Error("Discord isn't signed in yet");
     const http = HTTP();
     if (!http?.[method]) throw new Error("Discord's HTTP module wasn't found");
     const res = await http[method]({ url, body, oldFormErrors: true });

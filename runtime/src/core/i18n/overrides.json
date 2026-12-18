@@ -11888,5 +11888,19 @@
         "ru": "Discord не принял подключение с другой платформой, поэтому Platform Spoofer снова показывает ваше настоящее устройство",
         "es": "Discord no aceptó la conexión con otra plataforma, así que Platform Spoofer vuelve a mostrar tu dispositivo real",
         "fr": "Discord n'a pas accepté la connexion avec une autre plateforme : Platform Spoofer affiche de nouveau votre véritable appareil"
+    },
+    "Read all servers": {
+        "de": "Alle Server als gelesen markieren",
+        "tr": "Tüm sunucuları okundu işaretle",
+        "ru": "Прочитать все серверы",
+        "es": "Marcar todos los servidores como leídos",
+        "fr": "Marquer tous les serveurs comme lus"
+    },
+    "Mark every server as read at once: long-press a server, use MoggcordToolbox or type /readall": {
+        "de": "Markiert alle Server auf einmal als gelesen: Server lange drücken, MoggcordToolbox nutzen oder /readall eingeben",
+        "tr": "Tüm sunucuları tek seferde okundu işaretle: bir sunucuya uzun bas, MoggcordToolbox'ı kullan veya /readall yaz",
+        "ru": "Отмечает все серверы прочитанными сразу: удерживайте сервер, используйте MoggcordToolbox или введите /readall",
+        "es": "Marca todos los servidores como leídos de una vez: mantén pulsado un servidor, usa MoggcordToolbox o escribe /readall",
+        "fr": "Marque tous les serveurs comme lus d'un coup : appuyez longuement sur un serveur, utilisez MoggcordToolbox ou tapez /readall"
     }
 }

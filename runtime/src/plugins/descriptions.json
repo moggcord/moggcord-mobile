@@ -240,7 +240,7 @@
     "moggcord.random-facts": "Send a random fact with /fact",
     "moggcord.random-voice": "Join a random voice channel with /randomvoice",
     "moggcord.reaction-timestamps": "Shows each reaction time in the reaction popout.",
-    "moggcord.read-all-notifications": "Mark every server as read at once with /readall",
+    "moggcord.read-all-notifications": "Mark every server as read at once: long-press a server, use MoggcordToolbox or type /readall",
     "moggcord.realtime-timestamps": "Shows the seconds in every message's time (e.g. 15:34:21)",
     "moggcord.recent-channel-switcher": "Go back to the channels and DMs you opened recently with /recent",
     "moggcord.recent-dm-switcher": "Go back to the DMs you opened recently with /recentdms",

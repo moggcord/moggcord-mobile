@@ -77,3 +77,12 @@ test("on Android the big count glows from an image behind it, since Android cuts
   assert.equal(part(ios.find(byTestID("home-enabled-count")).props.style, "fontSize").textShadowRadius, 26);
   assert(!ios.find(byTestID("home-count-glow")));
 });
+
+test("the home screen fills the height and puts the count and its buttons in the middle of the space, not right under the logo", async () => {
+  const app = await mountScreen(createRuntime(plugins, []), { os: "android" });
+  const fill = app.find(byTestID("home-fill"));
+  assert.equal(part(fill.props.style, "flexGrow").flexGrow, 1);
+
+  await app.press(byTestID("nav-settings"));
+  assert(!app.find(byTestID("home-fill")), "the other tabs keep their own layout");
+});

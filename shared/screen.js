@@ -117,7 +117,8 @@ function stylesFor(color, ios) {
     badgeDot: { width: 6, height: 6, borderRadius: 3, marginRight: 6 },
     badgeText: { fontSize: 11.5, fontWeight: "700" },
     // Hero
-    hero: { marginHorizontal: -16, paddingHorizontal: 20, paddingTop: 12, paddingBottom: 28, overflow: "hidden" },
+    // It fills the screen and the count sits in the middle of the space under the planet, not right under the logo
+    hero: { flexGrow: 1, marginHorizontal: -16, paddingHorizontal: 20, paddingTop: 12, paddingBottom: 28, overflow: "hidden" },
     // Taller than the space above the planet, which hides the field's lower edge
     digits: { position: "absolute", top: 0, left: 0, right: 0, height: 230, overflow: "hidden" },
     digitRow: { fontFamily: ios ? "Menlo" : "monospace", fontSize: 9, lineHeight: digitLine, height: digitLine, letterSpacing: 0.4 },
@@ -130,12 +131,13 @@ function stylesFor(color, ios) {
     logo: { width: 40, height: 40, marginRight: 10, resizeMode: "contain" },
     wordmark: { color: color.text, fontSize: 19, fontWeight: "800", letterSpacing: -1.1 },
     brandTag: { color: color.muted, fontSize: 13, fontWeight: "600", marginLeft: 10, paddingLeft: 10, borderLeftWidth: 1, borderLeftColor: color.border },
-    heroBody: { alignItems: "center", paddingTop: 70 },
+    heroBody: { flexGrow: 1, alignItems: "center", justifyContent: "center", paddingTop: 70 },
+    heroCenter: { alignItems: "center" },
     countRow: { flexDirection: "row", alignItems: "flex-end", marginTop: 14 },
     count: { color: color.primaryLight, fontSize: 88, lineHeight: 92, fontWeight: "800", letterSpacing: -5, fontVariant: ["tabular-nums"],
       // Android cuts a text's glow off at the edges of its letters, which drew a box around the number: there the glow is an image
       ...ios ? { textShadowColor: color.glow + "aa", textShadowRadius: 26, textShadowOffset: { width: 0, height: 0 } } : null },
-    countGlow: { position: "absolute", top: 84, left: "50%", marginLeft: -170, width: 340, height: 196 },
+    countGlow: { position: "absolute", top: -38, left: "50%", marginLeft: -170, width: 340, height: 196 },
     countTotal: { color: color.faint, fontSize: 24, fontWeight: "700", letterSpacing: -1, marginLeft: 6, marginBottom: 14 },
     countLabel: { color: color.muted, fontSize: 15, marginTop: 4, marginBottom: 22 },
     heroActions: { flexDirection: "row", justifyContent: "center", flexWrap: "wrap" },
@@ -388,23 +390,23 @@ export function createMobileScreen(React, RN, store, runtime) {
           h(Glow, { color: color.glow, style: fill, width: 460, height: 170, opacity: 0.6 })),
         h(View, { style: s.planet }),
         h(Glow, { color: color.accent, style: s.planetHaze, width: 340, height: 120, opacity: 0.2 })),
-      // Behind the count, outside the views that fade in: Android draws a fading view into a layer cut to its own size,
-      // which showed the glow as a box
-      ios ? null : h(Glow, { color: color.glow, style: s.countGlow, width: 340, height: 196, opacity: 0.45, testID: "home-count-glow" }),
       h(Rise, { style: s.brandRow },
         h(Image, { source: { uri: logo }, style: s.logo, accessibilityIgnoresInvertColors: true, accessible: false }),
         h(Text, { style: s.wordmark }, "moggcord."),
         h(Text, { style: s.brandTag }, "mobile"),
         h(View, { style: s.grow }),
         h(Badge, { label: "v" + MOGGCORD_MOBILE_VERSION, tone: color.accent, s })),
-      h(View, { style: s.heroBody },
+      h(View, { style: s.heroBody }, h(View, { style: s.heroCenter },
+        // Behind the count, outside the views that fade in: Android draws a fading view into a layer cut to its own size,
+        // which showed the glow as a box
+        ios ? null : h(Glow, { color: color.glow, style: s.countGlow, width: 340, height: 196, opacity: 0.45, testID: "home-count-glow" }),
         h(Rise, { delay: 120, style: s.countRow },
           h(View, null,
             h(AText,{ style: [s.count, pop ? { transform: [{ scale: pop }] } : null], testID: "home-enabled-count", accessibilityLiveRegion: "polite",
               accessibilityLabel: ready ? t("{count} of {total} plugins running", { count, total }) : t("Loading") }, ready ? String(count) : "–")),
           h(Text, { style: s.countTotal }, "/ " + total)),
         h(Rise, { delay: 230 }, h(Text, { style: s.countLabel }, t("plugins running"))),
-        h(Rise, { delay: 320, style: s.heroActions }, children)));
+        h(Rise, { delay: 320, style: s.heroActions }, children))));
   }
 
   // Icons are looked up when a plugin is drawn, so opening the panel never searches Discord's assets for every plugin at once.
@@ -1046,8 +1048,9 @@ export function createMobileScreen(React, RN, store, runtime) {
     const motion = enter ? { opacity: enter, transform: [{ translateY: mix(enter, 10, 0) }] } : null;
     return h(View, { style: s.page },
       tab === "Plugins" ? h(AView, { style: [s.grow, motion] }, content)
-        : h(ScrollView, { ref: scrollRef, style: s.page, contentContainerStyle: s.content, keyboardShouldPersistTaps: "handled",
-          keyboardDismissMode: "on-drag", showsVerticalScrollIndicator: false }, h(AView, { style: motion }, content)),
+        : h(ScrollView, { ref: scrollRef, style: s.page, contentContainerStyle: tab === "Home" ? [s.content, { flexGrow: 1 }] : s.content,
+          keyboardShouldPersistTaps: "handled", keyboardDismissMode: "on-drag", showsVerticalScrollIndicator: false },
+        h(AView, { style: tab === "Home" ? [{ flexGrow: 1 }, motion] : motion, testID: tab === "Home" ? "home-fill" : undefined }, content)),
       restartBar(),
       notice ? h(AView, { pointerEvents: "none", style: [s.toast, toastShown ? { opacity: toastShown,
         transform: [{ translateY: mix(toastShown, -12, 0) }] } : null] },

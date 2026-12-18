@@ -93,7 +93,9 @@ test("the local platform preview coexists with real indicators and changes only 
   const state = await host();
   const { default: preview } = await nativeModule("runtime/src/plugins/platformSpoofer/index.tsx", {
     "@core/i18n": { tx: text => text },
+    "@lib/api/assets": { findAssetId: name => name },
     "@lib/api/patcher": spitroast,
+    "@lib/ui/toasts": { showToast() { assert.fail("The preview shows no toast"); } },
     "@metro": {},
     "react-native": { Platform: { OS: "ios" } },
     "../api": { definePlugin: definition => ({ ...definition, store: { device: "browser" } }) },
@@ -136,20 +138,42 @@ async function platformPresence(os, { missingFastConnect = false } = {}) {
     }
   };
   const cleanups = [];
+  const listeners = new Map();
+  const toasts = [];
+  const timers = new Map();
+  let nextTimer = 0;
   const { default: plugin } = await nativeModule("runtime/src/plugins/platformSpoofer/index.tsx", {
     "@core/i18n": { t: text => text, tx: text => text },
+    "@lib/api/assets": { findAssetId: name => name },
     "@lib/api/patcher": spitroast,
+    "@lib/ui/toasts": { showToast: (text, icon) => toasts.push([text, icon]) },
     "@metro": { findByProps: () => properties },
     "react-native": { Platform: { OS: os } },
     "../api": { definePlugin: def => def },
-    "../common": { moduleAt: path => path === "modules/gateway/GatewaySocketSingleton.tsx"
-      ? { socket } : missingFastConnect ? {} : fastConnect },
+    "../common": {
+      moduleAt: path => path === "modules/gateway/GatewaySocketSingleton.tsx"
+        ? { socket } : missingFastConnect ? {} : fastConnect,
+      subscribe(type, callback) {
+        listeners.set(type, callback);
+        return () => listeners.delete(type);
+      }
+    },
     "../platformIndicators/render": { installPlatformIconProvider() { assert.fail("Presence must not install a local preview"); } }
+  }, {
+    setTimeout(callback, ms) { timers.set(++nextTimer, { callback, ms }); return nextTimer; },
+    clearTimeout(id) { timers.delete(id); }
   });
   const store = { device: "browser", visibleToOthers: true };
-  const start = () => plugin.start({ store, cleanup: callback => cleanups.push(callback) });
-  return { stock, getSuperProperties, properties, socket, fastConnect, store, start,
-    stop: () => cleanups.reverse().forEach(cleanup => cleanup()) };
+  const start = () => plugin.start({ store, cleanup: (...callbacks) => cleanups.push(...callbacks) });
+  const dispatch = (type, event = {}) => listeners.get(type)?.({ type, ...event });
+  const elapse = () => {
+    const pending = [...timers.values()];
+    timers.clear();
+    pending.forEach(timer => timer.callback());
+    return pending.map(timer => timer.ms);
+  };
+  return { stock, getSuperProperties, properties, socket, fastConnect, store, start, listeners, toasts, timers,
+    dispatch, elapse, stop: () => cleanups.reverse().forEach(cleanup => cleanup()) };
 }
 
 for (const os of ["ios", "android"]) {
@@ -181,4 +205,57 @@ test("platform presence leaves the connection untouched when Discord's hooks are
   assert.throws(state.start, /does not support reporting a different platform/);
   assert.equal(state.properties.getSuperProperties, state.getSuperProperties);
   assert.equal(state.socket.handleIdentify().properties, state.stock);
+});
+
+test("platform presence reports the real device again when Discord closes the other platform's connection", async () => {
+  const state = await platformPresence("android");
+  state.start();
+  state.socket.handleIdentify();
+  // A network drop isn't a refusal
+  state.dispatch("CONNECTION_CLOSED", { code: 1006 });
+  assert.equal(state.store.visibleToOthers, true);
+  state.dispatch("CONNECTION_CLOSED", { code: 4004 });
+  assert.equal(state.store.visibleToOthers, false);
+  assert.equal(state.toasts.length, 1);
+  assert.equal(state.toasts[0][1], "WarningIcon");
+  assert.equal(state.timers.size, 0);
+  assert.equal(state.socket.handleIdentify().properties, state.stock);
+  assert.equal(state.timers.size, 0, "The real device needs no watch");
+  state.stop();
+  assert.equal(state.listeners.size, 0);
+});
+
+test("platform presence reports the real device again when Discord never opens the connection or signs out", async () => {
+  const state = await platformPresence("android");
+  state.start();
+  JSON.parse(state.fastConnect.identifyWebSocket());
+  assert.deepEqual(state.elapse(), [45_000]);
+  assert.equal(state.store.visibleToOthers, false);
+  assert.equal(state.toasts.length, 1);
+  state.stop();
+
+  const signedOut = await platformPresence("ios");
+  signedOut.start();
+  signedOut.socket.handleIdentify();
+  signedOut.dispatch("LOGOUT");
+  assert.equal(signedOut.store.visibleToOthers, false);
+  assert.equal(signedOut.timers.size, 0);
+  signedOut.stop();
+});
+
+test("platform presence keeps the other platform once Discord accepted the connection", async () => {
+  const state = await platformPresence("android");
+  state.start();
+  state.socket.handleIdentify();
+  state.socket.handleIdentify();
+  assert.equal(state.timers.size, 1, "Each connection restarts the one watch");
+  state.dispatch("CONNECTION_OPEN");
+  assert.equal(state.timers.size, 0);
+  state.dispatch("CONNECTION_CLOSED", { code: 4000 });
+  state.dispatch("LOGOUT");
+  assert.equal(state.store.visibleToOthers, true);
+  assert.equal(state.toasts.length, 0);
+  assert.equal(state.socket.handleIdentify().properties.browser, "Discord Web");
+  state.stop();
+  assert.equal(state.timers.size, 0);
 });

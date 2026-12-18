@@ -11874,5 +11874,19 @@
         "es": "{time} transcurrido",
         "ru": "Прошло {time}",
         "tr": "{time} geçti"
+    },
+    "Report the selected platform to Discord. Discord can refuse it or log you out, so this turns itself off when Discord doesn't accept the connection. Fully restart Discord to apply the change.": {
+        "de": "Meldet Discord die gewählte Plattform. Discord kann das ablehnen oder dich ausloggen, deshalb schaltet sich das selbst aus, wenn Discord die Verbindung nicht annimmt. Starte Discord ganz neu, damit die Änderung gilt.",
+        "tr": "Seçilen platformu Discord'a bildirir. Discord bunu reddedebilir veya oturumunu kapatabilir; bu yüzden Discord bağlantıyı kabul etmezse bu ayar kendini kapatır. Değişikliğin uygulanması için Discord'u tamamen yeniden başlat.",
+        "ru": "Сообщает Discord выбранную платформу. Discord может отклонить это или выйти из аккаунта, поэтому настройка отключается сама, если Discord не принимает подключение. Полностью перезапустите Discord, чтобы применить изменение.",
+        "es": "Informa a Discord de la plataforma elegida. Discord puede rechazarla o cerrar tu sesión, así que esto se desactiva solo si Discord no acepta la conexión. Reinicia Discord por completo para aplicar el cambio.",
+        "fr": "Indique à Discord la plateforme choisie. Discord peut la refuser ou vous déconnecter : l'option se désactive donc d'elle-même si Discord n'accepte pas la connexion. Redémarrez complètement Discord pour appliquer le changement."
+    },
+    "Discord didn't accept the connection with another platform, so Platform Spoofer shows your real device again": {
+        "de": "Discord hat die Verbindung mit einer anderen Plattform nicht angenommen, deshalb zeigt Platform Spoofer wieder dein echtes Gerät",
+        "tr": "Discord başka bir platformla bağlantıyı kabul etmedi, bu yüzden Platform Spoofer yeniden gerçek cihazını gösteriyor",
+        "ru": "Discord не принял подключение с другой платформой, поэтому Platform Spoofer снова показывает ваше настоящее устройство",
+        "es": "Discord no aceptó la conexión con otra plataforma, así que Platform Spoofer vuelve a mostrar tu dispositivo real",
+        "fr": "Discord n'a pas accepté la connexion avec une autre plateforme : Platform Spoofer affiche de nouveau votre véritable appareil"
     }
 }

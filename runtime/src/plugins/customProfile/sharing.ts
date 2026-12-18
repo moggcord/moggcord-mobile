@@ -10,8 +10,9 @@ import { awaitStorage, createMMKVBackend, createStorage, wrapSync } from "@core/
 
 import { getStore, subscribe } from "../common";
 import { api, getGuild } from "../hooks";
+import { base64ToBytes } from "../shared/audio";
 import type { CustomProfileData } from "./data";
-import { PROFILES_CHANNEL_ID, PROFILES_GUILD_ID, readProfileMessage, sanitizeShared, writeProfileMessage } from "./profileMessage";
+import { type ProfileFile, PROFILES_CHANNEL_ID, PROFILES_GUILD_ID, readProfileMessage, sanitizeShared, writeProfileMessage } from "./profileMessage";
 
 /** Read the whole channel again this often, which also drops profiles whose messages were deleted */
 const FULL_SYNC_EVERY = 12 * 60 * 60 * 1000;
@@ -64,6 +65,13 @@ let logger: Logger = console;
 let onChange: (userIds: string[]) => void = () => { };
 /** The signed-in account and its profile as it may be shared, or null without one */
 let getMine: () => { id: string; data: CustomProfileData | null; } | null = () => null;
+/**
+ * Takes in the profile this account saved on another device (null: taken back there). Returns whether it did: a look
+ * copied from someone else stays
+ */
+let adoptMine: (data: CustomProfileData | null) => boolean = () => false;
+/** Following this account's profile from other devices, one change at a time */
+let following: Promise<void> = Promise.resolve();
 let stops: (() => void)[] = [];
 let syncing: Promise<void> | undefined;
 let syncTimer: ReturnType<typeof setInterval> | undefined;
@@ -165,6 +173,8 @@ async function sync() {
         onChange(changed);
         save();
     }
+    // Only reading the whole channel shows that this account's profile is gone
+    await followMine(full);
 }
 
 export function syncSoon() {
@@ -179,6 +189,7 @@ function onMessage({ message, channelId }: any) {
     if ((channelId ?? message?.channel_id) !== PROFILES_CHANNEL_ID || !takeMessage(message)) return;
     onChange([message.author.id]);
     save();
+    if (message.author.id === getMine()?.id) void followMine(false);
 }
 
 function onMessageDelete({ id, channelId }: any) {
@@ -187,6 +198,71 @@ function onMessageDelete({ id, channelId }: any) {
     if (!author) return;
     onChange([author]);
     save();
+    if (author === getMine()?.id) void followMine(true);
+}
+
+// ---- This account's profile on its other devices -------------------------------------------------------------------
+
+/** A picture on Discord's servers as a data: link, so it stays after the message it came with is replaced */
+async function keepPicture(url: string): Promise<string> {
+    try {
+        const response = await fetch(url);
+        if (!response.ok) return url;
+        const blob = await response.blob();
+        const read: string = await new Promise((resolve, reject) => {
+            const reader = new FileReader();
+            reader.onload = () => resolve(String(reader.result));
+            reader.onerror = () => reject(reader.error);
+            reader.readAsDataURL(blob);
+        });
+        const base64 = read.slice(read.indexOf(",") + 1);
+        const type = /^data:(image\/(?:png|jpeg|gif|webp))[;,]/.exec(read)?.[1]
+            ?? `image/${/\.(png|gif|webp)(?:\?|$)/i.exec(url)?.[1]?.toLowerCase() ?? "jpeg"}`;
+        return base64 ? `data:${type};base64,${base64}` : url;
+    } catch (e) {
+        logger.warn("Couldn't keep a profile picture", e);
+        return url;
+    }
+}
+
+const remember = (myId: string, data: CustomProfileData | null, messageId: string | undefined) => {
+    saved.published = { ...plain(saved.published ?? {}), [myId]: { f: fingerprint(data), m: messageId, c: PROFILES_CHANNEL_ID } };
+};
+
+/**
+ * Saving the profile on another device (a PC, or this account on another phone) posts a newer message. When nothing
+ * saved here is still waiting to go out, this device takes that profile in, so every device shows the same one. When
+ * the whole channel was read and the profile is gone, it was taken back elsewhere: it's turned off here, not deleted
+ */
+function followMine(gone: boolean) {
+    following = following.then(() => follow(gone)).catch(e => logger.warn("Couldn't take in the profile from another device", e));
+    return following;
+}
+
+async function follow(gone: boolean) {
+    const mine = getMine();
+    if (!mine) return;
+    await loaded();
+    const last = saved.published?.[mine.id];
+    // Something saved here hasn't gone out yet, so this device's profile is the newest
+    if (last ? last.f !== fingerprint(mine.data) : mine.data) return;
+
+    const entry = cache.profiles[mine.id];
+    if (entry) {
+        if (entry.m === last?.m || (last?.m && !newer(entry.m, last.m))) return;
+        const data: CustomProfileData = { ...entry.d };
+        for (const key of ["avatar", "banner"] as const) {
+            if (data[key]) data[key] = await keepPicture(data[key]!);
+        }
+        const now = getMine();
+        // Saved here, switched accounts or replaced again meanwhile
+        if (now?.id !== mine.id || fingerprint(now.data) !== fingerprint(mine.data) || cache.profiles[mine.id]?.m !== entry.m) return;
+        if (!adoptMine(data)) return;
+        remember(mine.id, getMine()?.data ?? data, entry.m);
+    } else if (gone && last?.m && mine.data) {
+        if (!adoptMine(null)) return;
+        remember(mine.id, null, undefined);
+    }
 }
 
 /** The channel's newest message id, as far as Discord has told this client, or null */
@@ -219,9 +295,10 @@ function onPassiveUpdate(event?: any) {
  * signed-in account's profile is shared if it changed since it last was: saved before joining the server, saved on
  * another account, or saved while sharing failed
  */
-export async function startSharing(options: { changed: (userIds: string[]) => void; read: boolean; mine: typeof getMine; logger?: Logger; }) {
+export async function startSharing(options: { changed: (userIds: string[]) => void; read: boolean; mine: typeof getMine; adopt?: typeof adoptMine; logger?: Logger; }) {
     onChange = options.changed;
     getMine = options.mine;
+    adoptMine = options.adopt ?? (() => false);
     logger = options.logger ?? console;
     stops.push(subscribe("CONNECTION_OPEN", sharePendingSoon));
     sharePendingSoon();
@@ -258,6 +335,7 @@ export function stopSharing() {
     askedFor = null;
     retryAt = 0;
     getMine = () => null;
+    adoptMine = () => false;
     const ids = Object.keys(cache.profiles);
     cache = { ...cache, profiles: {} };
     if (ids.length) onChange(ids);
@@ -268,7 +346,8 @@ export function stopSharing() {
 
 /** Short fingerprint of what was shared, so no copy of it has to be kept */
 function fingerprint(data: CustomProfileData | null) {
-    const text = data ? writeProfileMessage(data).content : "";
+    // A picture sent as a file is only named in the text, so its size counts too
+    const text = data ? `${writeProfileMessage(data).content}${data.avatar?.length ?? 0}:${data.banner?.length ?? 0}` : "";
     let hash = 2166136261;
     for (let i = 0; i < text.length; i++) hash = Math.imul(hash ^ text.charCodeAt(i), 16777619);
     return `${(hash >>> 0).toString(36)}.${text.length}`;
@@ -291,6 +370,23 @@ async function sharePending() {
     await publishProfile(mine.id, mine.data);
 }
 
+/** Uploads a profile's pictures the way Discord uploads attachments, for the message that names them */
+async function upload(files: ProfileFile[]) {
+    if (!files.length) return [];
+    const pictures = files.map(file => ({ ...file, bytes: base64ToBytes(file.base64) }));
+    const slots: any[] = (await api("post", `/channels/${PROFILES_CHANNEL_ID}/attachments`, {
+        files: pictures.map((file, index) => ({ id: String(index), filename: file.name, file_size: file.bytes.byteLength })),
+    }))?.attachments ?? [];
+    return Promise.all(pictures.map(async (file, index) => {
+        const slot = slots.find(candidate => String(candidate?.id) === String(index)) ?? slots[index];
+        if (!slot?.upload_url || !slot.upload_filename) throw new Error("Discord didn't give a place to upload the picture");
+        // A copy of exactly the file's bytes, since React Native sends the whole buffer behind a view
+        const uploaded = await fetch(slot.upload_url, { method: "PUT", headers: { "Content-Type": file.type }, body: file.bytes.slice() as any });
+        if (!uploaded.ok) throw new Error(`Uploading ${file.name} failed (${uploaded.status})`);
+        return { id: String(index), filename: file.name, uploaded_filename: slot.upload_filename };
+    }));
+}
+
 export type PublishResult = "published" | "not-member" | "too-long" | "later" | "failed";
 
 /**
@@ -310,13 +406,15 @@ export async function publishProfile(myId: string, data: CustomProfileData | nul
     let posted: string | undefined;
     try {
         if (data) {
-            const { content, fits } = writeProfileMessage(data);
+            const { content, files, fits } = writeProfileMessage(data);
             if (!fits) return "too-long";
+            const attachments = await upload(files);
             const body = await api("post", `/channels/${PROFILES_CHANNEL_ID}/messages`, {
                 content,
                 // No pings, no link previews
                 flags: (1 << 2) | (1 << 12),
                 allowed_mentions: { parse: [] },
+                ...attachments.length ? { attachments } : {},
             });
             if (body?.id) {
                 posted = String(body.id);
@@ -330,7 +428,7 @@ export async function publishProfile(myId: string, data: CustomProfileData | nul
         }
         onChange([myId]);
         save();
-        saved.published = { ...plain(saved.published ?? {}), [myId]: { f: fingerprint(data), m: posted, c: PROFILES_CHANNEL_ID } };
+        remember(myId, data, posted);
         return "published";
     } catch (e: any) {
         const wait = Number(e?.body?.retry_after);

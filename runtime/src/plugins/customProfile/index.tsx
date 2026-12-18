@@ -32,7 +32,8 @@ import { isProfileMessage, PROFILES_CHANNEL_ID, readProfileMessage } from "./pro
 import { sharable } from "./share";
 import { getSharedProfile, startSharing, stopSharing } from "./sharing";
 import {
-    dataVersion, getProfileDataFor, layoutOf, loadSaved, myId, saveAccount, saved, saveLayout, setChangeHandler, setSharedProfiles, syncFromStorage
+    accountData, dataVersion, getProfileDataFor, layoutOf, loadSaved, myId, saveAccount, saved, saveLayout, setChangeHandler, setSharedProfiles,
+    syncFromStorage, turnOffAccount
 } from "./store";
 
 const BUTTON_OPTIONS = [
@@ -438,6 +439,14 @@ const plugin = definePlugin({
                 mine: () => {
                     const id = myId();
                     return id ? { id, data: sharable(getProfileDataFor(id)) } : null;
+                },
+                // The same profile on every device: saved on a PC or another phone, it's taken in here too
+                adopt: data => {
+                    const id = myId();
+                    if (!id || accountData(id).copiedUserId) return false;
+                    if (data) saveAccount(id, data);
+                    else turnOffAccount(id);
+                    return true;
                 },
                 changed: () => {
                     setSharedProfiles(showOthers);

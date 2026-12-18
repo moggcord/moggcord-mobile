@@ -6,6 +6,7 @@ const plain = value => JSON.parse(JSON.stringify(value));
 const data = await nativeModule("runtime/src/plugins/customProfile/data.ts", { "@core/i18n": { tx: text => text } });
 const format = await nativeModule("runtime/src/plugins/customProfile/profileMessage.ts", { "./data": data });
 
+const audio = { base64ToBytes: text => Uint8Array.from(Buffer.from(text, "base64")) };
 const CDN = "https://cdn.discordapp.com/avatars/123/abc.png?size=512";
 const ME = "111111111111111111";
 const OTHER = "222222222222222222";
@@ -30,10 +31,17 @@ test("a profile saved on the phone is written as Moggcord PC's mcp1 message and 
   }
 });
 
-test("pictures from the phone stay on it, and a long bio is shortened, then left out", () => {
-  const phone = format.writeProfileMessage({ avatar: "data:image/png;base64,AAAA", banner: "file:///sdcard/b.png", bio: "hi" });
-  assert(phone.picturesLeftOut);
-  assert.deepEqual(plain(format.readProfileMessage(phone.content)), { bio: "hi" });
+test("pictures picked on the phone go along as files like on PC, other links stay, and a long bio is shortened, then left out", () => {
+  const phone = format.writeProfileMessage({ avatar: "data:image/jpeg;base64,AAAA", banner: "file:///sdcard/b.png", bio: "hi" });
+  assert(phone.picturesLeftOut, "a file link can't be shared");
+  assert.deepEqual(plain(phone.files), [{ name: "avatar.jpg", type: "image/jpeg", base64: "AAAA" }]);
+  assert.deepEqual(JSON.parse(phone.content.slice(5)), { avatar: "att:avatar.jpg", bio: "hi" });
+  const url = "https://cdn.discordapp.com/attachments/1/2/avatar.jpg?ex=1&is=2&hm=3&";
+  assert.deepEqual(plain(format.readProfileMessage(phone.content, [{ filename: "avatar.jpg", url }])), { avatar: url, bio: "hi" });
+  const both = format.writeProfileMessage({ avatar: "data:image/png;base64,AAAA", banner: "data:image/webp;base64,BBBB" });
+  assert(!both.picturesLeftOut);
+  assert.deepEqual(plain(both.files.map(file => file.name)), ["avatar.png", "banner.webp"]);
+  assert.equal(format.writeProfileMessage({ avatar: "data:text/html;base64,AAAA" }).picturesLeftOut, true, "only pictures");
 
   const long = format.writeProfileMessage({ globalName: "Long", bio: "x".repeat(400), pronouns: "p".repeat(40) });
   assert(long.fits && long.content.length <= format.MAX_CONTENT);
@@ -78,8 +86,8 @@ test("every field of someone else's profile is checked as strictly as on Moggcor
 });
 
 /** Starts sharing with Discord's API and stores stood in for, recording what was posted and deleted */
-async function startSharing({ channel = [], published = {}, member = true } = {}) {
-  const state = { posts: [], deletes: [], changes: [], listeners: new Map(), storage: { published } };
+async function startSharing({ channel = [], published = {}, member = true, mine = () => null, adopt, downloads = {} } = {}) {
+  const state = { posts: [], deletes: [], changes: [], uploads: [], adopted: [], listeners: new Map(), storage: { published } };
   const sharing = await nativeModule("runtime/src/plugins/customProfile/sharing.ts", {
     "@core/vendetta/storage": {
       awaitStorage: async () => { }, createMMKVBackend: () => ({}), createStorage: async () => state.storage, wrapSync: () => state.storage
@@ -96,17 +104,36 @@ async function startSharing({ channel = [], published = {}, member = true } = {}
           const after = query.searchParams.get("after");
           return after ? channel.filter(message => BigInt(message.id) > BigInt(after)) : channel;
         }
+        if (method === "post" && url.endsWith("/attachments")) {
+          return { attachments: body.files.map(file => ({ id: file.id, upload_url: `https://upload.example/${file.filename}`, upload_filename: `up/${file.filename}` })) };
+        }
         if (method === "post") {
           state.posts.push({ url, body });
-          return { id: "900000000000000000", content: body.content };
+          const attachments = (body.attachments ?? []).map(file => ({ filename: file.filename, url: `https://cdn.discordapp.com/attachments/1/2/${file.filename}?ex=1&` }));
+          return { id: "900000000000000000", content: body.content, attachments };
         }
         state.deletes.push(url);
       }
     },
-    "./profileMessage": format
-  }, { setInterval: () => 0, clearInterval() { }, clearTimeout() { } });
+    "./profileMessage": format,
+    "../shared/audio": audio
+  }, {
+    setInterval: () => 0, clearInterval() { }, clearTimeout() { },
+    async fetch(url, init) {
+      if (init?.method === "PUT") {
+        state.uploads.push({ url, type: init.headers["Content-Type"], bytes: [...init.body] });
+        return { ok: true, status: 200 };
+      }
+      if (!(url in downloads)) return { ok: false, status: 404 };
+      return { ok: true, status: 200, blob: async () => ({ data: downloads[url] }) };
+    },
+    FileReader: class {
+      readAsDataURL(blob) { this.result = blob.data; this.onload(); }
+    }
+  });
   await sharing.startSharing({
-    read: true, mine: () => null, changed: ids => state.changes.push(...ids), logger: { warn() { }, error(...args) { throw args[1]; } }
+    read: true, mine, changed: ids => state.changes.push(...ids), logger: { warn() { }, error(...args) { throw args[1]; } },
+    adopt: adopt ?? (value => { state.adopted.push(value); return true; })
   });
   return { sharing, state };
 }
@@ -144,16 +171,20 @@ test("saving posts one quiet mcp1 message, deletes the one it replaces, and taki
   const { sharing, state } = await startSharing({ channel, published: { [ME]: { f: "x", m: "400000000000000000" } } });
   await sharing.syncSoon();
 
-  assert.equal(await sharing.publishProfile(ME, { bio: "new", email: "me@example.com", avatar: "data:image/png;base64,AAAA" }), "published");
+  assert.equal(await sharing.publishProfile(ME, { bio: "new", email: "me@example.com", avatar: "data:image/png;base64,AAEC" }), "published");
   assert.equal(state.posts.length, 1);
   const [{ url, body }] = state.posts;
   assert.equal(url, `/channels/${format.PROFILES_CHANNEL_ID}/messages`);
-  assert.deepEqual(plain(body), { content: 'mcp1 {"bio":"new"}', flags: 4 | 4096, allowed_mentions: { parse: [] } });
+  assert.deepEqual(plain(body), {
+    content: 'mcp1 {"bio":"new","avatar":"att:avatar.png"}', flags: 4 | 4096, allowed_mentions: { parse: [] },
+    attachments: [{ id: "0", filename: "avatar.png", uploaded_filename: "up/avatar.png" }]
+  });
+  assert.deepEqual(state.uploads, [{ url: "https://upload.example/avatar.png", type: "image/png", bytes: [0, 1, 2] }], "the picture's own bytes");
   assert.deepEqual(state.deletes.sort(), [
     `/channels/${format.PROFILES_CHANNEL_ID}/messages/400000000000000000`,
     `/channels/${format.PROFILES_CHANNEL_ID}/messages/500000000000000000`
   ]);
-  assert.equal(sharing.getSharedProfile(ME).bio, "new");
+  assert.deepEqual(plain(sharing.getSharedProfile(ME)), { bio: "new", avatar: "https://cdn.discordapp.com/attachments/1/2/avatar.png?ex=1&" });
   assert.equal(state.storage.published[ME].m, "900000000000000000");
 
   state.deletes.length = 0;
@@ -179,7 +210,8 @@ test("sharing waits for the Moggcord server and the channel's slow mode", async 
         throw { status: 429, body: { retry_after: 30 } };
       }
     },
-    "./profileMessage": format
+    "./profileMessage": format,
+    "../shared/audio": audio
   }, { setTimeout: () => 0, setInterval: () => 0, clearInterval() { }, clearTimeout() { } });
   assert.equal(await slow.publishProfile(ME, { bio: "hi" }), "later");
   assert(slow.sharingRetryAt() > Date.now() + 30000);
@@ -227,3 +259,53 @@ test("a profile with only a display name style, nameplate or frame counts, so it
   const look = format.readProfileMessage(format.writeProfileMessage({ displayNameStyles: styles }).content, []);
   assert.equal(JSON.stringify(look.displayNameStyles), JSON.stringify(styles));
 });
+
+test("a profile saved on another device is taken in here, with its pictures kept, when nothing here waits to go out", async () => {
+  const PICTURE = "https://cdn.discordapp.com/attachments/1/2/avatar.png?ex=1&";
+  const channel = [{ id: "600000000000000000", author: { id: ME }, content: 'mcp1 {"bio":"from the PC","avatar":"att:avatar.png"}', attachments: [{ filename: "avatar.png", url: PICTURE }] }];
+  let local = null;
+  const { sharing, state } = await startSharing({
+    channel, mine: () => ({ id: ME, data: local }), downloads: { [PICTURE]: "data:image/png;base64,iVBO" },
+    adopt: value => { state.adopted.push(value); local = value; return true; }
+  });
+  await sharing.syncSoon();
+  assert.deepEqual(plain(state.adopted), [{ bio: "from the PC", avatar: "data:image/png;base64,iVBO" }], "the picture outlives the PC's message");
+  assert.equal(state.storage.published[ME].m, "600000000000000000");
+  assert.equal(state.posts.length, 0, "nothing goes out again");
+
+  // The PC saves again: the new message arrives live
+  state.listeners.get("MESSAGE_CREATE")({ channelId: format.PROFILES_CHANNEL_ID,
+    message: { id: "600000000000000001", author: { id: ME }, content: 'mcp1 {"bio":"changed"}' } });
+  await sharing.syncSoon();
+  assert.deepEqual(plain(state.adopted.at(-1)), { bio: "changed" });
+
+  // Taken back on the PC: turned off here once the whole channel shows it's gone
+  state.listeners.get("MESSAGE_DELETE")({ channelId: format.PROFILES_CHANNEL_ID, id: "600000000000000001" });
+  await sharing.syncSoon();
+  assert.equal(state.adopted.at(-1), null);
+  assert.equal(state.storage.published[ME].m, undefined);
+  sharing.stopSharing();
+});
+
+test("a change saved here that hasn't gone out, an older message or a copied look is never replaced from another device", async () => {
+  const channel = [{ id: "600000000000000000", author: { id: ME }, content: 'mcp1 {"bio":"from the PC"}' }];
+  const waiting = await startSharing({ channel, mine: () => ({ id: ME, data: { bio: "saved on the phone" } }) });
+  await waiting.sharing.syncSoon();
+  assert.deepEqual(waiting.state.adopted, [], "the phone's change goes out instead");
+
+  const published = { [ME]: { f: await sharedFingerprint(null), m: "700000000000000000", c: format.PROFILES_CHANNEL_ID } };
+  const older = await startSharing({ channel, mine: () => ({ id: ME, data: null }), published });
+  await older.sharing.syncSoon();
+  assert.deepEqual(older.state.adopted, [], "the phone shared later");
+
+  const copied = await startSharing({ channel, mine: () => ({ id: ME, data: null }), adopt: () => false });
+  await copied.sharing.syncSoon();
+  assert.equal(copied.state.storage.published[ME], undefined, "a look copied from someone else stays, and nothing is noted as taken in");
+});
+
+/** What sharing notes for a profile it shared, worked out the way it does */
+async function sharedFingerprint(data) {
+  const probe = await startSharing({ mine: () => ({ id: ME, data }) });
+  await probe.sharing.publishProfile(ME, data);
+  return probe.state.storage.published[ME].f;
+}

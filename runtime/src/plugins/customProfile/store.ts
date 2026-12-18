@@ -73,6 +73,13 @@ export function saveAccount(id: string, data: CustomProfileData) {
     onChange();
 }
 
+/** Turns an account's profile off and keeps it, as when it was taken back on another device */
+export function turnOffAccount(id: string) {
+    saved.enabled = { ...plain(saved.enabled ?? {}), [id]: false };
+    syncFromStorage();
+    onChange();
+}
+
 export function resetAccount(id: string) {
     const nextAccounts = plain(saved.accounts ?? {});
     const nextEnabled = plain(saved.enabled ?? {});

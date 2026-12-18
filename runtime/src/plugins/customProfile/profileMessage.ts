@@ -15,6 +15,16 @@ export const PROFILES_INVITE = "https://discord.gg/moggcord";
 const PREFIX = "mcp1 ";
 export const MAX_CONTENT = 2000;
 
+/** A picture the phone keeps itself, as the photo picker gives it */
+const PICTURE = /^data:(image\/(png|jpeg|gif|webp));base64,([A-Za-z0-9+/=]+)$/;
+
+/** A picture that goes along with a profile message as a file, named in the text as "att:<name>" */
+export interface ProfileFile {
+    name: string;
+    type: string;
+    base64: string;
+}
+
 export const isProfileMessage = (content: unknown): content is string => typeof content === "string" && content.startsWith(PREFIX);
 
 /**
@@ -141,16 +151,26 @@ export function readProfileMessage(content: unknown, attachments: unknown = []):
 }
 
 /**
- * The message that shares a profile: what others may see of it, as compact JSON. Pictures from the phone stay on it,
- * since only pictures on Discord's servers can be shown to others (`picturesLeftOut` says when). Too long, the bio is
- * shortened, then left out
+ * The message that shares a profile: what others may see of it, as compact JSON. Pictures picked on the phone go along
+ * as files, which the text names. Links to pictures anywhere but Discord stay on the phone, since only pictures on
+ * Discord's servers can be shown to others (`picturesLeftOut` says when). Too long, the bio is shortened, then left out
  */
 export function writeProfileMessage(data: CustomProfileData) {
     const shared: Record<string, unknown> = { ...data };
     for (const key of ["email", "phone", "copiedUserId"]) delete shared[key];
+    const files: ProfileFile[] = [];
     let picturesLeftOut = false;
     for (const key of ["avatar", "banner"] as const) {
-        if (!data[key] || DISCORD_CDN.test(data[key]!)) continue;
+        const value = data[key];
+        if (!value || DISCORD_CDN.test(value)) continue;
+        // A picture from the phone goes along as a file, the way Moggcord PC sends its pictures
+        const picture = PICTURE.exec(value);
+        if (picture) {
+            const name = `${key}.${picture[2] === "jpeg" ? "jpg" : picture[2]}`;
+            files.push({ name, type: picture[1], base64: picture[3] });
+            shared[key] = `att:${name}`;
+            continue;
+        }
         delete shared[key];
         picturesLeftOut = true;
     }
@@ -164,5 +184,5 @@ export function writeProfileMessage(data: CustomProfileData) {
         delete shared.bio;
         content = PREFIX + JSON.stringify(shared);
     }
-    return { content, fits: content.length <= MAX_CONTENT, picturesLeftOut };
+    return { content, files, fits: content.length <= MAX_CONTENT, picturesLeftOut };
 }

@@ -155,7 +155,9 @@ function fakeUser(user: any, forceMe?: boolean) {
             setProp("premiumSince", monthsAgo(NITRO_LEVEL_MONTHS[pd.nitroLevel ?? 0] ?? 0));
             const boost = pd.boostMonths ?? -1;
             setProp("premiumGuildSince", boost >= 0 ? monthsAgo(BOOST_MONTHS[boost] ?? 1) : null);
-        } else if (pd.nitro === false) {
+        } else if (pd.nitro === false && !((real.premiumType ?? 0) > 0)) {
+            // Only what Simulate Nitro added goes: a real Nitro account set to no Nitro lost its banner, profile colors
+            // and animated avatar, the custom ones included
             setProp("premiumType", 0);
             setProp("premiumSince", null);
             setProp("premiumGuildSince", null);
@@ -210,6 +212,11 @@ function hookProfile(profile: any, userId: string) {
             merged.profileFrame = { expiresAt: null, skuId: pd.profileFrameId };
             merged.premiumType ??= 2;
         }
+
+        // Discord draws profile colors from themeColors, and only for Nitro: a real Nitro account showed its own colors
+        // rather than the custom ones while Simulate Nitro was off
+        const realNitro = (profile.premiumType ?? 0) > 0;
+        if (!wantsNitroLook(pd) && realNitro && pd.accentColor != null) merged.themeColors = [pd.accentColor, pd.accentColor2 ?? pd.accentColor];
 
         if (wantsNitroLook(pd)) {
             merged.premiumType = 2;
@@ -324,6 +331,11 @@ const plugin = definePlugin({
             const url = avatarOf(user);
             return url ? { uri: url } : source;
         }));
+        // A server avatar, which Nitro accounts can set, is drawn instead of the account's own; the custom avatar goes
+        // there too
+        for (const key of ["getGuildMemberAvatarURLSimple", "getGuildMemberAvatarURL"]) {
+            if (typeof icons?.[key] === "function") cleanup(after(key, icons, ([member], url) => avatarOf(member) ?? url));
+        }
         // User records draw their own avatar too, and all of them share a prototype
         const patchUserProto = (proto: any) => {
             if (typeof proto?.getAvatarURL === "function") cleanup(after("getAvatarURL", proto, function (this: any, _, url) {

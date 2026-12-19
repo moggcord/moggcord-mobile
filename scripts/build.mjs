@@ -26,7 +26,7 @@ await build({
   inject: ["runtime/shims/asyncIteratorSymbol.js", "runtime/shims/promiseAllSettled.js"],
   alias: {
     "!bunny-deps-shim!": path.join(root, "runtime/shims/depsModule.ts"),
-    spitroast: path.join(root, "node_modules/spitroast"),
+    spitroast: path.join(root, "runtime/vendor/spitroast/index.mjs"),
     "react/jsx-runtime": path.join(root, "runtime/shims/jsxRuntime.ts"),
     fs: path.join(root, "runtime/shims/emptyModule.ts"),
     path: path.join(root, "runtime/shims/emptyModule.ts")

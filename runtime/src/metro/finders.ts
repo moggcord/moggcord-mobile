@@ -60,11 +60,21 @@ export function findModuleId<A extends unknown[]>(filter: FilterFn<A>) {
  * Returns the exports of the first module where filter returns non-undefined, and undefined otherwise.
  * @param filter find calls filter once for each enumerable module's exports until it finds one where filter returns a thruthy value.
  */
+// What each search found, by its unique name: plugins look things up again while Discord draws (a store for each
+// message row, say), and going through the module index each time cost more than the work the plugin then did
+const found = new Map<string, any>();
+
 export function findExports<A extends unknown[]>(filter: FilterFn<A>) {
+    const hit = found.get(filter.uniq);
+    if (hit !== undefined) return hit;
+
     const { id, defaultExport } = findModule(filter);
     if (id == null) return;
 
-    return defaultExport ? requireModule(id).default : requireModule(id);
+    const exports = defaultExport ? requireModule(id).default : requireModule(id);
+    // A dynamic filter's name comes from where it was written, so the same name can be a search for something else
+    if (exports != null && !filter.uniq.includes("dynamic::")) found.set(filter.uniq, exports);
+    return exports;
 }
 
 /**

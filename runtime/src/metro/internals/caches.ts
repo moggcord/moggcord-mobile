@@ -126,17 +126,19 @@ export function getCacherForUniq(uniq: string, allFind: boolean) {
     const indexObject = _metroCache.findIndex[uniq] ??= {};
 
     return {
+        // Saved only when something is new: plugins search again while Discord draws, and each save restarted a timer
+        // and, a second after the last search, wrote the whole index to the phone again
         cacheId(moduleId: number, exports: any) {
-            indexObject[moduleId] ??= extractExportsFlags(exports);
-
+            if (indexObject[moduleId] !== undefined) return;
+            indexObject[moduleId] = extractExportsFlags(exports);
             saveCache();
         },
         // Finish may not be called by single find
         finish(notFound: boolean) {
-            if (allFind) indexObject[`_${ModulesMapInternal.FULL_LOOKUP}`] = 1;
-            if (notFound) indexObject[`_${ModulesMapInternal.NOT_FOUND}`] = 1;
-
-            saveCache();
+            let changed = false;
+            if (allFind && !indexObject[`_${ModulesMapInternal.FULL_LOOKUP}`]) changed = !!(indexObject[`_${ModulesMapInternal.FULL_LOOKUP}`] = 1);
+            if (notFound && !indexObject[`_${ModulesMapInternal.NOT_FOUND}`]) changed = !!(indexObject[`_${ModulesMapInternal.NOT_FOUND}`] = 1);
+            if (changed) saveCache();
         }
     };
 }

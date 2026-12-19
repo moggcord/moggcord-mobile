@@ -13,6 +13,13 @@ export interface Asset {
 
 // Cache common usage
 const _nameToAssetCache = {} as Record<string, Asset>;
+/**
+ * Names no asset has, and when that was found. Without this, a screen drawing an icon this Discord doesn't have went
+ * through every one of Discord's asset modules each time it drew; it's looked for again after a while, in case the
+ * asset's module was only loaded since
+ */
+const _missingAssets = new Map<string, number>();
+const MISSING_FOR = 10_000;
 
 export function* iterateAssets() {
     const { flagsIndex } = getMetroCache();
@@ -51,6 +58,8 @@ export function findAsset(param: number | string | ((a: Asset) => boolean)) {
 
     if (typeof param === "string") {
         if (_nameToAssetCache[param]) return _nameToAssetCache[param];
+        const missingSince = _missingAssets.get(param);
+        if (missingSince !== undefined && Date.now() - missingSince < MISSING_FOR) return undefined;
 
         // The module found it before: going through the asset modules in order would load thousands of them on the
         // way, at every start
@@ -70,6 +79,11 @@ export function findAsset(param: number | string | ((a: Asset) => boolean)) {
         } else if (typeof param === "function" && param(asset)) {
             return asset;
         }
+    }
+
+    if (typeof param === "string") {
+        if (_missingAssets.size > 500) _missingAssets.clear();
+        _missingAssets.set(param, Date.now());
     }
 }
 

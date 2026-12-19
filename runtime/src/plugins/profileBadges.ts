@@ -8,6 +8,7 @@
  */
 
 import { before, instead } from "@lib/api/patcher";
+import { onJsxProps } from "@lib/api/react/jsx";
 import { findByName, findByProps } from "@metro";
 
 /** Changes the list of badges a profile shows */
@@ -67,14 +68,8 @@ function patch() {
         // Only badges go through this
         unpatches.push(before("default", badge, (args: any[]) => void (args[0] = withSource(args[0]))));
     } else {
-        // Without the component itself, every element the app creates is checked for it, which costs more
-        const runtime = findByProps("jsx", "jsxs");
-        const check = (args: any[]) => {
-            const type = args[0];
-            const name = typeof type === "function" ? type.name : type?.type?.name;
-            if (name === "ProfileBadge") args[1] = withSource(args[1]);
-        };
-        if (runtime) unpatches.push(before("jsx", runtime, check), before("jsxs", runtime, check));
+        // Without the component itself, its elements are changed as they're created
+        unpatches.push(onJsxProps("ProfileBadge", withSource));
     }
 
     // Discord maps badge ids to its own; plugin badges keep theirs. toProfileBadgeLegacyId isn't in every Discord

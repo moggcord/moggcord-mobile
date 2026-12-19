@@ -9,3 +9,9 @@ into Ogg Opus on the phone, and VoiceDownload, which saves voice messages as MP3
   line at the end that exports the encoder instead of leaving it a global. LGPL-3.0, see `lame/LICENSE`.
 
 The npm packages also pull in Aurora's players and a native speaker module, which the app doesn't use.
+
+# Vendored patcher
+
+- `spitroast/`: spitroast 1.4.4 (https://github.com/Cynosphere/spitroast), the function patcher every plugin goes
+  through, in one file. The code that runs on each call of a patched function no longer builds an array and closures
+  when there's no instead patch, and keeps the hooks as arrays. CC0-1.0, see `spitroast/LICENSE`.

@@ -113,9 +113,9 @@ export default definePlugin({
                 { label: tx("Other (OpenAI-compatible)"), value: "custom" },
             ],
         },
-        apiKey: { type: "string", label: tx("API key"), description: tx("Optional. Without one, Moggcord's free AI answers, and everyone shares its daily limit. Your own key has its own limit; Groq and Gemini give them for free. It stays on this phone."), default: "", placeholder: "gsk_… / AIza… / sk-…" },
+        apiKey: { type: "string", sensitive: true, label: tx("API key"), description: tx("Optional. Without one, Moggcord's free AI answers, and everyone shares its daily limit. Your own key has its own limit; Groq and Gemini give them for free. It stays on this phone."), default: "", placeholder: "gsk_… / AIza… / sk-…" },
         model: { type: "string", label: tx("Model"), description: tx("Leave it empty for the service's usual model"), default: "" },
-        customUrl: { type: "string", label: tx("API address"), description: tx("Only for \"Other\""), placeholder: "https://…/v1", default: "" },
+        customUrl: { type: "string", sensitive: true, label: tx("API address"), description: tx("Only for \"Other\""), placeholder: "https://…/v1", default: "" },
         system: { type: "string", label: tx("Instructions"), description: tx("How it should answer"), default: "Answer briefly, in the language of the question. Discord markdown is supported.", multiline: true },
     },
     start({ store, cleanup }) {

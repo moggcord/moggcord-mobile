@@ -119,6 +119,7 @@ test("the theme library lists installed themes first, the one in use on top", as
     "@lib/addons/themes": { canApplyThemes: () => true, downloadTheme() {}, installTheme() {}, removeTheme() {}, selectTheme() {},
       ThemeDownloadError: class {}, themes: {}, themeUnavailableMessage: () => "" },
     "@lib/addons/themes/marketplace": { marketplacePreview: () => undefined },
+    "@ui/insets": { useEdgeInsets: () => ({ bottom: 0 }) },
     "@lib/api/assets": { findAssetId: () => 1 },
     "@lib/ui/toasts": { showToast() {} },
     "@lib/utils": { safeFetch: async () => ({ json: async () => [] }) },

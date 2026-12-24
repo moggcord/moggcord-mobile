@@ -77,12 +77,14 @@ final class LoaderBridge {
     }
 
     /** What plugins can ask for */
-    static Object dispatch(String method, List<Object> args) {
+    static Object dispatch(String method, List<Object> args) throws Exception {
         switch (method) {
             case "revenge.info":
                 return "Moggcord Mobile " + BuildConfig.RUNTIME_VERSION;
             case "moggcord.smoothType.configure":
                 return SmoothCaret.configure(args);
+            case "moggcord.screenPrivacy.set":
+                return ScreenPrivacy.set(args);
             default:
                 throw new IllegalArgumentException("The loader has no " + method);
         }

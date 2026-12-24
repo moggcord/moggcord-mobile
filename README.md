@@ -40,7 +40,9 @@ On Android, open the launcher and choose **Install in Discord**. It creates a se
 | **Themes** | Browse mobile themes in **Community → Themes → Open Theme Library**. Apply a JSON color theme and restart Discord. Midnight, Cobalt and Dusk style the Moggcord panel. |
 | **Community and favorites** | Browse community uploads and save favorites from the Community tab. |
 | **Share profiles and configs** | Saving your Custom Profile shares it in #profiles on the Moggcord server, in the same format as Moggcord PC, so Moggcord users on phones and PCs see it. Email, phone and pictures from your phone stay private. In **Settings → Share & import**, post your plugin setup in #configs. You see that message first, and it is only sent once you tap **Share**. Long-press a shared post in any chat to preview a profile or import a config, or copy your config to send it anywhere. |
-| **Backup** | In **Settings → Backup & restore**, save everything as a .json file (plugins and their settings, colors, saved items, themes and fonts) and restore it later, or restore a file from a friend or a Moggcord PC settings backup. Passwords and API keys stay out. You see what a backup changes before it's restored. |
+| **Backup** | In **Settings → Backup & restore**, save everything as a .json file (plugins and their settings, colors, saved items, themes and fonts) and restore it later, or restore a file from a friend or a Moggcord PC settings backup. Passwords and API keys stay out. You see what a backup changes before it's restored. **Earlier settings** goes back to the copy Moggcord keeps once a day. |
+| **Safe Mode** | **Settings → Safe Mode** starts Discord without plugins and themes, to find out what causes a problem. After three starts in a row that never come up, Moggcord turns it on by itself and offers to turn off the plugins you added last. |
+| **Ban warnings** | Plugins Discord can suspend accounts for say so before they turn on. |
 | **Signed runtime updates** | Open **Settings → Moggcord updates** for compatible plugin and UI updates. See the [loader requirements and recovery guide](docs/in-app-updates.md). |
 
 ## Build and get help

@@ -2,6 +2,7 @@ import { stagePluginUpdate } from "@core/addonUpdates";
 import { getCorePlugins } from "@core/plugins";
 import { fileExists, readFile, removeFile, writeFile } from "@lib/api/native/fs";
 import { awaitStorage, createStorage, getPreloadedStorage, preloadStorageIfExists, purgeStorage, updateStorage } from "@lib/api/storage";
+import { settings } from "@lib/api/settings";
 import { safeFetch } from "@lib/utils";
 import { isAddonUrl } from "@lib/utils/addonUrl";
 import { OFFICIAL_PLUGINS_REPO_URL } from "@lib/utils/constants";
@@ -473,6 +474,17 @@ export async function updatePlugins() {
 
 }
 
+/** Plugins safe mode keeps on: NoTrack, so Discord's analytics stay off while everything else is */
+export const SAFE_MODE_PLUGINS: ReadonlySet<string> = new Set(["moggcord.no-track"]);
+
+/**
+ * Whether a plugin starts with Discord: when it's on, and in safe mode only if safe mode keeps it. Safe mode is how
+ * someone gets out of a plugin that breaks Discord, so it has to leave Moggcord's own plugins and repositories' off too
+ */
+function startsWithDiscord(id: string) {
+    return isPluginEnabled(id) && (settings.safeMode?.enabled !== true || SAFE_MODE_PLUGINS.has(id));
+}
+
 /**
  * @internal
  */
@@ -481,7 +493,7 @@ export async function initPlugins() {
 
     // Now, start all enabled plugins...
     await Promise.allSettled([...registeredPlugins.keys()].map(async id => {
-        if (isPluginEnabled(id)) {
+        if (startsWithDiscord(id)) {
             await startPlugin(id);
         }
     }));

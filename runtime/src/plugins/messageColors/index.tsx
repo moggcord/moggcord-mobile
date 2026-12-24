@@ -3,7 +3,8 @@
  * SPDX-License-Identifier: GPL-3.0-or-later
  *
  * Moggcord PC draws color codes like #FF0042 in their color inside messages. The phone's chat is native and draws a
- * message's text in a single color, so here a message's colors show as swatches from its long-press menu.
+ * message's text in a single color, so here a message's colors show as swatches from its long-press menu, and beside
+ * each code as the colored square emoji closest to it (squares.ts): only emoji bring color into the native chat.
  */
 
 import { t, tx } from "@core/i18n";
@@ -11,8 +12,9 @@ import { openAlert } from "@lib/ui/alerts";
 import { AlertActionButton, AlertActions, AlertModal, Text } from "@metro/common/components";
 import { ScrollView, View } from "react-native";
 
-import { definePlugin } from "../api";
-import { addMessageAction, nativeColor } from "../hooks";
+import { definePlugin, onSettingChange } from "../api";
+import { addMessageAction, nativeColor, onMessageRow, redrawChannel, RowOrder } from "../hooks";
+import { type BlockSide, mapText, withSquares } from "./squares";
 
 // PC's patterns, from their parts: a whole number with spaces around it, a separator, a decimal number
 const VALUE = String.raw`\s*?\d+?\s*?`;
@@ -81,15 +83,30 @@ function Swatches({ colors }: { colors: FoundColor[]; }) {
 export default definePlugin({
     id: "moggcord.message-colors",
     name: "MessageColors",
-    description: tx("Shows the colors of color codes like #FF0042 in a message, from its long-press menu"),
+    description: tx("Shows a colored square beside color codes like #FF0042 in messages, and their exact colors from the long-press menu"),
     icon: "PaintPaletteIcon",
     tags: ["Appearance", "Chat"],
     settings: {
         enableShortHexCodes: { type: "boolean", label: tx("Short hex codes"), description: tx("Enable 3 char hex-code like #39f"), default: true },
+        blockView: {
+            type: "select",
+            label: tx("Where to display colored block"),
+            default: "right",
+            options: [
+                { label: tx("Right side"), value: "right" },
+                { label: tx("Left side"), value: "left" },
+                { label: tx("Both sides"), value: "both" },
+                { label: tx("Hidden"), value: "none" },
+            ],
+        },
     },
     start({ store, cleanup }) {
         const colorsOf = (message: any) => colorsIn(message.content ?? "", store.enableShortHexCodes);
-        cleanup(addMessageAction({
+        cleanup(onMessageRow("message-colors", (row, message) => {
+            if (store.blockView === "none" || !Array.isArray(row.content) || typeof message.content !== "string" || !/#|rgb|hsl/i.test(message.content)) return;
+            const side = (["right", "left", "both"].includes(store.blockView) ? store.blockView : "right") as BlockSide;
+            row.content = mapText(row.content, text => withSquares(text, store.enableShortHexCodes, side));
+        }, RowOrder.ADJUST), onSettingChange(store, () => redrawChannel()), addMessageAction({
             key: "message-colors",
             icon: "PaintPaletteIcon",
             label: () => t("View Colors"),

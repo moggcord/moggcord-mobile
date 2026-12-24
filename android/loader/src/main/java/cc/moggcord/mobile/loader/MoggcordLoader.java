@@ -73,6 +73,11 @@ public final class MoggcordLoader implements IXposedHookZygoteInit, IXposedHookL
             } catch (Throwable error) {
                 Log.w(TAG, "Plugins can't reach the loader. Moggcord can continue.", error);
             }
+            try {
+                ScreenPrivacy.install(new File(param.appInfo.dataDir));
+            } catch (Throwable error) {
+                Log.w(TAG, "PrivacyCurtain can't hide the screen. Moggcord can continue.", error);
+            }
             captureAppContext(param.packageName);
             XC_MethodHook beforeHostBundle = new XC_MethodHook() {
                 @Override

@@ -8,6 +8,7 @@ import { t } from "@core/i18n";
 import { useProxy } from "@core/vendetta/storage";
 import { Stack, TableRadioGroup, TableRadioRow, TableRowGroup, TableSwitchRow, Text, TextInput } from "@metro/common/components";
 import { ErrorBoundary } from "@ui/components";
+import { useEdgeInsets } from "@ui/insets";
 import { useEffect, useState } from "react";
 import { ScrollView, View } from "react-native";
 
@@ -75,6 +76,7 @@ export default function PluginSettings({ plugin, onChange }: {
     onChange?: (store: object) => void;
 }) {
     const store = useProxy(plugin.store);
+    const { bottom } = useEdgeInsets();
     const ready = Boolean((store as any)[Symbol.for("vendetta.storage.emitter")]);
     useEffect(() => {
         if (!ready || !onChange) return;
@@ -96,7 +98,7 @@ export default function PluginSettings({ plugin, onChange }: {
     }
 
     return <ErrorBoundary>
-        <ScrollView style={{ flex: 1 }} contentContainerStyle={{ paddingBottom: 38 }} keyboardShouldPersistTaps="handled">
+        <ScrollView style={{ flex: 1 }} contentContainerStyle={{ paddingBottom: 38 + bottom }} keyboardShouldPersistTaps="handled">
             <Stack style={{ paddingVertical: 24, paddingHorizontal: 12 }} spacing={16}>
                 <Text variant="text-md/medium" color="text-muted">{t(plugin.description)}</Text>
                 {blocks.map(block => block[0][1].type === "boolean"

@@ -130,6 +130,7 @@ const plugin = definePlugin({
     settings: {
         fileUploader: {
             type: "select",
+            sensitive: true,
             label: tx("Select the file uploader service"),
             default: "Catbox",
             options: [
@@ -146,8 +147,8 @@ const plugin = definePlugin({
             options: [{ label: tx("Yes"), value: "Yes" }, { label: tx("No"), value: "No" }],
         },
         button: { type: "select", label: tx("Chat bar button"), default: "left", options: BUTTON_OPTIONS },
-        gofileToken: { type: "string", label: tx("GoFile Token (optional)"), default: "", placeholder: tx("Insert GoFile Token") },
-        catboxUserHash: { type: "string", label: tx("User hash for Catbox (optional)"), default: "", placeholder: tx("Insert User Hash") },
+        gofileToken: { type: "string", sensitive: true, label: tx("GoFile Token (optional)"), default: "", placeholder: tx("Insert GoFile Token") },
+        catboxUserHash: { type: "string", sensitive: true, label: tx("User hash for Catbox (optional)"), default: "", placeholder: tx("Insert User Hash") },
         litterboxTime: {
             type: "select",
             label: tx("Duration for files on Litterbox"),
@@ -160,7 +161,7 @@ const plugin = definePlugin({
             ],
         },
         customUploaderName: { type: "string", label: tx("Name of the custom uploader"), description: CUSTOM_ONLY, default: "" },
-        customUploaderRequestURL: { type: "string", label: tx("Request URL"), description: CUSTOM_ONLY, default: "", placeholder: "https://" },
+        customUploaderRequestURL: { type: "string", sensitive: true, label: tx("Request URL"), description: CUSTOM_ONLY, default: "", placeholder: "https://" },
         customUploaderFileFormName: { type: "string", label: tx("File form name"), description: CUSTOM_ONLY, default: "", placeholder: "file[]" },
         customUploaderResponseType: {
             type: "select",
@@ -171,8 +172,8 @@ const plugin = definePlugin({
         },
         customUploaderURL: { type: "string", label: tx("URL (JSON path)"), description: CUSTOM_ONLY, default: "" },
         customUploaderThumbnailURL: { type: "string", label: tx("Thumbnail URL (JSON path)"), description: CUSTOM_ONLY, default: "" },
-        customUploaderHeaders: { type: "string", label: tx("Headers (JSON string)"), description: CUSTOM_ONLY, default: JSON.stringify({}), multiline: true },
-        customUploaderArgs: { type: "string", label: tx("Arguments (JSON string)"), description: CUSTOM_ONLY, default: JSON.stringify({}), multiline: true },
+        customUploaderHeaders: { type: "string", sensitive: true, label: tx("Headers (JSON string)"), description: CUSTOM_ONLY, default: JSON.stringify({}), multiline: true },
+        customUploaderArgs: { type: "string", sensitive: true, label: tx("Arguments (JSON string)"), description: CUSTOM_ONLY, default: JSON.stringify({}), multiline: true },
     },
     SettingsComponent: ImportShareX as any,
     start({ store, cleanup, logger }) {

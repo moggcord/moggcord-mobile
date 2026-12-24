@@ -69,9 +69,9 @@ export default definePlugin({
     icon: "ChatIcon",
     tags: ["Chat", "Utility"],
     settings: {
-        apiKey: { type: "string", label: tx("API key"), description: tx("Your own key from console.groq.com; it stays on this phone"), default: "", placeholder: "gsk_…" },
+        apiKey: { type: "string", sensitive: true, label: tx("API key"), description: tx("Your own key from console.groq.com; it stays on this phone"), default: "", placeholder: "gsk_…" },
         isActive: { type: "boolean", label: tx("Active"), description: tx("AutoResponder functional status"), default: false },
-        personalInfo: { type: "string", label: tx("Personal Information (Name, Age, Location, etc.)"), default: "", multiline: true },
+        personalInfo: { type: "string", sensitive: true, label: tx("Personal Information (Name, Age, Location, etc.)"), default: "", multiline: true },
         writingStyle: { type: "string", label: tx("Your Writing Style (e.g. casual, no caps, use 'ptn', etc.)"), default: "", multiline: true },
         customInstructions: { type: "string", label: tx("Custom Instructions (What to say or NOT to say)"), default: "", multiline: true },
         blacklistedWords: { type: "string", label: tx("Blacklisted Words or Topics (comma separated)"), default: "" },

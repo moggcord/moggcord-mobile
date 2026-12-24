@@ -44,25 +44,35 @@ test("one part of Moggcord failing to start leaves its settings and plugins work
   const fn = (name, result) => () => { calls.push(name); return result; };
   const lib = { unload: [] };
   const index = await nativeModule("runtime/src/index.ts", {
+    "@core/debug/bootGuard": { startBootGuard: async () => { calls.push("boot guard"); return { safeModeFromCrashes: false }; }, watchForStableStart: fn("stable start") },
+    "@core/debug/crashSafeMode": { enabledPluginIds: () => [], enterSafeModeAfterCrashes: async () => assert.fail("no crash, no Safe Mode"), showCrashSafeModeNotice() {} },
+    "@core/debug/patches/noteCrashes": { __esModule: true, default: fn("crash notes") },
+    "@core/debug/safeMode": { isSafeMode: () => false, leaveOldSafeMode() {}, normalizeSafeModeSetting() {} },
+    "@core/snapshots": { takeDailySnapshot: async () => {} },
+    "@core/vendetta/storage": { awaitStorage: async () => {} },
+    "@lib/api/settings": { settings: {} },
     "@core/fixes": { __esModule: true, default: fn("fixes") },
     "@core/overlay": { initOverlayHost: () => undefined },
     "@core/timings": { markReady: fn("ready"), step: (name, run) => run() },
     "@core/vendetta/api": { initVendettaObject: fn("vendetta") },
-    "@lib/addons/plugins": { initPlugins: fn("initPlugins"), updatePlugins: fn("updatePlugins") },
+    "@lib/addons/plugins": { initPlugins: () => { calls.push("initPlugins"); return new Promise(() => {}); }, // a plugin that never finishes starting
+      isPluginEnabled: () => false, updatePlugins: fn("updatePlugins") },
     "@lib/addons/themes": { initThemes: fn("themes") },
     "@lib/addons/themes/colors/mobile": { confirmMobileTheme: async () => {} },
     "@lib/api/commands": { patchCommands: fn("commands", () => "unpatch commands") },
     "@lib/api/flux": { injectFluxInterceptor: () => { throw new Error("stale find"); } },
     "@lib/api/react/jsx": { patchJsx: fn("jsx") },
+    "@plugins/privacyCurtain/screen": { showScreenAgain: fn("screen") },
     "@metro/internals/caches": { invalidateMetroCache: reason => invalidated.push(reason) },
     "@ui/settings": { patchSettings: async () => { throw new Error("settings module not found"); } },
     "./moggcord": { confirmRuntimeUpdate: async () => {}, initMoggcordSettings: fn("moggcordSettings") },
     "./lib": lib,
-  }, { window: {}, setTimeout: () => {} });
+  }, { window: {}, setTimeout: (run, ms) => { if (ms === 10_000) run(); } });
   const errors = console.error;
   console.error = () => {};
   try { await index.default(); } finally { console.error = errors; }
-  for (const name of ["themes", "commands", "jsx", "vendetta", "fixes", "updatePlugins", "moggcordSettings", "initPlugins", "ready"]) {
+  assert.equal(calls[0], "boot guard", "the start is counted before a theme or plugin can break it");
+  for (const name of ["themes", "commands", "jsx", "vendetta", "fixes", "updatePlugins", "moggcordSettings", "initPlugins", "ready", "crash notes", "stable start"]) {
     assert.ok(calls.includes(name), name + " still starts");
   }
   assert.deepEqual(invalidated, ["flux, settings"]);

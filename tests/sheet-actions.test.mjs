@@ -89,6 +89,7 @@ async function host({ missing = [], guildLayout } = {}) {
   const lazy = { getProxyFactory: object => object === sheetProxy ? () => sheetType : undefined };
   const log = { ...console, warn: (...args) => warnings.push(args.join(" ")), error: (...args) => warnings.push(args.join(" ")) };
   const hooks = await nativeModule("runtime/src/plugins/hooks.tsx", {
+    "@lib/utils/externalLinks": { isWebLink: url => /^https?:\/\/\S/i.test(url) },
     react, "react/jsx-runtime": jsx, "react-native": {}, "@core/i18n": { t: text => text },
     "@lib/api/assets": { findAssetId: () => 1 }, "@lib/api/commands": {}, "@lib/api/commands/types": { ApplicationCommandOptionType: {} },
     "@lib/api/flux": {}, "@lib/api/patcher": patcher, "@lib/ui/toasts": { showToast: text => toasts.push(text) },

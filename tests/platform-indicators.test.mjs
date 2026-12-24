@@ -29,6 +29,8 @@ async function host(nativeIcons = true) {
   const { default: plugin } = await nativeModule("runtime/src/plugins/platformIndicators/index.tsx", {
     "@core/i18n": { tx: text => text },
     "./render": renderer,
+    // Member lists and profiles have their own test
+    "./lists": { installPlatformLists: () => [] },
     "../api": { definePlugin: definition => ({ ...definition, store: { messages: true, self: false, offline: true } }) },
     "../common": {
       currentUserId: () => "self",

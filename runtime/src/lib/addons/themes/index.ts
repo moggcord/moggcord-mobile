@@ -1,6 +1,6 @@
 import { t } from "@core/i18n";
 import { awaitStorage, createFileBackend, createMMKVBackend, createStorage, flushStorage, wrapSync } from "@core/vendetta/storage";
-import { writeFile } from "@lib/api/native/fs";
+import { writeDocument } from "@lib/api/native/fs";
 import { getStoredTheme, getThemeFilePath, isPyonLoader, isThemeSupported, usesMobileThemeColors } from "@lib/api/native/loader";
 import { settings } from "@lib/api/settings";
 import { awaitStorage as newAwaitStorage } from "@lib/api/storage";
@@ -249,7 +249,7 @@ export async function initThemes() {
         }
         if (!isThemeSupported()) return;
         if (isPyonLoader()) {
-            writeFile("../vendetta_theme.json", "null");
+            writeDocument("vendetta_theme.json", "null").catch(e => console.warn("[Moggcord] The loader's old theme couldn't be cleared", e));
         }
 
         await Promise.all([newAwaitStorage(colorsPref), awaitStorage(settings)]);

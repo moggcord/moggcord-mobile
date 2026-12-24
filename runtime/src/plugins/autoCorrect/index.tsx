@@ -53,7 +53,7 @@ export default definePlugin({
     icon: "LanguageIcon",
     tags: ["Chat", "Utility"],
     settings: {
-        apiKey: { type: "string", label: tx("API key"), description: tx("Your own key from console.groq.com; it stays on this phone"), default: "", placeholder: "gsk_…" },
+        apiKey: { type: "string", sensitive: true, label: tx("API key"), description: tx("Your own key from console.groq.com; it stays on this phone"), default: "", placeholder: "gsk_…" },
         isActive: { type: "boolean", label: tx("Enable automatic correction"), default: true },
         language: {
             type: "select",

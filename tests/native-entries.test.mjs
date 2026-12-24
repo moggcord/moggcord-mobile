@@ -186,7 +186,7 @@ test("DMs and group DMs are pinned from their long-press sheet; server channels 
     rewriteResult: () => ({ unpatch() {}, refresh() {} }),
     toggleIn: (_key, id) => dms.has(id) ? (dms.delete(id), false) : (dms.add(id), true)
   };
-  const { state } = await start("pinDMs", { "../shared/navigation": navigation, "../common": { getStore: () => ({}) } });
+  const { state } = await start("pinDMs", { "../shared/lists": await nativeModule("runtime/src/plugins/shared/lists.ts", {}), "../shared/navigation": navigation, "../common": { getStore: () => ({}) } });
   const pin = state.channel.get("pin-dms");
   const dm = { id: "dm", type: 1, guild_id: null };
   assert.equal(pin.visible(dm), true);

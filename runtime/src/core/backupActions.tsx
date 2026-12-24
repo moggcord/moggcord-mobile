@@ -8,6 +8,7 @@
 import { createBackup, type JsonObject, MAX_BACKUP_SIZE, type ParsedBackup, parseBackup, restoreBackup } from "@core/backup";
 import { isCancelled, openTextFile, saveTextFile } from "@core/files";
 import { t } from "@core/i18n";
+import { listSnapshots, restoreSnapshot, type SettingsSnapshot, takeSnapshot } from "@core/snapshots";
 import { findAssetId } from "@lib/api/assets";
 import { BundleUpdaterManager } from "@lib/api/native/modules";
 import { dismissAlert, openAlert } from "@lib/ui/alerts";
@@ -15,6 +16,7 @@ import { showToast } from "@lib/ui/toasts";
 import formatDate from "@lib/utils/formatDate";
 import { clipboard } from "@metro/common";
 import { AlertActionButton, AlertActions, AlertModal } from "@metro/common/components";
+import { choose } from "@plugins/ui/dialogs";
 
 /** The Moggcord Mobile panel's own settings, which backups carry along with the rest */
 export interface PanelBackupHost {
@@ -25,7 +27,7 @@ export interface PanelBackupHost {
 let panelHost: PanelBackupHost | undefined;
 export const setPanelBackupHost = (host: PanelBackupHost) => void (panelHost = host);
 
-const tooLarge = () => t("This file isn't an Moggcord backup");
+const tooLarge = () => t("This file isn't a Moggcord backup");
 
 /** Runs an action, showing what went wrong; the user backing out of a file screen isn't an error */
 export const runBackupAction = (action: () => Promise<unknown>) => () => void action().catch(e => {
@@ -106,9 +108,45 @@ function startRestore(backup: ParsedBackup) {
 
 async function restore(backup: ParsedBackup) {
     showToast(t("Restoring your backup…"), findAssetId("DownloadIcon"));
+    // Restoring can be undone: the settings of now are kept as one more copy
+    await takeSnapshot("before-restore").catch(e => console.error("[Moggcord] Couldn't keep a copy of the settings", e));
     const failed = await restoreBackup(backup);
     // The panel's color and saved items are the least of it; the rest still applies and Discord still reloads
     if (backup.panel && panelHost) await panelHost.restore(backup.panel).catch(e => console.error("[Moggcord] Couldn't restore the panel", e));
     if (failed) showToast(t("{count} themes or fonts couldn't be installed again", { count: failed }), findAssetId("CircleXIcon-primary"));
     setTimeout(() => BundleUpdaterManager.reload(), failed ? 2000 : 500);
+}
+
+const SNAPSHOT_ALERT = "moggcord-restore-snapshot";
+const snapshotDate = (at: number) => formatDate(at, { year: "numeric", month: "long", day: "numeric", hour: "2-digit", minute: "2-digit" });
+
+/** Goes back to the settings of an earlier day, from the copies kept on this phone */
+export async function restoreEarlierSettings() {
+    const snapshots = await listSnapshots();
+    if (!snapshots.length) {
+        return void showToast(t("No earlier settings yet: a copy is kept once a day, after Discord opens fine"), findAssetId("ClockIcon"));
+    }
+    choose(t("Earlier settings"), snapshots.map(snapshot => ({
+        label: snapshotDate(snapshot.at),
+        subLabel: `${snapshot.reason === "daily" ? t("Daily copy") : t("Before a restore")} · Moggcord ${snapshot.moggcord}`,
+        value: snapshot,
+    })), confirmSnapshot);
+}
+
+function confirmSnapshot(snapshot: SettingsSnapshot) {
+    openAlert(SNAPSHOT_ALERT, <AlertModal
+        title={t("Go back to these settings?")}
+        content={t("This puts back Moggcord's settings, which plugins were on and their settings as they were on {date}, then reloads Discord. What you made with plugins stays as it is, and the settings you have now are kept as a copy too.", { date: snapshotDate(snapshot.at) })}
+        actions={<AlertActions>
+            <AlertActionButton text={t("Restore and reload")} variant="destructive" onPress={() => {
+                try { dismissAlert(SNAPSHOT_ALERT); } catch { }
+                setTimeout(runBackupAction(async () => {
+                    const failed = await restoreSnapshot(snapshot);
+                    if (failed) showToast(t("{count} themes or fonts couldn't be installed again", { count: failed }), findAssetId("CircleXIcon-primary"));
+                    setTimeout(() => BundleUpdaterManager.reload(), failed ? 2000 : 500);
+                }), 100);
+            }} />
+            <AlertActionButton text={t("Cancel")} variant="secondary" />
+        </AlertActions>}
+    />);
 }

@@ -57,6 +57,7 @@ async function menus() {
     ActionSheetRow: Object.assign(() => {}, { Group: () => {}, Icon: () => {} }) };
   const getStore = () => undefined;
   const hooks = await nativeModule("runtime/src/plugins/hooks.tsx", {
+    "@lib/utils/externalLinks": { isWebLink: url => /^https?:\/\/\S/i.test(url) },
     "react": react, "react/jsx-runtime": jsx, "react-native": {}, "@core/i18n": { t: text => text },
     "@lib/api/assets": assets, "@lib/api/commands": {}, "@lib/api/commands/types": { ApplicationCommandOptionType: {} },
     "@lib/api/flux": {}, "@lib/api/patcher": patcher, "@lib/ui/toasts": { showToast: text => toasts.push(text) },

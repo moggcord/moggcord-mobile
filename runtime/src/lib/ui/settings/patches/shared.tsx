@@ -5,13 +5,29 @@ import { RowConfig } from "@ui/settings";
 
 const tabsNavigationRef = findByPropsLazy("getRootNavigationRef");
 
-export const CustomPageRenderer = React.memo(() => {
+let mainPage: React.ComponentType | undefined;
+/** The page shown when Discord opens Moggcord's route by itself: the Moggcord Mobile panel */
+export const setMainPage = (page: React.ComponentType) => void (mainPage = page);
+
+/**
+ * Shown when Moggcord's page is opened without saying what to draw: Discord 355 can open the route by itself (its
+ * settings search, or the screens it restores), and then there are no params. Moggcord's panel is drawn instead.
+ */
+function MainPage() {
+    const Page = mainPage;
+    return Page ? <Page /> : null;
+}
+
+export const CustomPageRenderer = React.memo((props: any) => {
     const navigation = NavigationNative.useNavigation();
     const route = NavigationNative.useRoute();
 
-    const { render: PageComponent, ...args } = route.params;
+    // Only a page opened with no params at all falls back: a component may be an object (memo, forwardRef)
+    const params = route?.params ?? props?.route?.params;
+    const { render, ...args } = params ?? {};
+    const PageComponent = params ? render : MainPage;
 
-    React.useEffect(() => void navigation.setOptions({ ...args }), []);
+    React.useEffect(() => void navigation?.setOptions?.({ ...args }), []);
 
     return <ErrorBoundary><PageComponent /></ErrorBoundary>;
 });

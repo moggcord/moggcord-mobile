@@ -12,8 +12,8 @@ import { AlertActionButton, AlertModal, Button, FlashList, FloatingActionButton,
 import { ErrorBoundary, Search } from "@ui/components";
 import { isNotNil } from "es-toolkit";
 import fuzzysort from "fuzzysort";
-import { ComponentType, ReactNode, useCallback, useEffect, useMemo } from "react";
-import { Image, ScrollView, View } from "react-native";
+import { ComponentType, ReactNode, useCallback, useEffect, useMemo, useRef } from "react";
+import { Image, Keyboard, Platform, ScrollView, TextInput as NativeTextInput, View } from "react-native";
 
 const { showSimpleActionSheet, hideActionSheet } = lazyDestructure(() => findByProps("showSimpleActionSheet"));
 
@@ -47,10 +47,28 @@ interface AddonPageProps<T extends object, I = any> {
 
 const Separator = () => <View style={{ height: 8 }} />;
 
-function InputAlert(props: { label: string, fetchFn: (url: string) => Promise<void>; }) {
+/** Asks for the link of an addon to install; exported for the self-test */
+export function InputAlert(props: { label: string, fetchFn: (url: string) => Promise<void>; }) {
     const [value, setValue] = React.useState("");
     const [error, setError] = React.useState("");
     const [isFetching, setIsFetching] = React.useState(false);
+    const input = useRef<any>(null);
+
+    // autoFocus focuses the field before Android has the dialog's window up, and Android then leaves the keyboard down
+    // though the field looks focused. Once the dialog is up, the focused field (Discord's TextInput doesn't hand its ref
+    // on) is let go and focused again, which brings the keyboard up; once more a bit later if it still isn't. iOS shows it.
+    useEffect(() => {
+        if (Platform.OS !== "android") return;
+        const bringKeyboardUp = () => {
+            if (Keyboard.isVisible?.()) return;
+            const field = NativeTextInput.State?.currentlyFocusedInput?.() ?? input.current;
+            if (!field) return;
+            field.blur?.();
+            setTimeout(() => field.focus?.(), 50);
+        };
+        const timers = [setTimeout(bringKeyboardUp, 400), setTimeout(bringKeyboardUp, 1200)];
+        return () => timers.forEach(clearTimeout);
+    }, []);
 
     function onConfirmWrapper() {
         setIsFetching(true);
@@ -67,6 +85,8 @@ function InputAlert(props: { label: string, fetchFn: (url: string) => Promise<vo
         extraContent={
             <Stack style={{ marginTop: -12 }}>
                 <TextInput
+                    // Discord's field passes the ref on to the native one; its types don't say so
+                    {...{ ref: input } as object}
                     autoFocus={true}
                     isClearable={true}
                     value={value}
@@ -153,7 +173,8 @@ export default function AddonPage<T extends object>({ CardComponent, ...props }:
         }
     }, []);
 
-    if (results.length === 0 && !search && !props.filtered) {
+    // A page with something above its list (Moggcord's own themes and fonts) keeps it when nothing is installed yet
+    if (results.length === 0 && !search && !props.filtered && !props.ListHeaderComponent) {
         return <View style={{ gap: 32, flexGrow: 1, justifyContent: "center", alignItems: "center" }}>
             <View style={{ gap: 8, alignItems: "center" }}>
                 <Image source={findAssetId("empty_quick_switcher")!} />
@@ -208,13 +229,26 @@ export default function AddonPage<T extends object>({ CardComponent, ...props }:
                 extraData={search}
                 estimatedItemSize={136}
                 ListHeaderComponent={headerElement}
-                ListEmptyComponent={() => <View style={{ gap: 12, padding: 12, alignItems: "center" }}>
-                    <Image source={findAssetId("devices_not_found")!} />
-                    <Text variant="text-lg/semibold">
-                        {t("No results")}
-                    </Text>
-                </View>}
-                contentContainerStyle={{ padding: 8, paddingHorizontal: 12, paddingBottom: 90 }}
+                ListEmptyComponent={() => search || props.filtered
+                    ? <View style={{ gap: 12, padding: 12, alignItems: "center" }}>
+                        <Image source={findAssetId("devices_not_found")!} />
+                        <Text variant="text-lg/semibold">
+                            {t("No results")}
+                        </Text>
+                    </View>
+                    : <View style={{ gap: 12, padding: 12, alignItems: "center" }}>
+                        <Text variant="text-md/semibold" color="text-muted">
+                            {t("Nothing here yet")}
+                        </Text>
+                        {props.installAction && <Button
+                            size="md"
+                            variant="secondary"
+                            icon={findAssetId("DownloadIcon")}
+                            text={props.installAction.label ?? Strings.INSTALL}
+                            onPress={onInstallPress}
+                        />}
+                    </View>}
+                contentContainerStyle={{ padding: 8, paddingHorizontal: 12, paddingBottom: 90 + bottomInset }}
                 // While searching, a tap on a card's switch or buttons acts at once instead of only closing the
                 // keyboard, and scrolling the results puts the keyboard away
                 keyboardShouldPersistTaps="handled"

@@ -38,10 +38,13 @@ const SETTINGS_KEYS = ["language", "enableDiscordDeveloperSettings"] as const;
  */
 const PRIVATE_SETTING = /^(api_?key|password|token|secret|base_?url)$/i;
 
-const withoutPrivate = (store: JsonObject): JsonObject =>
-    Object.fromEntries(Object.entries(store).filter(([key]) => !PRIVATE_SETTING.test(key)));
-const onlyPrivate = (store: JsonObject | undefined): JsonObject =>
-    Object.fromEntries(Object.entries(store ?? {}).filter(([key]) => PRIVATE_SETTING.test(key)));
+/** Also those a plugin marks sensitive, as on Moggcord PC */
+const isPrivate = (pluginId: string, key: string) => PRIVATE_SETTING.test(key) || !!manifest.find(p => p.id === pluginId)?.sensitive?.includes(key);
+
+const withoutPrivate = (pluginId: string, store: JsonObject): JsonObject =>
+    Object.fromEntries(Object.entries(store).filter(([key]) => !isPrivate(pluginId, key)));
+const onlyPrivate = (pluginId: string, store: JsonObject | undefined): JsonObject =>
+    Object.fromEntries(Object.entries(store ?? {}).filter(([key]) => isPrivate(pluginId, key)));
 
 /** Storages of what the user made with plugins; the logs and caches plugins keep for themselves aren't in backups */
 const DATA_STORES = [
@@ -115,12 +118,17 @@ async function readStore(name: string): Promise<JsonObject | undefined> {
     }
 }
 
-const writeStore = (name: string, data: JsonObject) => writeDocument(storePath(name), JSON.stringify(data));
+/** With its last good copy (lib/api/storage/durable.ts), or a file damaged soon after would bring the old settings back */
+async function writeStore(name: string, data: JsonObject) {
+    const text = JSON.stringify(data);
+    await writeDocument(storePath(name), text);
+    await writeDocument(`${storePath(name)}.bak`, text).catch(e => console.warn(`[Moggcord] The copy of ${name} couldn't be saved`, e));
+}
 
 /** A plugin's saved settings without its secrets, as a shared config starts from them; undefined when it has none */
 export async function readPluginSettings(id: string): Promise<JsonObject | undefined> {
     const store = await readStore(`MOGGCORD_PLUGIN_${id}`);
-    return store && withoutPrivate(store);
+    return store && withoutPrivate(id, store);
 }
 
 /**
@@ -129,7 +137,7 @@ export async function readPluginSettings(id: string): Promise<JsonObject | undef
  */
 export async function mergePluginSettings(id: string, shared: JsonObject) {
     const name = `MOGGCORD_PLUGIN_${id}`;
-    await writeStore(name, { ...await readStore(name) ?? {}, ...withoutPrivate(shared) });
+    await writeStore(name, { ...await readStore(name) ?? {}, ...withoutPrivate(id, shared) });
 }
 
 function isPlainObject(value: unknown): value is JsonObject {
@@ -151,7 +159,7 @@ function isSafe(value: unknown, depth = 0): boolean {
 const isHttps = (url: unknown): url is string => typeof url === "string" && /^https:\/\/\S+$/i.test(url);
 
 /** Moggcord's settings as the text of a backup file, with the Moggcord Mobile panel's own when given */
-export async function createBackup(panel?: JsonObject): Promise<string> {
+export async function createBackup(panel?: JsonObject, { withData = true }: { withData?: boolean; } = {}): Promise<string> {
     await awaitStorage(pluginSettings);
 
     const plugins: Record<string, boolean> = {};
@@ -160,12 +168,12 @@ export async function createBackup(panel?: JsonObject): Promise<string> {
     const pluginStores: Record<string, JsonObject> = {};
     await Promise.all(manifest.filter(p => p.hasSettings).map(async p => {
         const store = await readStore(`MOGGCORD_PLUGIN_${p.id}`);
-        const shared = store && withoutPrivate(store);
+        const shared = store && withoutPrivate(p.id, store);
         if (shared && Object.keys(shared).length) pluginStores[p.id] = shared;
     }));
 
     const data: Record<string, JsonObject> = {};
-    await Promise.all(DATA_STORES.map(async name => {
+    if (withData) await Promise.all(DATA_STORES.map(async name => {
         const store = await readStore(name);
         if (store && Object.keys(store).length) data[name] = store;
     }));
@@ -195,7 +203,7 @@ export async function createBackup(panel?: JsonObject): Promise<string> {
     return JSON.stringify(backup, null, 2);
 }
 
-const notABackup = () => new Error(t("This file isn't an Moggcord backup"));
+const notABackup = () => new Error(t("This file isn't a Moggcord backup"));
 
 /** The plugin with this name on Moggcord PC, matched by name as both apps call their plugins the same */
 function pluginNamed(name: string): string | undefined {
@@ -302,7 +310,7 @@ export function parseBackup(text: string): ParsedBackup {
         .filter(([id, on]) => corePluginInstances.has(id) && typeof on === "boolean")) as Record<string, boolean>;
     const pluginStores = Object.fromEntries(Object.entries(object(parsed.pluginSettings))
         .filter(([id, store]) => manifest.some(p => p.id === id) && isPlainObject(store))
-        .map(([id, store]) => [id, withoutPrivate(store as JsonObject)])) as Record<string, JsonObject>;
+        .map(([id, store]) => [id, withoutPrivate(id, store as JsonObject)])) as Record<string, JsonObject>;
     const data = Object.fromEntries(Object.entries(object(parsed.data))
         .filter(([name, store]) => DATA_STORES.includes(name) && isPlainObject(store))) as Record<string, JsonObject>;
 
@@ -368,7 +376,7 @@ export async function restoreBackup(backup: Backup): Promise<number> {
             // A PC backup only has the settings both apps share; the phone's other settings stay as they are
             await writeStore(name, (backup as ParsedBackup).source === "pc"
                 ? { ...current, ...store }
-                : { ...store, ...onlyPrivate(current) });
+                : { ...store, ...onlyPrivate(id, current) });
         }),
         ...Object.entries(backup.data).map(([name, store]) => writeStore(name, store)),
     ]);

@@ -15,7 +15,10 @@ async function lookup(key, deepl) {
     const { status, body } = await deepl();
     return { ok: status >= 200 && status < 300, status, json: async () => body };
   };
-  const module = await nativeModule("runtime/src/plugins/shared/lookup.ts", { "@core/i18n": i18n }, { fetch, __DEEPL_KEY__: key });
+  const module = await nativeModule("runtime/src/plugins/shared/lookup.ts", {
+    "@core/i18n": i18n,
+    "@lib/utils/safeFetch": { __esModule: true, default: fetch, readJson: response => response.json() }
+  }, { fetch, __DEEPL_KEY__: key });
   return { ...module, requests };
 }
 

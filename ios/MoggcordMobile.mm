@@ -15,6 +15,7 @@
 #include "UpdatePublicKey.h"
 #import "PlatformIndicators.h"
 #import "SmoothCaret.h"
+#import "ScreenPrivacy.h"
 
 namespace {
 using facebook::jsi::Runtime;
@@ -110,6 +111,13 @@ void installLoaderCall(Runtime &runtime) {
                     MoggcordConfigureSmoothCaret(enabled.isBool() && enabled.getBool(),
                         rgb >= 0 && rgb <= 0xffffff ? static_cast<unsigned>(rgb) : 0xffffffu);
                     response.setProperty(rt, "result", true);
+                } else if (method == "moggcord.screenPrivacy.set") {
+                    Value mode = argument(0);
+                    std::string wanted = mode.isString() ? mode.getString(rt).utf8(rt) : "off";
+                    bool hidden = wanted == "recents" || wanted == "all";
+                    MoggcordSetScreenPrivacy(hidden);
+                    // iPhones can hide the app switcher's picture alone, whatever was asked for
+                    response.setProperty(rt, "result", jsString(rt, hidden ? @"recents" : @"off"));
                 } else {
                     throw std::runtime_error("The loader has no " + method);
                 }
@@ -137,6 +145,7 @@ void initializeRuntime(id host, SEL selector, id instance, Runtime &runtime) {
             NSDictionary *selected = [store selectBundle];
             installUpdater(runtime, store, selected);
             installLoaderCall(runtime);
+            MoggcordRestoreScreenPrivacy();
             if (MoggcordInstallPlatformIndicators()) {
                 facebook::jsi::Object icons(runtime);
                 icons.setProperty(runtime, "apiVersion", 1);

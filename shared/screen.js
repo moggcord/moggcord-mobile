@@ -142,6 +142,7 @@ function stylesFor(color, ios) {
     countLabel: { color: color.muted, fontSize: 15, marginTop: 4, marginBottom: 22 },
     heroActions: { flexDirection: "row", justifyContent: "center", flexWrap: "wrap" },
     // Support server
+    risk: { flexDirection: "row", alignItems: "center", padding: 12, borderRadius: 14, marginTop: 14, marginBottom: 14, backgroundColor: warning + "1c", borderWidth: 1, borderColor: warning + "55" },
     supportCard: { padding: 18, borderRadius: 24, marginTop: 4, backgroundColor: color.panel, borderWidth: 1, borderColor: color.lineBright, overflow: "hidden" },
     supportIcon: { width: 48, height: 48, borderRadius: 15, marginRight: 13, alignItems: "center", justifyContent: "center",
       backgroundColor: color.primary, ...glow(0.5, 12, 4) },
@@ -468,6 +469,7 @@ export function createMobileScreen(React, RN, store, runtime) {
     const [notice, setNotice] = React.useState("");
     const [backup, setBackup] = React.useState("");
     const [backupOpen, setBackupOpen] = React.useState(false);
+    const [safeOpen, setSafeOpen] = React.useState(false);
     const [sheet, setSheet] = React.useState(null);
     const [dockHeight, setDockHeight] = React.useState(84);
     const [dockWidth, setDockWidth] = React.useState(0);
@@ -698,7 +700,9 @@ export function createMobileScreen(React, RN, store, runtime) {
       h(View, { style: { marginLeft: 10, transform: [{ rotate: expanded ? "90deg" : "0deg" }] } }, icon(trailing, 17, color.faint)));
     }
 
-    function changePlugin(plugin, enable) {
+    function changePlugin(plugin, enable, warned = false) {
+      // Its details say what Discord can punish, and turn it on from there
+      if (enable && !plugin.enabled && plugin.risk && !warned) return openSheet(plugin);
       if (runtime.setPluginEnabled) {
         void runtime.setPluginEnabled(plugin.id, enable).then(() => apply(preferencesRef.current))
           .catch(() => setNotice(t("Could not save this plugin change.")));
@@ -734,6 +738,7 @@ export function createMobileScreen(React, RN, store, runtime) {
       if (plugin.busy) return [t("Applying…"), warning];
       if (plugin.failed) return [t("Could not start"), error];
       if (plugin.active) return [t("Running"), success];
+      if (state.safeMode && plugin.enabled) return [t("Paused by Safe Mode"), warning];
       if (!plugin.available) return [t("Waiting for Discord"), color.muted];
       if (plugin.enabled) return [t("Waiting to start"), warning];
       return [t("Off"), color.muted];
@@ -759,7 +764,10 @@ export function createMobileScreen(React, RN, store, runtime) {
           h(View, { style: [s.row, { marginTop: 18 }] }, badge(label, tone),
             extra ? h(Text, { style: [s.caption, { marginLeft: 10 }] }, extra) : null),
           h(Text, { style: s.sheetDescription }, plugin.description ? t(plugin.description) : t("No description yet.")),
-          button(plugin.enabled ? t("Turn off") : t("Turn on"), () => changePlugin(plugin, !plugin.enabled), {
+          plugin.risk ? h(View, { style: s.risk, testID: "plugin-risk" },
+            discordIcon("WarningIcon", "status", 18, warning),
+            h(Text, { style: [s.caption, s.grow, { marginLeft: 10, color: color.text }] }, plugin.risk)) : null,
+          button(plugin.enabled ? t("Turn off") : plugin.risk ? t("Turn on anyway") : t("Turn on"), () => changePlugin(plugin, !plugin.enabled, true), {
             primary: !plugin.enabled, wide: true, disabled: pluginLocked(plugin),
             accessibilityLabel: plugin.enabled ? t("Turn off {name}", { name: plugin.title }) : t("Turn on {name}", { name: plugin.title })
           }),
@@ -910,6 +918,23 @@ export function createMobileScreen(React, RN, store, runtime) {
           ? status(section === "saved" ? t("Your saved uploads will appear here. Tap Save on any upload to keep it.") : t("No uploads found.")) : null);
     }
 
+    // Safe Mode leaves out every plugin and theme but keeps the choices, so leaving it brings them all back
+    async function changeSafeMode(to) {
+      setNotice(t("Restarting Discord…"));
+      try { await runtime.setSafeMode(to); }
+      catch { setNotice(t("Could not change Safe Mode.")); }
+    }
+
+    function safeModeCard() {
+      if (!state.safeMode || !runtime.setSafeMode) return null;
+      return h(View, { style: [s.updateCard, { borderColor: warning + "66" }], testID: "safe-mode-card" },
+        h(View, { style: s.row }, discordIcon("ShieldIcon", "status", 22, warning),
+          h(Text, { style: [s.cardTitle, s.grow, { marginLeft: 10 }], accessibilityRole: "header" }, t("Safe Mode is on"))),
+        h(Text, { style: [s.text, { marginTop: 10 }] }, t("Your plugins and themes are paused. What you turned on is kept and comes back when you leave Safe Mode.")),
+        h(View, { style: [s.filters, { marginTop: 14, marginBottom: -8 }] },
+          button(t("Leave Safe Mode"), () => void changeSafeMode(false), { primary: true, filter: true, disabled: restarting, testID: "safe-mode-off" })));
+    }
+
     function settingsView() {
       const update = state.updater;
       const updating = update && ["checking", "downloading", "restarting"].includes(update.phase);
@@ -920,6 +945,7 @@ export function createMobileScreen(React, RN, store, runtime) {
       const check = iconSource("CheckmarkLargeIcon");
       return h(React.Fragment, null,
         heading(t("Settings"), t("Personalize Moggcord and back up your preferences.")),
+        safeModeCard(),
         update ? h(View, { style: s.updateCard, onLayout: sectionLayout("updates"), testID: "settings-updates" },
           h(Glow, { color: color.accent, opacity: 0.22, style: { position: "absolute", top: -120, right: -110, width: 300, height: 300 } }),
           h(View, { style: s.row },
@@ -973,7 +999,8 @@ export function createMobileScreen(React, RN, store, runtime) {
               t("Import and export your Moggcord settings as a JSON file. This allows you to easily transfer your settings to another device, or recover them after reinstalling Moggcord or Discord.")),
             h(View, { style: [s.filters, { marginBottom: -8 }] },
               button(t("Export Settings"), () => runtime.saveBackupFile(), { primary: true, filter: true, testID: "backup-save" }),
-              button(t("Import Settings"), () => runtime.restoreBackupFile(), { filter: true, testID: "backup-open" })),
+              button(t("Import Settings"), () => runtime.restoreBackupFile(), { filter: true, testID: "backup-open" }),
+              runtime.restoreEarlierSettings ? button(t("Earlier settings"), () => runtime.restoreEarlierSettings(), { filter: true, testID: "backup-earlier" }) : null),
             h(Pressable, { onPress: () => setBackupOpen(value => !value), accessibilityRole: "button", accessibilityState: { expanded: backupOpen },
               hitSlop: 8, testID: "backup-text", style: { alignSelf: "flex-start", marginTop: 14 } },
               h(Text, { style: s.link }, backupOpen ? t("Hide text options") : t("Use text instead"))),
@@ -996,7 +1023,14 @@ export function createMobileScreen(React, RN, store, runtime) {
                 try { void apply(readBackup(backup), t("Mobile settings restored."), true); }
                 catch { setNotice(t("Choose valid Moggcord Mobile backup JSON.")); }
               }, { primary: true, filter: true, disabled: !ready || !backup.trim() }))) : null,
-          actionRow("status", t("Service status"), t("Moggcord services"), () => void open(origin + "/status"), { trailing: "external", divider: !runtime.saveBackupFile }),
+          runtime.setSafeMode && !state.safeMode ? actionRow("plugins", t("Safe Mode"), t("Start Discord without plugins and themes"), () => setSafeOpen(value => !value), {
+            expanded: safeOpen, divider: !runtime.saveBackupFile, testID: "settings-safe-mode"
+          }) : null,
+          runtime.setSafeMode && !state.safeMode && safeOpen ? h(View, { style: [s.padded, s.divider] },
+            h(Text, { style: [s.caption, { marginBottom: 12 }] }, t("Use it to find out whether a plugin or theme causes a problem. Discord restarts, and you can leave Safe Mode here at any time.")),
+            h(View, { style: [s.filters, { marginBottom: -8 }] },
+              button(t("Turn on Safe Mode"), () => void changeSafeMode(true), { filter: true, disabled: restarting, testID: "safe-mode-on" }))) : null,
+          actionRow("status", t("Service status"), t("Moggcord services"), () => void open(origin + "/status"), { trailing: "external", divider: !runtime.saveBackupFile || (!!runtime.setSafeMode && !state.safeMode) }),
           actionRow("community", t("Support server"), t("Help, update news and bug reports"), () => void openSupportServer(), {
             divider: true, testID: "settings-support"
           })),
@@ -1037,6 +1071,7 @@ export function createMobileScreen(React, RN, store, runtime) {
             go("Settings", "updates");
             if (update?.supported && update.phase !== "idle") void runtime.checkForUpdates();
           }, { filter: true, selected: update?.phase === "available" || update?.phase === "pending" })),
+        state.safeMode ? h(View, { style: { marginTop: 4 } }, safeModeCard()) : null,
         state.callStarted == null ? null : h(View, { style: [s.panel, { marginTop: 4 }] },
           actionRow("clock", "Call Timer", t("Current call · {duration}", { duration: duration(state.callStarted, time) }), () => go("Plugins"))),
         supportCard());

@@ -7853,7 +7853,7 @@
         "es": "Este archivo no es un tema que Moggcord pueda usar.",
         "fr": "Ce fichier n'est pas un thème utilisable par Moggcord."
     },
-    "This file isn't an Moggcord backup": {
+    "This file isn't a Moggcord backup": {
         "tr": "Bu dosya bir Moggcord yedeği değil",
         "ru": "Этот файл не является резервной копией Moggcord",
         "es": "Este archivo no es una copia de seguridad de Moggcord",

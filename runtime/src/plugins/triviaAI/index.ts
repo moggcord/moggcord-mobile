@@ -177,7 +177,7 @@ export default definePlugin({
     icon: "SparklesIcon",
     tags: ["Appearance", "Customisation", "Fun"],
     settings: {
-        apiKey: { type: "string", label: tx("API key"), description: tx("API Key."), default: "", placeholder: "Enter API Key here for your AI endpoint." },
+        apiKey: { type: "string", sensitive: true, label: tx("API key"), description: tx("API Key."), default: "", placeholder: "Enter API Key here for your AI endpoint." },
         model: { type: "string", label: tx("Model"), description: tx("AI Model to use."), default: "google/gemini-3-flash-preview", placeholder: "e.g. google/gemini-3-flash-preview, inception/mercury, openai/gpt-5.2-chat, etc." },
         systemPrompt: {
             type: "string",
@@ -188,7 +188,7 @@ export default definePlugin({
             multiline: true,
         },
         maxTokens: { type: "number", label: tx("Max tokens"), description: tx("Maximum number of tokens in the response."), default: 500, min: 1, max: 32000 },
-        endpoint: { type: "string", label: tx("Endpoint"), description: tx("OpenAI Compatible AI Endpoint."), default: "https://openrouter.ai/api/v1/chat/completions", placeholder: "Enter your OpenAI compatible AI endpoint here." },
+        endpoint: { type: "string", sensitive: true, label: tx("Endpoint"), description: tx("OpenAI Compatible AI Endpoint."), default: "https://openrouter.ai/api/v1/chat/completions", placeholder: "Enter your OpenAI compatible AI endpoint here." },
         context: { type: "number", label: tx("Context"), description: tx("Number of previous messages to include as context."), default: 0, min: 0, max: 50 },
         passMessageAuthorName: {
             type: "boolean",

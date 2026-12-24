@@ -1,7 +1,6 @@
 import { awaitStorage } from "@core/vendetta/storage";
-import { getThemeFromLoader, selectTheme, themes } from "@lib/addons/themes";
-import { getLoaderName, getLoaderVersion, isReactDevToolsPreloaded, isThemeSupported } from "@lib/api/native/loader";
-import { BundleUpdaterManager, NativeClientInfoModule, NativeDeviceModule } from "@lib/api/native/modules";
+import { getLoaderName, getLoaderVersion, isReactDevToolsPreloaded } from "@lib/api/native/loader";
+import { NativeClientInfoModule, NativeDeviceModule } from "@lib/api/native/modules";
 import { settings } from "@lib/api/settings";
 import { logger } from "@lib/utils/logger";
 import { version } from "bunny-build-info";
@@ -32,16 +31,8 @@ export interface RNConstants extends PlatformConstants {
  * @internal
  */
 export async function toggleSafeMode() {
-    settings.safeMode = { ...settings.safeMode, enabled: !settings.safeMode?.enabled };
-    if (isThemeSupported()) {
-        if (getThemeFromLoader()?.id) settings.safeMode!.currentThemeId = getThemeFromLoader()!.id;
-        if (settings.safeMode?.enabled) {
-            await selectTheme(null);
-        } else if (settings.safeMode?.currentThemeId) {
-            await selectTheme(themes[settings.safeMode?.currentThemeId]);
-        }
-    }
-    setTimeout(BundleUpdaterManager.reload, 400);
+    // Loaded here, as safe mode itself needs the themes, which need this module
+    return require("@core/debug/safeMode").toggleSafeMode();
 }
 
 /** Addresses that are this machine: the only ones DevTools connects to without being asked each time */

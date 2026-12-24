@@ -9,7 +9,13 @@ export interface Settings {
     safeMode?: {
         enabled: boolean;
         currentThemeId?: string;
+        /** Turned on by the boot guard after failed starts, not by the user */
+        fromCrashes?: boolean;
     };
+    /** Safe mode left on by 0.5.47 or older was turned off once (leaveOldSafeMode) */
+    safeModeRepaired?: boolean;
+    /** The loader keeps Discord off the recent apps screen or out of screenshots, for PrivacyCurtain */
+    screenHidden?: boolean;
     enableEvalCommand?: boolean;
     /** "auto" (or unset) follows Discord's language */
     language?: "auto" | import("@core/i18n").MoggcordLanguage;

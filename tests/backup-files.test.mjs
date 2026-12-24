@@ -107,7 +107,7 @@ test("Moggcord PC backups switch the plugins both apps have, with the settings b
 
 test("text that isn't a backup, or is unsafe, is refused", async () => {
   const { parseBackup } = await loadBackup();
-  for (const text of ["", "hello", "[]", JSON.stringify({ format: "other" })]) assert.throws(() => parseBackup(text), /isn't an Moggcord backup/);
+  for (const text of ["", "hello", "[]", JSON.stringify({ format: "other" })]) assert.throws(() => parseBackup(text), /isn't a Moggcord backup/);
   assert.throws(() => parseBackup('{"format":"moggcord-settings","version":1,"data":{"__proto__":{"x":1}}}'), /damaged/);
   assert.throws(() => parseBackup('{"format":"moggcord-settings","version":99}'), /newer Moggcord/);
 });
@@ -169,6 +169,8 @@ test("restoring closes the question first, then restores and reloads Discord", a
       parseBackup: () => ({ source: "mobile", createdAt: "2026-12-16T12:49:00Z", plugins: { a: true }, pluginSettings: {}, unknownPlugins: 2 }) },
     "@core/files": { isCancelled: () => false, openTextFile: async () => "", saveTextFile: async () => "saved" },
     "@core/i18n": { t: text => text },
+    "@core/snapshots": { listSnapshots: async () => [], restoreSnapshot: async () => 0, takeSnapshot: async reason => { events.push("copy " + reason); } },
+    "@plugins/ui/dialogs": { choose() {} },
     "@lib/api/assets": { findAssetId: () => 1 },
     "@lib/api/native/modules": { BundleUpdaterManager: { reload: () => events.push("reload") } },
     "@lib/ui/alerts": { openAlert: (id, element) => { alert = { id, element }; }, dismissAlert: id => events.push("dismiss " + id) },
@@ -188,7 +190,7 @@ test("restoring closes the question first, then restores and reloads Discord", a
   assert.ok(wait > 0, "the screen gets to close the question first");
   start();
   await new Promise(resolve => setImmediate(resolve));
-  assert.deepEqual(events.slice(1), ["toast Restoring your backup…", "restore"]);
+  assert.deepEqual(events.slice(1), ["toast Restoring your backup…", "copy before-restore", "restore"], "the settings of now are kept first");
   const [[reload]] = timers.splice(0);
   reload();
   assert.equal(events.at(-1), "reload");

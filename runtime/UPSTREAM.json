@@ -6,6 +6,8 @@
   "changes": [
     "Moggcord branding and settings",
     "Moggcord-only updates and storage",
-    "Voice controls and inline message logging"
-  ]
+    "Voice controls and inline message logging",
+    "35 more plugins, Safe Mode's start-up check, earlier settings and fixes from the later revision"
+  ],
+  "laterChangesFrom": "d9d5c45"
 }

@@ -11,11 +11,14 @@ import { flushStorages } from "@lib/api/storage";
 import { flushStorage } from "@core/vendetta/storage";
 import { t } from "@core/i18n";
 import { LEGACY_PLUGIN_IDS } from "@core/backup";
-import { copyBackupText, restoreBackupFile, restoreBackupText, runBackupAction, saveBackupFile, setPanelBackupHost } from "@core/backupActions";
+import { isSafeMode, toggleSafeMode } from "@core/debug/safeMode";
+import { copyBackupText, restoreBackupFile, restoreBackupText, restoreEarlierSettings, runBackupAction, saveBackupFile, setPanelBackupHost } from "@core/backupActions";
 import { registerSection } from "@ui/settings";
+import { setMainPage } from "@ui/settings/patches/shared";
 import { disablePlugin, enablePlugin, isPluginEnabled, registeredPlugins, pluginSettings } from "@lib/addons/plugins";
 import { loadMoggcordPlugin } from "@plugins";
 import { isMoggcordPluginRunning } from "@plugins/api";
+import { BAN_RISK_LEAD, banRiskOf } from "@plugins/banRisk";
 import { manifest } from "@plugins/manifest";
 import PluginSettings from "@plugins/ui/PluginSettings";
 import { openPage } from "@plugins/ui/pages";
@@ -45,6 +48,10 @@ function iconSource(name: string) {
     }
     return iconIds.get(name);
 }
+const riskOf = (name: string) => {
+    const risk = banRiskOf({ name, moggcord: true });
+    return risk ? t(BAN_RISK_LEAD) + " " + t(risk) : undefined;
+};
 const reloadDiscord = typeof BundleUpdaterManager?.reload === "function" ? async () => {
     await updates;
     await Promise.all([flushStorages(), ...Array.from(changedStores, store => flushStorage(store))]);
@@ -79,11 +86,14 @@ const runtime = {
             active: isMoggcordPluginRunning(info.id),
             available: registeredPlugins.has(info.id),
             failed: failures.has(info.id), busy: pending.has(info.id),
+            // Why turning it on can get the account suspended; the panel shows it and asks first
+            risk: riskOf(info.name),
             hasSettings: info.hasSettings === true
         })).sort((a, b) => Number(b.enabled) - Number(a.enabled) || a.priority - b.priority || a.title.localeCompare(b.title)),
         log: [], callStarted: null, fakeStatus: "", updater: updater.snapshot(),
-        pluginRestart, canRestartDiscord: Boolean(reloadDiscord)
+        pluginRestart, canRestartDiscord: Boolean(reloadDiscord), safeMode: isSafeMode()
     }),
+    setSafeMode: (to: boolean) => toggleSafeMode({ to }),
     setEnabled(ids: string[] | ((enabled: string[]) => string[])) {
         if (pluginRestart === "restarting") return Promise.resolve(false);
         const operation = updates.then(async () => {
@@ -97,7 +107,8 @@ const runtime = {
                 failures.delete(info.id);
                 announce();
                 try {
-                    if (wanted) await enablePlugin(info.id, true);
+                    // In safe mode it's only turned on, and starts with the others when that's left
+                    if (wanted) await enablePlugin(info.id, !isSafeMode());
                     else disablePlugin(info.id);
                     markPluginChange();
                 } catch (error) {
@@ -165,6 +176,7 @@ const runtime = {
     restoreBackupFile: runBackupAction(restoreBackupFile),
     copyBackupText: runBackupAction(copyBackupText),
     restoreBackupText: runBackupAction(restoreBackupText),
+    restoreEarlierSettings: runBackupAction(restoreEarlierSettings),
     checkForUpdates: () => updater.check(),
     installUpdate: () => updater.install(),
     restartApp: () => updater.restart()
@@ -203,6 +215,7 @@ export async function initMoggcordSettings() {
         }
     }));
     const Screen = createMobileScreen(React, RN, preferences, runtime);
+    setMainPage(Screen);
     registerSection({
         name: "Moggcord",
         items: [{

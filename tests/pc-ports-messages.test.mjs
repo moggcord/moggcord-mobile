@@ -352,8 +352,9 @@ test("ValidReply loads the messages replies couldn't load and hands them to Disc
   await assert.rejects(startPlugin("validReply/index.ts", { ...modules, "../common": { ...modules["../common"], getStore: () => undefined } }), /replies weren't found/);
 });
 
-test("MessageColors shows a message's color codes from its long-press menu", async () => {
+test("MessageColors puts a square beside color codes and shows them from the long-press menu", async () => {
   const { actions, addMessageAction } = messageActions();
+  const decorators = new Map();
   const alerts = [];
   const { module: { colorsIn }, plugin, store, stop } = await startPlugin("messageColors/index.tsx", {
     "@core/i18n": i18n,
@@ -361,8 +362,10 @@ test("MessageColors shows a message's color codes from its long-press menu", asy
     "@metro/common/components": { AlertActionButton: "AlertActionButton", AlertActions: "AlertActions", AlertModal: "AlertModal", Text: "Text" },
     "react-native": { ScrollView: "ScrollView", View: "View" },
     "react/jsx-runtime": jsx,
-    "../api": api,
-    "../hooks": { addMessageAction, nativeColor: color => /^(#|rgba?\(|hsl\()/.test(color) ? 1 : undefined }
+    "../api": { ...api, onSettingChange: () => () => {} },
+    "./squares": await nativeModule("runtime/src/plugins/messageColors/squares.ts", {}),
+    "../hooks": { addMessageAction, redrawChannel() {}, RowOrder: { ADJUST: -10 },
+      onMessageRow: (key, fn) => { decorators.set(key, fn); return () => decorators.delete(key); }, nativeColor: color => /^(#|rgba?\(|hsl\()/.test(color) ? 1 : undefined }
   });
   assert.equal(plugin.id, "moggcord.message-colors");
   assert.equal(store.enableShortHexCodes, true, "PC's setting, so backups carry it over");
@@ -379,6 +382,17 @@ test("MessageColors shows a message's color codes from its long-press menu", asy
   same(colorsIn("`#FF0042` ```\n#00FF00\n``` https://example.com/#abcdef [#123456](https://example.com) <#123456789012345678> #cafe", true), [],
     "code, links, channels and longer words");
 
+  const drawn = content => {
+    const row = { content: [{ type: "text", content }, { type: "link", target: "https://example.com", content: [{ type: "text", content: "#00ff00" }] }] };
+    decorators.get("message-colors")(row, { content });
+    return row.content.map(node => typeof node.content === "string" ? node.content : node.content[0].content);
+  };
+  same(drawn("red #FF0042 and rgb(0, 80, 255)"), ["red #FF0042 🟥 and rgb(0, 80, 255) 🟦", "#00ff00"], "a link's text stays as it is");
+  store.blockView = "left";
+  same(drawn("#39f"), ["🟦 #39f", "#00ff00"]);
+  store.blockView = "none";
+  same(drawn("#39f"), ["#39f", "#00ff00"]);
+
   const action = actions.get("message-colors");
   assert.equal(action.label(), "View Colors");
   assert.equal(action.visible({ content: "the brand color is #FF0042" }), true);
@@ -391,6 +405,7 @@ test("MessageColors shows a message's color codes from its long-press menu", asy
   same(element.props.extraContent.props.colors, [{ text: "#FF0042", color: "#ff0042" }]);
   stop();
   assert.equal(actions.size, 0);
+  assert.equal(decorators.size, 0);
 });
 
 test("CreatorGlow makes Moggcord Creator badge holders' names golden in chat", async () => {

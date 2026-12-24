@@ -18,6 +18,14 @@ Team Vendetta, pylixonly and Team Revenge. Marked plugin files retain the
 copyright of rootpoi and contributors and their GPL-3.0-or-later notices.
 Message Logger also credits PalmDevs' GPL-3.0 message-logger approach.
 
+On 24 December 2026, 35 more plugins, better versions of shared plugins, the
+start-up check behind Safe Mode, the copies of earlier settings and translations
+were taken from Endcord Mobile revision
+[d9d5c45](https://github.com/Endcord/endcord-mobile/tree/d9d5c45), from its
+BSD-3-Clause framework and its plugins marked GPL-3.0-or-later, with their
+notices. The native halves of PrivacyCurtain are Moggcord's own; its Android half
+follows the approach of Endcord Mobile's GPL-3.0 loader.
+
 Theme Library thumbnails are derived from the publicly published previews from
 Catppuccin, the mobile theme marketplace and the individual theme authors.
 The [thumbnail source list](runtime/src/plugins/themeLibrary/bundled-previews.ts)

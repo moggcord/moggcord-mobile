@@ -6,6 +6,7 @@ async function hooksWith(auth) {
   const sent = [];
   const http = { getAPIBaseURL() {}, get() {}, post: async request => { sent.push(request.url); return { body: [{ external_asset_path: "x" }] }; } };
   const hooks = await nativeModule("runtime/src/plugins/hooks.tsx", {
+    "@lib/utils/externalLinks": { isWebLink: url => /^https?:\/\/\S/i.test(url) },
     "react": {}, "react/jsx-runtime": {}, "react-native": {}, "@core/i18n": { t: text => text },
     "@lib/api/assets": {}, "@lib/api/commands": {}, "@lib/api/commands/types": { ApplicationCommandOptionType: {} },
     "@lib/api/flux": {}, "@lib/api/patcher": {}, "@lib/ui/toasts": {}, "@lib/utils/lazy": {},

@@ -1,6 +1,5 @@
-// The Themes frame of the Discord development picture: Discord with bundled themes from the Theme Library, each as its
-// author's screenshot with the theme on. render-panel-preview.mjs shows it instead of an open plugin when the push
-// changed themes or this gallery.
+// A phone's screen with bundled themes from the Theme Library, each as its author's screenshot of Discord with the theme
+// on. The pictures of an update that changed themes show it instead of the plugins.
 import { readFileSync } from "node:fs";
 import path from "node:path";
 
@@ -18,7 +17,7 @@ export const galleryStyles = `
 .tile.on img{border-color:#83a3ff;box-shadow:0 0 0 2px #83a3ff66,0 8px 24px -8px #8ea4ff}
 .tile span{display:block;margin:6px 2px 0;font-size:12px;color:#e3e8fd;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}`;
 
-export function themesFrame(root, escape) {
+export function themesScreen(root, escape) {
     const read = file => readFileSync(path.join(root, "runtime/src/plugins/themeLibrary", file));
     const source = read("bundled-previews.ts").toString("utf8");
     const files = new Map([...source.matchAll(/import (preview\d+) from "\.\/previews\/([\w-]+)\.jpg"/g)].map(match => [match[1], match[2]]));
@@ -29,7 +28,7 @@ export function themesFrame(root, escape) {
         const image = "data:image/jpeg;base64," + read("previews/" + file + ".jpg").toString("base64");
         return `<div class="tile${index ? "" : " on"}"><img src="${image}" alt=""><span>${escape(named.get(file))}</span></div>`;
     });
-    return `<figure><figcaption>Themes</figcaption><div class="phone"><div class="bar">‹&nbsp; Theme Library</div>`
+    return `<div class="bar">‹&nbsp; Theme Library</div>`
         + `<div class="gallery"><p class="lead"><b>Themes for Discord</b><span>From the Theme Library. Pick one and restart Discord.</span></p>`
-        + `<div class="grid">${tiles.join("")}</div></div></div></figure>`;
+        + `<div class="grid">${tiles.join("")}</div></div>`;
 }

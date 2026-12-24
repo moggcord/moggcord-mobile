@@ -6,6 +6,7 @@ Moggcord Mobile code is licensed under GPL-3.0-or-later. See [LICENSE](LICENSE).
 - The two vendored JSI headers in `ios/vendor/jsi/` are Meta's MIT-licensed headers from that reference revision. Their notices are retained and the [MIT license](ios/vendor/LICENSE-META) accompanies them.
 - Android uses [Xposed API 82](https://api.xposed.info/) as a compile-time interface and [DexKit](https://github.com/LuckyPray/DexKit) under Apache-2.0. The launcher bundles [JingMatrix's LSPatch canary 492](https://github.com/JingMatrix/LSPatch/releases/tag/canary-492), licensed under GPL-3.0. Its [corresponding source](https://github.com/JingMatrix/LSPatch/tree/4d573639e4192c33afb3f1b76b16fc248dbeb830) includes its dependency and license information.
 - The Moggcord mark and community links are from [Moggcord](https://moggcord.cc).
+- The release pictures use the [Geist](https://github.com/vercel/geist-font) font under the [SIL Open Font License 1.1](design/fonts/Geist.LICENSE.txt). It isn't part of the app.
 
 Discord is a product of Discord Inc. This project is independent of Discord Inc., Apple and Google.
 

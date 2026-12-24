@@ -21,7 +21,7 @@ function render(t, event) {
   return readFileSync(output, "utf8");
 }
 
-test("the panel preview for Discord renders the real screen at the current version", t => {
+test("the panel preview renders the real screen at the current version", t => {
   const html = render(t);
   const { version } = JSON.parse(readFileSync("package.json", "utf8"));
   // Home, the plugin menu and an open plugin, with the version from package.json

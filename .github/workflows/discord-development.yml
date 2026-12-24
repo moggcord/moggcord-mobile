@@ -7,16 +7,17 @@ on:
         type: string
         required: false
         default: ''
-      panel_preview:
-        type: string
-        required: false
-        default: ''
     secrets:
       DISCORD_DEVELOPMENT_WEBHOOK_URL:
         required: true
   release:
     types: [published]
   workflow_dispatch:
+    inputs:
+      new_message:
+        description: Post the latest release as a new message instead of updating the one it has
+        type: boolean
+        default: false
   schedule:
     - cron: '12,42 * * * *'
 
@@ -26,11 +27,12 @@ permissions:
 jobs:
   notify:
     if: ${{ github.event_name == 'push' && !github.event.deleted && github.run_attempt == '1' && !endsWith(github.actor, '[bot]') }}
+    # Shared with the release job, so a release published right after its push finds the message instead of adding one
     concurrency:
-      group: discord-development-main
+      group: discord-development
       cancel-in-progress: false
     runs-on: ubuntu-latest
-    timeout-minutes: 3
+    timeout-minutes: 5
     steps:
       - name: Bundle quick successive pushes
         run: sleep 25
@@ -52,21 +54,31 @@ jobs:
           artifact-ids: ${{ inputs.launcher_preview }}
           merge-multiple: true
           path: ${{ runner.temp }}
-      - name: Restore the Moggcord Mobile panel screenshot
-        if: ${{ steps.latest.outputs.send == 'true' && inputs.panel_preview != '' }}
-        continue-on-error: true
-        uses: actions/download-artifact@v8
-        with:
-          artifact-ids: ${{ inputs.panel_preview }}
-          merge-multiple: true
-          path: ${{ runner.temp }}
-      - name: Send one Discord update
+      - name: Decide whether this push is news and what its picture shows
         if: steps.latest.outputs.send == 'true'
+        id: plan
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: node .github/scripts/discord-development.mjs plan
+      - uses: actions/setup-node@v7.1.0
+        if: steps.plan.outputs.send == 'true'
+        continue-on-error: true
+        with:
+          node-version: 24
+          cache: npm
+      - name: Draw its picture
+        if: steps.plan.outputs.send == 'true'
+        continue-on-error: true
+        run: |
+          npm ci --ignore-scripts
+          node scripts/render-release-card.mjs "$RUNNER_TEMP/discord-card.json" "$RUNNER_TEMP/moggcord-mobile-update.png"
+      - name: Send one Discord update
+        if: steps.plan.outputs.send == 'true'
         env:
           DISCORD_WEBHOOK_URL: ${{ secrets.DISCORD_DEVELOPMENT_WEBHOOK_URL }}
         run: node .github/scripts/discord-development.mjs post
       - name: Remember the Discord message for its release
-        if: steps.latest.outputs.send == 'true'
+        if: steps.plan.outputs.send == 'true'
         uses: actions/upload-artifact@v7.0.2
         with:
           name: discord-message-${{ github.sha }}
@@ -76,7 +88,9 @@ jobs:
 
   release:
     if: ${{ github.event_name != 'push' && (github.event_name != 'workflow_run' || github.event.workflow_run.conclusion == 'success') }}
-    concurrency: discord-development-release
+    concurrency:
+      group: discord-development
+      cancel-in-progress: false
     runs-on: ubuntu-latest
     timeout-minutes: 5
     permissions:
@@ -93,21 +107,6 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
         run: node .github/scripts/discord-development.mjs lookup
-      - name: Draw the release picture
-        id: card
-        if: ${{ steps.lookup.outputs.announce == 'true' && github.run_attempt == '1' }}
-        continue-on-error: true
-        run: |
-          node scripts/render-release-card.mjs "$RUNNER_TEMP/discord-release.json" "$RUNNER_TEMP/release-card.html"
-          google-chrome --headless=new --no-sandbox --disable-gpu --hide-scrollbars --force-device-scale-factor=1 \
-            --window-size=1200,630 --virtual-time-budget=2000 \
-            --screenshot="$RUNNER_TEMP/moggcord-mobile-release.png" "file://$RUNNER_TEMP/release-card.html"
-          test -s "$RUNNER_TEMP/moggcord-mobile-release.png"
-      - name: Announce the release with its picture
-        if: ${{ steps.lookup.outputs.announce == 'true' && github.run_attempt == '1' }}
-        env:
-          DISCORD_WEBHOOK_URL: ${{ secrets.DISCORD_DEVELOPMENT_WEBHOOK_URL }}
-        run: node .github/scripts/discord-development.mjs announce
       - name: Restore the matching Discord message ID
         if: steps.lookup.outputs.artifact_id != ''
         uses: actions/download-artifact@v8
@@ -116,8 +115,39 @@ jobs:
           run-id: ${{ steps.lookup.outputs.run_id }}
           github-token: ${{ github.token }}
           path: ${{ runner.temp }}/discord-release
-      - name: Add the release to the existing Discord embed
-        if: steps.lookup.outputs.artifact_id != ''
+      - name: See whether the message still needs the release
+        id: check
+        if: ${{ steps.lookup.outputs.artifact_id != '' && steps.lookup.outputs.announce != 'true' }}
+        env:
+          DISCORD_WEBHOOK_URL: ${{ secrets.DISCORD_DEVELOPMENT_WEBHOOK_URL }}
+        run: node .github/scripts/discord-development.mjs check
+      - uses: actions/setup-node@v7.1.0
+        if: ${{ steps.check.outputs.update == 'true' || steps.lookup.outputs.announce == 'true' }}
+        continue-on-error: true
+        with:
+          node-version: 24
+          cache: npm
+      - name: Draw the release's picture
+        if: ${{ steps.check.outputs.update == 'true' || steps.lookup.outputs.announce == 'true' }}
+        continue-on-error: true
+        run: |
+          npm ci --ignore-scripts
+          node scripts/render-release-card.mjs "$RUNNER_TEMP/discord-card.json" "$RUNNER_TEMP/moggcord-mobile-update.png"
+      - name: Add the release to its Discord message
+        if: steps.check.outputs.update == 'true'
         env:
           DISCORD_WEBHOOK_URL: ${{ secrets.DISCORD_DEVELOPMENT_WEBHOOK_URL }}
         run: node .github/scripts/discord-development.mjs edit
+      - name: Post the release as a new message
+        if: steps.lookup.outputs.announce == 'true'
+        env:
+          DISCORD_WEBHOOK_URL: ${{ secrets.DISCORD_DEVELOPMENT_WEBHOOK_URL }}
+        run: node .github/scripts/discord-development.mjs announce
+      - name: Remember that message for later downloads
+        if: steps.lookup.outputs.announce == 'true'
+        uses: actions/upload-artifact@v7.0.2
+        with:
+          name: discord-message-${{ steps.lookup.outputs.sha }}
+          path: ${{ runner.temp }}/discord-message.json
+          retention-days: 90
+          if-no-files-found: error

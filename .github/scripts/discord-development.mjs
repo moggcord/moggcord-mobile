@@ -1,7 +1,9 @@
 import { execFileSync } from "node:child_process";
 import { createPublicKey, verify } from "node:crypto";
-import { appendFileSync, readFileSync, writeFileSync } from "node:fs";
+import { appendFileSync, existsSync, readFileSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
+
+import { themePaths } from "../../scripts/theme-gallery.mjs";
 
 const env = process.env;
 const event = JSON.parse(readFileSync(env.GITHUB_EVENT_PATH, "utf8"));
@@ -13,19 +15,21 @@ const revisionPattern = /^(?!0{40}$)[a-f0-9]{40}$/;
 const versionPattern = /^\d{1,6}\.\d{1,6}\.\d{1,6}$/;
 const messagePath = join(env.RUNNER_TEMP, "discord-message.json");
 const releasePath = join(env.RUNNER_TEMP, "discord-release.json");
+// The message a release already has, restored from the run that posted it
+const postedPath = join(env.RUNNER_TEMP, "discord-release", "discord-message.json");
+// Someone started the workflow to post the latest release as a new message
+const again = String(event.inputs?.new_message) === "true";
 const noMentions = { parse: [] };
 const website = "https://moggcord.cc";
 // Signed in-app updates, published by the Publish in-app update workflow
 const updateOrigin = "https://raw.githubusercontent.com/moggcord/moggcord-mobile/updates/";
-// The picture of what a push changed: the launcher when it touched the Android app, otherwise the in-app panel,
-// rendered from this push's own code so every update shows what it looks like now
-const previews = {
-    launcher: { name: "moggcord-android-launcher.png", label: "the Android screenshot", description: "Moggcord launcher in the Android emulator" },
-    panel: { name: "moggcord-mobile-panel.png", label: "the panel screenshot", description: "Moggcord Mobile panel rendered from this version's code" },
-};
-const previewNames = Object.values(previews).map(preview => preview.name);
-// A published release's own picture, drawn by scripts/render-release-card.mjs
-const releaseCard = { name: "moggcord-mobile-release.png", label: "the release picture", description: "Moggcord Mobile release picture" };
+// What the update's picture shows, for scripts/render-release-card.mjs, and the picture it draws
+const cardPath = join(env.RUNNER_TEMP, "discord-card.json");
+const pictureName = "moggcord-mobile-update.png";
+// The launcher in the Android emulator, from the build of this push
+const launcherPreview = "moggcord-android-launcher.png";
+/** What ends up in the app or its downloads. A push that changes nothing else is no news. */
+const shipped = /^(?:android|ios|runtime|shared|tools)\/|^package(?:-lock)?\.json$|^scripts\/(?:build|embed)/;
 
 async function request(url, label, options = {}) {
     try {
@@ -47,19 +51,20 @@ async function github(path) {
     return response.status === 404 ? null : json(response, "GitHub");
 }
 
-async function discord(suffix, method, payload, preview) {
+/** Sends a message to Discord or edits one. A picture replaces every file the message had. */
+async function discord(suffix, method, payload, picture) {
     const webhook = env.DISCORD_WEBHOOK_URL ?? "";
     if (!/^https:\/\/discord\.com\/api\/webhooks\/\d+\/[\w-]+$/.test(webhook)) {
         throw new Error("Set DISCORD_DEVELOPMENT_WEBHOOK_URL to the Discord webhook URL.");
     }
     const options = { method };
-    if (preview) {
+    if (picture) {
         const form = new FormData();
         form.set("payload_json", JSON.stringify({
             ...payload,
-            attachments: [{ id: 0, filename: preview.name, description: preview.description }]
+            attachments: [{ id: 0, filename: pictureName, description: picture.description }]
         }));
-        form.set("files[0]", new Blob([preview.image], { type: "image/png" }), preview.name);
+        form.set("files[0]", new Blob([picture.image], { type: "image/png" }), pictureName);
         options.body = form;
     } else if (payload !== undefined) {
         options.headers = { "Content-Type": "application/json" };
@@ -73,7 +78,7 @@ function changesUrl(before, after) {
     return repository + (revisionPattern.test(before) ? "/compare/" + before + "..." : "/commit/") + after;
 }
 
-function readPreview(name) {
+function readPng(name) {
     try {
         const screenshot = readFileSync(join(env.RUNNER_TEMP, name));
         if (screenshot.length > 8 && screenshot.length <= 8 * 1024 * 1024 &&
@@ -103,48 +108,118 @@ function changedFiles() {
     }
 }
 
-/** Outside android/, the files that change what the launcher screenshot looks like */
-const launcherFiles = new Set(["scripts/capture-android-launcher.sh", "docs/assets/android-launcher.png"]);
-
-/** The launcher's screenshot when the push changed the Android app, otherwise the panel's; the other one if that is missing */
-function pickPreview() {
-    const changed = changedFiles();
-    const launcher = file => typeof file === "string" && (file.startsWith("android/") || launcherFiles.has(file));
-    const order = changed.some(launcher) ? ["launcher", "panel"] : ["panel", "launcher"];
-    for (const kind of order) {
-        const image = readPreview(previews[kind].name);
-        if (image) return { ...previews[kind], image };
+/** The words written for this version's picture */
+function cardWords(version) {
+    try {
+        const words = JSON.parse(readFileSync(new URL("../../docs/release-card.json", import.meta.url), "utf8"));
+        return words.version === version ? words : undefined;
+    } catch {
+        console.warn("docs/release-card.json could not be read.");
+        return undefined;
     }
-    return undefined;
 }
 
-async function post() {
-    const { before, after } = event;
-    if (!revisionPattern.test(after) || after !== env.GITHUB_SHA) throw new Error("Invalid push revision.");
-    const url = changesUrl(before, after);
-    const subject = event.head_commit?.message?.split(/\r?\n/, 1)[0]?.trim();
+const firstLine = text => typeof text === "string" ? text.split(/\r?\n/, 1)[0].trim() : "";
+const shorten = (text, length) => text.length > length ? text.slice(0, length - 1).trimEnd() + "…" : text;
+const sentence = text => /[.!?…]$/.test(text) ? text : text + ".";
+
+/** A push without words of its own shows its commit's subject, next to what it changed */
+function pushCard(version, files, released) {
+    const subject = firstLine(event.head_commit?.message);
+    if (!released && (!subject || subject.includes(version))) return { version, headline: [version + " is on its way."], screen: "home" };
+    const headline = sentence(shorten(subject || "New changes", 120));
+    const launcher = files.some(file => file.startsWith("android/") || file === "scripts/capture-android-launcher.sh");
+    if (launcher && readPng(launcherPreview)) return { version, headline: [headline], image: launcherPreview };
+    return { version, headline: [headline], ...(files.some(file => themePaths.test(file)) && { screen: "themes" }) };
+}
+
+/** A release without words of its own shows what its notes start with */
+function releaseCard({ version, news = [] }) {
+    const words = cardWords(version);
+    if (words) return words;
+    const [first, second, ...more] = news;
+    if (!first) return { version, headline: ["Version " + version + " is here."] };
+    const titles = more.slice(0, 3).map(item => item.title);
+    const rest = more.length - titles.length;
+    const last = rest ? rest + " more" : titles.length > 1 ? titles.pop() : "";
+    return {
+        version,
+        headline: [first, second].filter(Boolean).map(item => sentence(shorten(item.title, 60))),
+        text: more.length ? "Also new: " + titles.join(", ") + (last && " and " + last) + "." : first.text
+    };
+}
+
+const output = (name, value) => appendFileSync(env.GITHUB_OUTPUT, name + "=" + value + "\n");
+
+/** Whether a push is news, and what its picture shows */
+async function plan() {
+    const files = changedFiles().filter(file => typeof file === "string");
+    if (files.length && !files.some(file => shipped.test(file))) {
+        return console.log("This push changes nothing in the app, so it gets no Discord message.");
+    }
+    const { version } = JSON.parse(readFileSync(new URL("../../package.json", import.meta.url), "utf8"));
+    // null when this version isn't out yet, undefined when GitHub doesn't say. Once it's out, its words are old news.
+    const release = await github("/releases/tags/v" + version).catch(() => undefined);
+    if (release && (await github("/commits/v" + version).catch(() => undefined))?.sha === event.after) {
+        return console.log("v" + version + " is out already, so its release posts this update.");
+    }
+    writeFileSync(cardPath, JSON.stringify((release === null && cardWords(version)) || pushCard(version, files, Boolean(release))));
+    output("send", "true");
+}
+
+/** The picture drawn for this update, described by what it says */
+function readPicture() {
+    const image = readPng(pictureName);
+    if (!image) return undefined;
+    const { version, headline } = JSON.parse(readFileSync(cardPath, "utf8"));
+    return { image, description: project + " " + version + ": " + headline.join(" ") };
+}
+
+/**
+ * The picture a message shows. Discord leaves a file shown in the embed out of the message's attachments, but deletes
+ * it when an edit lists attachments without it.
+ */
+function shownPicture(embed) {
+    const [, id, filename] = /^https:\/\/(?:cdn|media)\.discordapp\.(?:com|net)\/attachments\/\d+\/(\d+)\/([^/?#]+)/.exec(embed?.image?.url ?? "") ?? [];
+    return id ? { id, filename } : undefined;
+}
+
+const link = (label, url) => "[" + label + "](" + url + ")";
+const notesUrl = release => repository + "/releases/tag/" + encodeURIComponent(release.tag);
+const releaseField = release => ({
+    name: "Release",
+    value: "**v" + release.version + "**\n" + release.downloads.map(({ label, url }) => link(label, url)).join(" · ")
+});
+
+/** Posts the one message an update gets. A release that had none yet brings its downloads along. */
+async function send({ before, sha, subject, release }) {
+    const url = changesUrl(before, sha);
     const backtick = String.fromCharCode(96);
     const summary = subject ? backtick + subject.replaceAll(backtick, "'").slice(0, 220) + backtick : "New changes on main.";
-    const preview = mobile ? pickPreview() : undefined;
+    const picture = readPicture();
     const message = await discord("?wait=true", "POST", {
         allowed_mentions: noMentions,
         embeds: [{
             title: project + " updated",
             url,
-            description: summary + "\n\n[View changes](" + url + ")",
+            description: summary + "\n\n" + link("View changes", release ? notesUrl(release) : url),
             color: 0x808080,
-            footer: { text: "main · " + after.slice(0, 7) },
-            ...(preview && { image: { url: "attachment://" + preview.name } })
+            footer: { text: "main · " + sha.slice(0, 7) },
+            ...(release && { fields: [releaseField(release)] }),
+            ...(picture && { image: { url: "attachment://" + pictureName } })
         }]
-    }, preview);
+    }, picture);
     if (!/^\d{17,20}$/.test(message.id) || message.embeds?.[0]?.url !== url) {
         throw new Error("Discord did not confirm the update.");
     }
-    writeFileSync(messagePath, JSON.stringify({ id: message.id, before, sha: after }));
-    const attached = preview && message.attachments?.some(attachment => attachment.filename === preview.name) &&
-        Boolean(message.embeds[0].image?.url);
-    console.log(attached ? "Discord confirmed one development update with " + preview.label + "."
-        : "Discord confirmed one development update.");
+    writeFileSync(messagePath, JSON.stringify({ id: message.id, before, sha }));
+    console.log("Discord confirmed one update" + (shownPicture(message.embeds[0]) ? " with its picture." : " without a picture."));
+}
+
+async function post() {
+    const { before, after } = event;
+    if (!revisionPattern.test(after) || after !== env.GITHUB_SHA) throw new Error("Invalid push revision.");
+    await send({ before, sha: after, subject: firstLine(event.head_commit?.message) });
 }
 
 function tagVersion(tag) {
@@ -173,20 +248,22 @@ async function githubRelease() {
     if (!downloads.length) return null;
     const commit = await github("/commits/" + encodeURIComponent(release.tag_name));
     if (!revisionPattern.test(commit?.sha) || (build && build.head_sha !== commit.sha)) return null;
-    return { version, sha: commit.sha, downloads, tag: release.tag_name, highlights: highlights(release.body) };
+    return { version, sha: commit.sha, downloads, tag: release.tag_name, subject: firstLine(commit.commit?.message), news: news(release.body) };
 }
 
-/** What's new in a release: the bold start of each item under its notes' "New in" heading */
-function highlights(notes) {
+/** What's new in a release: the bold start and the first sentence of each item under its notes' "New in" heading */
+function news(notes) {
     const lines = typeof notes === "string" ? notes.split(/\r?\n/) : [];
     const start = lines.findIndex(line => /^#{2,3}\s+New in\b/i.test(line));
     const items = [];
     for (const line of start < 0 ? [] : lines.slice(start + 1)) {
         if (/^#{1,3}\s/.test(line)) break;
-        const bold = /^\s*[-*]\s+\*\*(.+?)\*\*/.exec(line)?.[1]?.replace(/:$/, "").trim();
-        if (bold) items.push(bold.slice(0, 120));
+        const [, title, rest] = /^\s*[-*]\s+\*\*(.+?)(?::\*\*|\*\*:)(.*)$/.exec(line) ?? [];
+        if (!title) continue;
+        const text = rest.replace(/\[([^\]]+)\]\([^)]*\)/g, "$1").replace(/[*`]/g, "").trim();
+        items.push({ title: title.slice(0, 120), text: shorten(/^.*?[.!?](?=\s|$)/.exec(text)?.[0] ?? text, 170) });
     }
-    return items.slice(0, 8);
+    return items;
 }
 
 async function websiteRelease() {
@@ -214,7 +291,8 @@ async function websiteRelease() {
         }));
     const found = downloads.filter(Boolean);
     // Downloads are on GitHub since the updates moved there; the website only mirrors some versions
-    if (!found.length) return githubRelease();
+    const published = await githubRelease();
+    if (!found.length || published?.sha === revision) return published && { ...published, ...(found.length && { downloads: found }) };
     return { version, sha: revision, downloads: found };
 }
 
@@ -222,15 +300,22 @@ async function lookup() {
     const release = mobile && !event.release ? await websiteRelease() : await githubRelease();
     if (!release?.downloads.length) return console.log("No published downloads to attach.");
     writeFileSync(releasePath, JSON.stringify(release));
-    // A release that was just published gets its own announcement; the scheduled checks only add links to the old one
-    if (mobile && event.release) appendFileSync(env.GITHUB_OUTPUT, "announce=true\n");
+    writeFileSync(cardPath, JSON.stringify(releaseCard(release)));
     const name = "discord-message-" + release.sha;
     const result = await github("/actions/artifacts?name=" + name + "&per_page=30");
-    const artifact = result?.artifacts?.find(item => item.name === name && !item.expired &&
-        item.workflow_run?.head_sha === release.sha && item.workflow_run.head_branch === "main" &&
-        String(item.workflow_run.head_repository_id) === env.GITHUB_REPOSITORY_ID);
-    if (!artifact) return console.log("No Discord announcement for v" + release.version + " (" + release.sha.slice(0, 7) + ").");
-    appendFileSync(env.GITHUB_OUTPUT, "artifact_id=" + artifact.id + "\nrun_id=" + artifact.workflow_run.id + "\n");
+    // Kept by a run on main or, when the release came first, by the one its tag started. The latest message counts.
+    const [artifact] = (result?.artifacts ?? []).filter(item => item.name === name && !item.expired &&
+        ["main", release.tag].includes(item.workflow_run?.head_branch) &&
+        String(item.workflow_run.head_repository_id) === env.GITHUB_REPOSITORY_ID).sort((a, b) => b.id - a.id);
+    if (artifact) {
+        output("artifact_id", artifact.id);
+        output("run_id", artifact.workflow_run.id);
+    } else console.log("No Discord message for v" + release.version + " (" + release.sha.slice(0, 7) + ").");
+    // Only a release that was just published posts one by itself, never the scheduled checks
+    if (mobile && (again || (event.release && !artifact))) {
+        output("announce", "true");
+        output("sha", release.sha);
+    }
 }
 
 function isNewer(version, reference) {
@@ -240,66 +325,74 @@ function isNewer(version, reference) {
     return firstDifference !== -1 && parts[firstDifference] > other[firstDifference];
 }
 
-async function edit() {
+/** The message of a release, when its download links or its picture are still missing */
+async function outdated() {
     const release = JSON.parse(readFileSync(releasePath, "utf8"));
-    const { id, before, sha } = JSON.parse(readFileSync(join(env.RUNNER_TEMP, "discord-release", "discord-message.json"), "utf8"));
+    const { id, before, sha } = JSON.parse(readFileSync(postedPath, "utf8"));
     if (!/^\d{17,20}$/.test(id) || sha !== release.sha) throw new Error("Invalid Discord announcement reference.");
     const path = "/messages/" + id;
     const message = await discord(path, "GET");
-    if (!message) return console.log("The Discord announcement was removed.");
+    if (!message) return console.log("The Discord message was removed.");
     const [embed] = message.embeds ?? [];
     if (embed?.title !== project + " updated" || embed.url !== changesUrl(before, sha)) {
-        throw new Error("The Discord announcement does not match the release.");
+        throw new Error("The Discord message does not match the release.");
     }
-    const releaseField = embed.fields?.find(field => field.name === "Release");
-    const previous = /^\*\*v(\d+\.\d+\.\d+)\*\*/.exec(releaseField?.value ?? "")?.[1];
-    const value = "**v" + release.version + "**\n" + release.downloads.map(({ label, url }) => "[" + label + "](" + url + ")").join(" · ");
-    if (releaseField?.value === value || (previous && isNewer(previous, release.version))) return;
-    const { title, url, description, footer } = embed;
-    const fields = (embed.fields ?? []).filter(field => field.name !== "Release").concat({ name: "Release", value });
-    const attachments = (message.attachments ?? []).map(({ id, filename, description }) => ({ id, filename, description }));
-    const kept = attachments.find(attachment => previewNames.includes(attachment.filename));
-    const image = kept ? { url: "attachment://" + kept.filename } : embed.image?.url ? { url: embed.image.url } : undefined;
-    const updated = await discord(path, "PATCH", {
-        allowed_mentions: noMentions,
-        attachments,
-        embeds: [{ title, url, description, color: 0x808080, footer, fields, image }]
-    });
-    if (updated.id !== id || !updated.embeds?.[0]?.fields?.some(field => field.name === "Release" && field.value === value)) {
-        throw new Error("Discord did not confirm the release links.");
-    }
-    console.log("Updated the existing Discord announcement for v" + release.version + ".");
+    const field = releaseField(release);
+    const current = embed.fields?.find(({ name }) => name === field.name)?.value ?? "";
+    const previous = /^\*\*v(\d+\.\d+\.\d+)\*\*/.exec(current)?.[1];
+    if (previous && isNewer(previous, release.version)) return undefined;
+    const links = current !== field.value;
+    return links || !embed.image?.url?.includes(pictureName) ? { id, path, embed, release, field, links } : undefined;
 }
 
-/** Posts a published release as a new message, with its picture and what's new in it */
+async function check() {
+    if (await outdated()) return output("update", "true");
+    console.log("Nothing to add to the Discord message.");
+}
+
+async function edit() {
+    const found = await outdated();
+    if (!found) return;
+    const { id, path, embed, release, field, links } = found;
+    const picture = readPicture();
+    if (!picture && !links) return console.log("The picture is missing and could not be drawn. The next check tries again.");
+    const { title, url, footer } = embed;
+    // Without a new picture, the message keeps the one it shows
+    const shown = picture ? undefined : shownPicture(embed);
+    const image = picture ? "attachment://" + pictureName : shown ? "attachment://" + shown.filename : embed.image?.url;
+    const updated = await discord(path, "PATCH", {
+        allowed_mentions: noMentions,
+        ...(shown && { attachments: [{ id: shown.id }] }),
+        embeds: [{
+            title,
+            url,
+            // Once it's out, a release's notes say more than its commits
+            description: release.tag ? embed.description?.replace(/(?<=\[View changes\]\()[^)]+/, () => notesUrl(release)) : embed.description,
+            color: 0x808080,
+            footer,
+            fields: (embed.fields ?? []).filter(({ name }) => name !== field.name).concat(field),
+            image: image && { url: image }
+        }]
+    }, picture);
+    if (updated.id !== id || !updated.embeds?.[0]?.fields?.some(({ name, value }) => name === field.name && value === field.value)) {
+        throw new Error("Discord did not confirm the release links.");
+    }
+    console.log("Updated the Discord message for v" + release.version + (shownPicture(updated.embeds[0]) ? " with its picture." : " without a picture."));
+}
+
+/** Posts a release as a new message: its push has none because the release came first, or someone asked for one */
 async function announce() {
     const release = JSON.parse(readFileSync(releasePath, "utf8"));
     if (!versionPattern.test(release.version) || !revisionPattern.test(release.sha) || tagVersion(release.tag) !== release.version) {
         throw new Error("Invalid release to announce.");
     }
-    const url = repository + "/releases/tag/" + encodeURIComponent(release.tag);
-    const image = readPreview(releaseCard.name);
-    const card = image && { ...releaseCard, image };
-    const news = (release.highlights ?? []).map(item => "• " + item).join("\n");
-    const message = await discord("?wait=true", "POST", {
-        allowed_mentions: noMentions,
-        embeds: [{
-            title: project + " " + release.version + " released",
-            url,
-            ...(news && { description: news }),
-            color: 0x83a3ff,
-            fields: [{ name: "Downloads", value: release.downloads.map(({ label, url }) => "[" + label + "](" + url + ")").join(" · ") }],
-            footer: { text: "v" + release.version + " · " + release.sha.slice(0, 7) },
-            ...(card && { image: { url: "attachment://" + card.name } })
-        }]
-    }, card);
-    if (!/^\d{17,20}$/.test(message.id) || message.embeds?.[0]?.url !== url) {
-        throw new Error("Discord did not confirm the release announcement.");
-    }
-    console.log("Discord confirmed the release announcement" + (card ? " with " + card.label : "") + ".");
+    if (again && !readPng(pictureName)) throw new Error("The picture could not be drawn, so nothing was posted. Run this again.");
+    // A new message links to the same changes as the one before it
+    const { before } = existsSync(postedPath) ? JSON.parse(readFileSync(postedPath, "utf8")) : {};
+    await send({ before, sha: release.sha, subject: release.subject, release });
 }
 
-const operations = { post, lookup, edit, announce };
+const operations = { plan, post, lookup, check, edit, announce };
 const operation = operations[process.argv[2]];
 if (typeof operation !== "function") throw new Error("Unknown Discord notification operation.");
 await operation();

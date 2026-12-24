@@ -1,0 +1,11 @@
+{
+  "version": "0.6.0",
+  "kind": "new",
+  "headline": ["35 new plugins.", "And a safety net."],
+  "text": "Moggcord now warns you before you turn on a plugin that can get you banned.",
+  "facts": [
+    { "label": "Discord won't start?", "text": "Safe Mode steps in" },
+    { "label": "Changed too much?", "text": "Restore earlier settings" }
+  ],
+  "first": ["Decor", "MoreStickers", "VolumeBooster", "PrivacyCurtain", "RoleColorEverywhere", "ShowHiddenChannels", "BannersEverywhere"]
+}

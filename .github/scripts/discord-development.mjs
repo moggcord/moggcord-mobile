@@ -161,7 +161,7 @@ async function githubRelease() {
     if (!version || release.draft || !release.published_at) return null;
     const expected = mobile
         ? [["Android APK", ["Moggcord-Android.apk", "Moggcord-Mobile-Android-v" + version + ".apk"]],
-           ["iOS IPA", "Moggcord-Mobile-iOS-v" + version + ".ipa"], ["iOS kit", "Moggcord-Mobile-iOS-v" + version + "-kit.zip"]]
+           ["iOS IPA", ["Moggcord.ipa", "Moggcord-Mobile-iOS-v" + version + ".ipa"]], ["iOS kit", "Moggcord-Mobile-iOS-v" + version + "-kit.zip"]]
         : [["Windows", "Moggcord-Installer.exe"], ["macOS", "Moggcord-Installer-macOS.dmg"],
            ["Linux AppImage", "Moggcord-Installer-Linux.AppImage"], ["Linux DEB", "Moggcord-Installer-Linux.deb"]];
     const downloads = expected.flatMap(([label, names]) => {

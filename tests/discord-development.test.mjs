@@ -132,7 +132,7 @@ test("adding release links keeps the original screenshot attachment", t => {
 // A published release: lookup reads it from GitHub, then announce posts it as a new message with its picture
 const releaseFetch = "data:text/javascript," + encodeURIComponent(String.raw`
     import assert from "node:assert/strict";
-    const { mode, notes, version, revision, repository } = JSON.parse(process.env.DISCORD_TEST);
+    const { mode, notes, version, revision, repository, extra } = JSON.parse(process.env.DISCORD_TEST);
     const base = repository + "/releases/download/v" + version + "/";
     globalThis.fetch = async (url, { method, body }) => {
         if (mode === "lookup") {
@@ -140,7 +140,7 @@ const releaseFetch = "data:text/javascript," + encodeURIComponent(String.raw`
             const path = url.replace("https://api.github.test/repos/caedesdev/moggcord-mobile", "");
             if (path === "/releases/tags/v" + version) return Response.json({
                 tag_name: "v" + version, draft: false, published_at: "2026-12-12T00:00:00Z", body: notes,
-                assets: ["Moggcord-Android.apk", "Moggcord-Mobile-iOS-v" + version + "-kit.zip"].map(name =>
+                assets: ["Moggcord-Android.apk", "Moggcord-Mobile-iOS-v" + version + "-kit.zip", ...extra].map(name =>
                     ({ name, state: "uploaded", size: 10, browser_download_url: base + name })),
             });
             if (path === "/commits/v" + version) return Response.json({ sha: revision });
@@ -171,7 +171,7 @@ const notes = [
     "", "### Downloads", "", "- **Android:** the launcher.",
 ].join("\r\n");
 
-function release(t, mode, { card = false, published = true } = {}) {
+function release(t, mode, { card = false, published = true, extra = [] } = {}) {
     const folder = mkdtempSync(join(tmpdir(), "moggcord-discord-release-"));
     t.after(() => rmSync(folder, { recursive: true, force: true }));
     const event = join(folder, "event.json");
@@ -200,7 +200,7 @@ function release(t, mode, { card = false, published = true } = {}) {
             GITHUB_SHA: revision,
             RUNNER_TEMP: folder,
             DISCORD_WEBHOOK_URL: "https://discord.com/api/webhooks/1234/test-webhook",
-            DISCORD_TEST: JSON.stringify({ mode, notes, version: "0.4.14", revision, repository }),
+            DISCORD_TEST: JSON.stringify({ mode, notes, version: "0.4.14", revision, repository, extra }),
         },
     });
     assert.equal(result.status, 0, result.stderr);
@@ -216,6 +216,13 @@ test("a published release is looked up with what's new in its notes and both dow
     assert.deepEqual(found.release.highlights, ["Smooth plugin header", "No more box <around> the number"]);
     assert.deepEqual(found.release.downloads.map(download => download.label), ["Android APK", "iOS kit"]);
     assert.equal(found.release.tag, "v0.4.14");
+});
+
+test("a finished IPA is linked under its name without a version", t => {
+    const found = release(t, "lookup", { extra: ["Moggcord.ipa"] });
+    assert.deepEqual(found.release.downloads.map(({ label, url }) => [label, url.split("/").pop()]), [
+        ["Android APK", "Moggcord-Android.apk"], ["iOS IPA", "Moggcord.ipa"], ["iOS kit", "Moggcord-Mobile-iOS-v0.4.14-kit.zip"],
+    ]);
 });
 
 test("a published release is announced as a new message with its picture", t => {

@@ -38,9 +38,10 @@ export const ReactionActions = () => findByProps("addReaction", "removeReaction"
 export const HTTP = () => findByProps("getAPIBaseURL", "get");
 
 /**
- * Whether Discord is signed in. Until it is, for instance while someone types their two-factor or backup code, a
- * request comes back 401, and Discord takes that as the session having ended: it reset the sign-in and sent people
- * back to the start screen. A Discord that doesn't say counts as signed in.
+ * Whether Discord is signed in. Until it is, for instance while someone types their two-factor or backup code, every
+ * request would only be refused with a 401, so none is sent. (In Discord 344's own code no request signs anyone out:
+ * only its connection does, closed with code 4004 once its servers no longer accept the token.) A Discord that doesn't
+ * say counts as signed in.
  */
 export function signedIn(): boolean {
     const auth = getStore("AuthenticationStore");

@@ -6,7 +6,7 @@ import { byTestID, createRuntime, mountScreen } from "./screen-host.mjs";
 const plain = value => JSON.parse(JSON.stringify(value));
 const ids = ["moggcord.message-logger", "moggcord.show-me-your-name", "moggcord.oneko", "moggcord.no-track", "moggcord.favorite-anything"];
 
-async function loadBackup(stored = {}, { pluginSettings = {}, themes = {}, globals = {} } = {}) {
+async function loadBackup(stored = {}, { pluginSettings = {}, themes = {}, globals = { setTimeout, clearTimeout }, files = {}, storage = {} } = {}) {
   const calls = [];
   const backup = await nativeModule("runtime/src/core/backup.ts", {
     "@core/i18n": { LANGUAGES: [{ code: "de" }], t: text => text },
@@ -16,14 +16,14 @@ async function loadBackup(stored = {}, { pluginSettings = {}, themes = {}, globa
       fetchTheme: async () => calls.push("fetchTheme"), getCurrentTheme: () => ({ id: "https://theme.example/a.json" }),
       selectTheme: async () => calls.push("selectTheme"), themes: { "https://theme.example/a.json": {} }, ...themes
     },
-    "@lib/api/native/fs": { writeDocument: async (path, text) => { stored[path.replace("vd_mmkv/", "")] = JSON.parse(text); } },
+    "@lib/api/native/fs": { writeDocument: async (path, text) => { stored[path.replace("vd_mmkv/", "")] = JSON.parse(text); }, ...files },
     "@lib/api/native/modules": { NativeFileModule: {
       getConstants: () => ({ DocumentsDirPath: "/docs" }),
       fileExists: async path => path.replace("/docs/vd_mmkv/", "") in stored,
       readFile: async path => JSON.stringify(stored[path.replace("/docs/vd_mmkv/", "")])
     } },
     "@lib/api/settings": { settings: { language: "de" } },
-    "@lib/api/storage": { awaitStorage: async () => { }, flushStorages: async () => calls.push("flush") },
+    "@lib/api/storage": { awaitStorage: async () => { }, flushStorages: async () => calls.push("flush"), ...storage },
     "@plugins": { loadMoggcordPlugin: id => ({
       "moggcord.show-me-your-name": { settings: {
         mode: { type: "select", options: [{ value: "user" }, { value: "nick-user" }] },
@@ -163,10 +163,11 @@ test("restoring closes the question first, then restores and reloads Discord", a
   const timers = [];
   const jsx = (type, props) => ({ type, props });
   let alert;
+  let parsed = { unknownPlugins: 2, fromNewer: true };
   const actions = await nativeModule("runtime/src/core/backupActions.tsx", {
     "react/jsx-runtime": { jsx, jsxs: jsx, Fragment: "Fragment" },
     "@core/backup": { MAX_BACKUP_SIZE: 1, createBackup: async () => "", restoreBackup: async () => { events.push("restore"); return 0; },
-      parseBackup: () => ({ source: "mobile", createdAt: "2026-12-16T12:49:00Z", plugins: { a: true }, pluginSettings: {}, unknownPlugins: 2 }) },
+      savedWithin: saving => saving, parseBackup: () => ({ source: "mobile", createdAt: "2026-12-16T12:49:00Z", plugins: { a: true }, pluginSettings: {}, ...parsed }) },
     "@core/files": { isCancelled: () => false, openTextFile: async () => "", saveTextFile: async () => "saved" },
     "@core/i18n": { t: text => text },
     "@core/snapshots": { listSnapshots: async () => [], restoreSnapshot: async () => 0, takeSnapshot: async reason => { events.push("copy " + reason); } },
@@ -180,8 +181,14 @@ test("restoring closes the question first, then restores and reloads Discord", a
     "@metro/common/components": { AlertActionButton: "AlertActionButton", AlertActions: "AlertActions", AlertModal: "AlertModal" }
   }, { setTimeout: (fn, ms) => timers.push([fn, ms]) });
 
+  const UPDATE_FIRST = /This backup is from a newer Moggcord\. Update Moggcord, then try again\./;
   await actions.restoreBackupText();
   assert.equal(alert.id, "moggcord-restore-backup");
+  assert.match(alert.element.props.content, UPDATE_FIRST, "an old Moggcord says how to get the plugins it lacks");
+  for (parsed of [{ unknownPlugins: 2, fromNewer: false }, { unknownPlugins: 0, fromNewer: true }]) {
+    await actions.restoreBackupText();
+    assert.doesNotMatch(alert.element.props.content, UPDATE_FIRST);
+  }
   const [restore] = alert.element.props.actions.props.children;
   restore.props.onPress();
   assert.deepEqual(events, ["dismiss moggcord-restore-backup"], "nothing restores while the question is still on screen");
@@ -194,4 +201,47 @@ test("restoring closes the question first, then restores and reloads Discord", a
   const [[reload]] = timers.splice(0);
   reload();
   assert.equal(events.at(-1), "reload");
+});
+
+/** Timers that take no time from a second on, so what waits that long is over at once */
+const impatient = { setTimeout: (fn, ms) => setTimeout(fn, ms >= 1000 ? 5 : ms), clearTimeout };
+const never = () => new Promise(() => {});
+const NOT_SAVED = /Your phone didn't save the settings in time\. Restart Discord, then try again\./;
+
+test("a phone that never saves a file ends the restore with a message instead of waiting for good", async () => {
+  const text = JSON.stringify({ format: "moggcord-settings", version: 1, plugins: { "moggcord.oneko": true },
+    pluginSettings: { "moggcord.show-me-your-name": { mode: "user" } } });
+  const stuck = [
+    { files: { writeDocument: path => path.includes("show-me-your-name") ? never() : Promise.resolve() } },
+    { storage: { awaitStorage: async () => {}, flushStorages: never } }
+  ];
+  for (const parts of stuck) {
+    const { parseBackup, restoreBackup } = await loadBackup({}, { ...parts, globals: impatient });
+    await assert.rejects(restoreBackup(parseBackup(text)), NOT_SAVED);
+  }
+});
+
+test("a copy of the settings that never gets saved holds up neither the restore nor the next copy", async () => {
+  const { savedWithin } = await loadBackup({}, { globals: impatient });
+  let stuck = true;
+  let kept = { list: [] };
+  const snapshots = await nativeModule("runtime/src/core/snapshots.ts", {
+    "@core/backup": { savedWithin, createBackup: async () => JSON.stringify({ plugins: {} }), parseBackup: () => ({}), restoreBackup: async () => 0 },
+    "@core/vendetta/storage": { createMMKVBackend: () => ({ get: async () => kept, set: async value => { if (stuck) await never(); kept = value; } }) },
+    "bunny-build-info": { version: "0.6.0" }
+  });
+  await assert.rejects(snapshots.takeSnapshot("before-restore"), NOT_SAVED);
+  assert.equal((await snapshots.listSnapshots()).length, 0);
+  stuck = false;
+  await snapshots.takeSnapshot("before-restore");
+  assert.deepEqual(plain(await snapshots.listSnapshots()).map(({ reason, moggcord }) => ({ reason, moggcord })), [{ reason: "before-restore", moggcord: "0.6.0" }]);
+});
+
+test("a backup knows when a newer Moggcord made it", async () => {
+  const { parseBackup } = await loadBackup();
+  const made = moggcord => parseBackup(JSON.stringify({ format: "moggcord-settings", version: 1, moggcord, plugins: { "moggcord.gone": true } }));
+  // The app in these tests is 0.5.7
+  for (const newer of ["0.5.8", "0.5.10", "0.6.0", "1.0.0"]) assert.equal(made(newer).fromNewer, true, newer);
+  for (const not of ["0.5.7", "0.5.6", "0.4.99", "?", "", undefined, 7, "0.5.8-beta"]) assert.equal(made(not).fromNewer, false, String(not));
+  assert.equal(made("0.5.8").unknownPlugins, 1);
 });

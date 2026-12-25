@@ -247,7 +247,6 @@
     "moggcord.pin-icon": "Adds a pin icon to pinned messages",
     "moggcord.ping-notifications": "Customizable notifications with improved mention formatting",
     "moggcord.platform-indicators": "Shows which devices people are online on (desktop, web or mobile) next to their messages, in member lists and on their profile.",
-    "moggcord.platform-spoofer": "Choose the platform Discord shows for your session, or preview its icon locally.",
     "moggcord.pokedex": "Look up a Pokémon's types and stats with /pokemon",
     "moggcord.polish-wording": "Tweaks your messages to make them look nicer and have better grammar. See settings",
     "moggcord.preview-message": "Lets you preview your message before sending it.",

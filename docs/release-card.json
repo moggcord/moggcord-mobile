@@ -1,11 +1,11 @@
 {
-  "version": "0.6.0",
-  "kind": "new",
-  "headline": ["35 new plugins.", "And a safety net."],
-  "text": "Moggcord now warns you before you turn on a plugin that can get you banned.",
+  "version": "0.6.1",
+  "kind": "fix",
+  "headline": ["Platform Spoofer", "had to go."],
+  "text": "It told Discord you were on another device. That most likely got people signed out.",
   "facts": [
-    { "label": "Discord won't start?", "text": "Safe Mode steps in" },
-    { "label": "Changed too much?", "text": "Restore earlier settings" }
+    { "label": "Keep getting signed out?", "text": "Update, then sign in again" },
+    { "label": "Import won't finish?", "text": "It now tells you why" }
   ],
-  "first": ["Decor", "MoreStickers", "VolumeBooster", "PrivacyCurtain", "RoleColorEverywhere", "ShowHiddenChannels", "BannersEverywhere"]
+  "screen": "home"
 }

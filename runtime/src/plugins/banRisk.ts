@@ -31,7 +31,6 @@ export const BAN_RISK: Readonly<Record<string, string>> = {
     FileSplitter: tx("It sends several messages in a row."),
     SpotifyLyricsStatus: tx("It changes your status every few seconds."),
     FakeDeafen: tx("It tells Discord's servers you're muted or deafened when you aren't."),
-    "Platform Spoofer": tx("It tells Discord's servers you're on another device."),
     Experiments: tx("It turns on features Discord hasn't released."),
     AutoReply: tx("It sends messages by itself."),
     AutoResponder: tx("It sends messages by itself."),

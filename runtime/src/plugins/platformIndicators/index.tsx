@@ -30,7 +30,7 @@ const plugin = definePlugin({
         offline: { type: "boolean", label: tx("Hide when offline"), description: tx("Show nothing for people who are offline or invisible"), default: true },
     },
     start({ store, cleanup, logger }) {
-        cleanup(installPlatformIconProvider("presence", authorId => {
+        cleanup(installPlatformIconProvider(authorId => {
             if (!store.messages || !store.self && authorId === currentUserId()) return "";
             return platformIcons(authorId, store.offline);
         }));

@@ -36,8 +36,9 @@ test("every bundled plugin ID resolves to its own implementation", async () => {
   const ids = JSON.parse(await readFile("shared/mobile-plugin-ids.json", "utf8"));
   const loaders = new Map([...manifest.matchAll(/"(moggcord\.[a-z0-9-]+)": \(\) => require\("\.\/([^"]+)"\)/g)]
     .map(match => [match[1], match[2]]));
-  assert.equal(ids.length, 396);
+  assert.equal(ids.length, 395);
   assert.equal(loaders.size, ids.length);
+  assert(!ids.some(id => /platform-?spoofer/.test(id)), "it gave Discord another device as it signed in, and accounts were signed out: it stays out, also when plugins are taken over from elsewhere");
   for (const id of ids) {
     const directory = loaders.get(id);
     assert(directory, id);

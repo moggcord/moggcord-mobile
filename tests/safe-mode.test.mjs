@@ -169,8 +169,8 @@ test("every plugin with a ban warning exists under that name", async () => {
   const { BAN_RISK, banRiskOf } = await nativeModule("runtime/src/plugins/banRisk.ts", { "@core/i18n": i18n });
   const names = new Set((await manifestLines()).map(match => match[2]));
   assert.deepEqual(Object.keys(BAN_RISK).filter(name => !names.has(name)), []);
-  assert.equal(banRiskOf({ name: "Platform Spoofer", moggcord: true }), BAN_RISK["Platform Spoofer"]);
-  assert.equal(banRiskOf({ name: "Platform Spoofer" }), undefined, "someone else's plugin of that name");
+  assert.equal(banRiskOf({ name: "AutoReply", moggcord: true }), BAN_RISK.AutoReply);
+  assert.equal(banRiskOf({ name: "AutoReply" }), undefined, "someone else's plugin of that name");
   assert.equal(banRiskOf({ name: "toString", moggcord: true }), undefined);
 });
 

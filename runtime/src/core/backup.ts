@@ -103,6 +103,8 @@ export interface ParsedBackup extends Backup {
     source: BackupSource;
     /** Plugins switched on in the backup that this phone doesn't have */
     unknownPlugins: number;
+    /** Made by a newer Moggcord than this one, which may have the plugins missing here */
+    fromNewer?: boolean;
 }
 
 const storePath = (name: string) => `vd_mmkv/${name}`;
@@ -201,6 +203,14 @@ export async function createBackup(panel?: JsonObject, { withData = true }: { wi
     };
     if (panel && isPlainObject(panel)) backup.panel = panel;
     return JSON.stringify(backup, null, 2);
+}
+
+/** Whether version `a`, like 0.5.42, is newer than `b`; false for anything that isn't a version */
+function isNewer(a: string, b: string): boolean {
+    const [left, right] = [a, b].map(v => /^\d{1,6}\.\d{1,6}\.\d{1,6}$/.test(v) ? v.split(".").map(Number) : undefined);
+    if (!left || !right) return false;
+    const i = left.findIndex((part, at) => part !== right[at]);
+    return i >= 0 && left[i] > right[i];
 }
 
 const notABackup = () => new Error(t("This file isn't a Moggcord backup"));
@@ -330,6 +340,7 @@ export function parseBackup(text: string): ParsedBackup {
         createdAt: typeof parsed.createdAt === "string" ? parsed.createdAt : "",
         source: "mobile",
         unknownPlugins,
+        fromNewer: isNewer(String(parsed.moggcord), version),
         settings: backupSettings,
         plugins,
         pluginSettings: pluginStores,
@@ -340,24 +351,33 @@ export function parseBackup(text: string): ParsedBackup {
     };
 }
 
-/** A download that hangs counts as failed, so the restore always finishes and Discord reloads */
 /**
  * Themes and fonts download side by side, and each gets this long at most: the phone only shows a toast meanwhile, so
  * a slow download used to look like Moggcord had frozen. One that doesn't make it counts as failed.
  */
 const DOWNLOAD_TIME = 8_000;
+/** The most a whole restore takes, downloads included. Saving takes a second; a file the phone never saves held it up for good */
+const RESTORE_TIME = 20_000;
 
-function within<T>(promise: Promise<T>, ms = DOWNLOAD_TIME): Promise<T> {
+/** The promise, or an error once it has taken this long */
+function within<T>(promise: Promise<T>, ms: number, message = "Timed out"): Promise<T> {
     let timer: ReturnType<typeof setTimeout> | undefined;
-    const timeout = new Promise<never>((_, reject) => { timer = setTimeout(() => reject(new Error("Timed out")), ms); });
+    const timeout = new Promise<never>((_, reject) => { timer = setTimeout(() => reject(new Error(message)), ms); });
     return Promise.race([promise, timeout]).finally(() => clearTimeout(timer));
 }
 
+/** The same for saving, with an error that says what to do when the phone never finishes */
+export const savedWithin = <T>(saving: Promise<T>, ms: number): Promise<T> =>
+    within(saving, ms, t("Your phone didn't save the settings in time. Restart Discord, then try again."));
+
 /**
  * Replaces Moggcord's settings with a backup's. Discord should reload right after: plugins that are running hold their
- * settings in memory until then. Resolves to how many themes and fonts couldn't be installed again.
+ * settings in memory until then. Resolves to how many themes and fonts couldn't be installed again, and always ends:
+ * throws, with a message to show, when the phone doesn't save it all in time.
  */
-export async function restoreBackup(backup: Backup): Promise<number> {
+export const restoreBackup = (backup: Backup): Promise<number> => savedWithin(applyBackup(backup), RESTORE_TIME);
+
+async function applyBackup(backup: Backup): Promise<number> {
     await awaitStorage(pluginSettings);
 
     for (const key of SETTINGS_KEYS) {
@@ -384,13 +404,13 @@ export async function restoreBackup(backup: Backup): Promise<number> {
     const installedFonts = Object.entries(fonts).filter(([name]) => name !== "__selected") as [string, any][];
     const { themes: backupThemes, fonts: backupFonts } = backup;
     const installed = await Promise.allSettled([
-        ...(backupThemes?.urls ?? []).map(url => within(fetchTheme(url, url === backupThemes!.selected))),
+        ...(backupThemes?.urls ?? []).map(url => within(fetchTheme(url, url === backupThemes!.selected), DOWNLOAD_TIME)),
         ...(backupFonts?.urls ?? []).map(url => within((async () => {
             // A font already here stays as it is, only selected if the backup had it selected
             const name = installedFonts.find(([, font]) => font?.source === url)?.[0];
             if (name === undefined) return installFont(url, url === backupFonts!.selected);
             if (url === backupFonts!.selected) await selectFont(name);
-        })())),
+        })(), DOWNLOAD_TIME)),
     ]);
     if (backupThemes && backupThemes.selected === null) await selectTheme(null);
     if (backupFonts && backupFonts.selected === null && fonts.__selected) await selectFont(null);

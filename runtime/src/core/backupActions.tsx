@@ -5,7 +5,7 @@
  * backup changes first and waits for a tap.
  */
 
-import { createBackup, type JsonObject, MAX_BACKUP_SIZE, type ParsedBackup, parseBackup, restoreBackup } from "@core/backup";
+import { createBackup, type JsonObject, MAX_BACKUP_SIZE, type ParsedBackup, parseBackup, restoreBackup, savedWithin } from "@core/backup";
 import { isCancelled, openTextFile, saveTextFile } from "@core/files";
 import { t } from "@core/i18n";
 import { listSnapshots, restoreSnapshot, type SettingsSnapshot, takeSnapshot } from "@core/snapshots";
@@ -81,6 +81,7 @@ function describe(backup: ParsedBackup): string {
         });
     }
     if (backup.unknownPlugins) text += "\n\n" + t("{count} plugins from it don't exist on the phone and are left out.", { count: backup.unknownPlugins });
+    if (backup.unknownPlugins && backup.fromNewer) text += "\n\n" + t("This backup is from a newer Moggcord. Update Moggcord, then try again.");
     return text;
 }
 
@@ -106,13 +107,16 @@ function startRestore(backup: ParsedBackup) {
     setTimeout(runBackupAction(() => restore(backup)), 100);
 }
 
+/** The most the panel's own settings may hold up the reload */
+const PANEL_TIME = 3_000;
+
 async function restore(backup: ParsedBackup) {
     showToast(t("Restoring your backup…"), findAssetId("DownloadIcon"));
     // Restoring can be undone: the settings of now are kept as one more copy
     await takeSnapshot("before-restore").catch(e => console.error("[Moggcord] Couldn't keep a copy of the settings", e));
     const failed = await restoreBackup(backup);
     // The panel's color and saved items are the least of it; the rest still applies and Discord still reloads
-    if (backup.panel && panelHost) await panelHost.restore(backup.panel).catch(e => console.error("[Moggcord] Couldn't restore the panel", e));
+    if (backup.panel && panelHost) await savedWithin(panelHost.restore(backup.panel), PANEL_TIME).catch(e => console.error("[Moggcord] Couldn't restore the panel", e));
     if (failed) showToast(t("{count} themes or fonts couldn't be installed again", { count: failed }), findAssetId("CircleXIcon-primary"));
     setTimeout(() => BundleUpdaterManager.reload(), failed ? 2000 : 500);
 }

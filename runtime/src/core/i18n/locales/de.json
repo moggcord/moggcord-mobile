@@ -234,7 +234,6 @@
     "It sends several messages in a row.": "Es sendet mehrere Nachrichten hintereinander.",
     "It sends your messages again by itself when someone deletes them.": "Es sendet deine Nachrichten von selbst noch mal, wenn jemand sie löscht.",
     "It tells Discord's servers you're muted or deafened when you aren't.": "Es meldet Discords Servern, du wärst stumm oder taub, obwohl du es nicht bist.",
-    "It tells Discord's servers you're on another device.": "Es meldet Discords Servern ein anderes Gerät.",
     "It turns on features Discord hasn't released.": "Es schaltet Funktionen ein, die Discord noch nicht veröffentlicht hat.",
     "Jellyfin returned an invalid response. Your API key may be wrong.": "Jellyfin hat ungültig geantwortet. Vielleicht ist dein API-Key falsch.",
     "Join file parts": "Teile zusammensetzen",

@@ -20,7 +20,7 @@ test("plugins send nothing to Discord while it isn't signed in, like while the 2
   let token = null;
   const { hooks, sent } = await hooksWith(() => ({ getToken: () => token, getId: () => undefined }));
   await assert.rejects(hooks.api("post", "/applications/1/external-assets", { urls: ["https://a"] }));
-  assert.deepEqual(sent, [], "a request then would come back 401 and end the sign-in");
+  assert.deepEqual(sent, [], "a request then would only be refused");
 
   token = "signed in";
   await hooks.api("post", "/applications/1/external-assets", { urls: ["https://a"] });

@@ -4,10 +4,11 @@ import { after } from "@lib/api/patcher";
 import { findByName } from "@metro";
 
 const suffix = /\s*\u2063mcpi\|(?:[dwmcv][0-3]){1,5}\u2063$/;
-const providers = new Map<"preview" | "presence", (authorId: string) => string>();
+let iconsOf: ((authorId: string) => string) | undefined;
 let unpatch: (() => unknown) | undefined;
 
-export function installPlatformIconProvider(kind: "preview" | "presence", iconsFor: (authorId: string) => string) {
+/** Draws people's device icons beside the time of their messages, until the returned function is called */
+export function installPlatformIconProvider(iconsFor: (authorId: string) => string) {
     if ((globalThis as any).__MOGGCORD_PLATFORM_ICONS__?.apiVersion !== 1) {
         throw new Error(t("Install the latest Moggcord Mobile app once to display device icons."));
     }
@@ -21,18 +22,17 @@ export function installPlatformIconProvider(kind: "preview" | "presence", iconsF
                 message.timestamp = message.timestamp.replace(suffix, "");
                 const author = args?.message?.author;
                 if (!author?.id || author.bot) return;
-                const icons = providers.get("preview")?.(author.id) || providers.get("presence")?.(author.id);
+                const icons = iconsOf?.(author.id);
                 if (icons) message.timestamp += "  \u2063mcpi|" + icons + "\u2063";
             } catch (error) {
                 console.error("[Moggcord] Could not display the platform icon", error);
             }
         });
     }
-    providers.set(kind, iconsFor);
+    iconsOf = iconsFor;
     return () => {
-        if (providers.get(kind) !== iconsFor) return;
-        providers.delete(kind);
-        if (providers.size) return;
+        if (iconsOf !== iconsFor) return;
+        iconsOf = undefined;
         unpatch?.();
         unpatch = undefined;
     };

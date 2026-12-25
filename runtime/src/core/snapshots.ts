@@ -8,7 +8,7 @@
  * this phone, without the keys and passwords a backup file leaves out too, and without what people made with plugins.
  */
 
-import { createBackup, parseBackup, restoreBackup } from "@core/backup";
+import { createBackup, parseBackup, restoreBackup, savedWithin } from "@core/backup";
 import { createMMKVBackend, type StorageBackend } from "@core/vendetta/storage";
 import { version } from "bunny-build-info";
 
@@ -29,6 +29,8 @@ const DAY = 24 * 60 * 60 * 1000;
 /** Larger than the settings ever are; one bigger isn't kept */
 const MAX_SNAPSHOT_SIZE = 2 * 1024 * 1024;
 const REASONS: SnapshotReason[] = ["daily", "before-restore"];
+/** The most taking one may take: a restore waits for its own, and each waits for the one before */
+const SNAPSHOT_TIME = 5_000;
 
 let backend: StorageBackend | undefined;
 const store = () => backend ??= createMMKVBackend("MOGGCORD_SETTINGS_SNAPSHOTS", { list: [] });
@@ -71,13 +73,15 @@ export async function listSnapshots(): Promise<SettingsSnapshot[]> {
     return readSnapshots(await store().get());
 }
 
+async function writeSnapshot(reason: SnapshotReason, now: number) {
+    const text = await createBackup(undefined, { withData: false });
+    if (text.length > MAX_SNAPSHOT_SIZE) return;
+    const list = readSnapshots(await store().get());
+    await store().set({ list: withSnapshot(list, { at: now, reason, moggcord: version, text }) });
+}
+
 export function takeSnapshot(reason: SnapshotReason, now = Date.now()) {
-    writing = writing.catch(() => { }).then(async () => {
-        const text = await createBackup(undefined, { withData: false });
-        if (text.length > MAX_SNAPSHOT_SIZE) return;
-        const list = readSnapshots(await store().get());
-        await store().set({ list: withSnapshot(list, { at: now, reason, moggcord: version, text }) });
-    });
+    writing = writing.catch(() => { }).then(() => savedWithin(writeSnapshot(reason, now), SNAPSHOT_TIME));
     return writing;
 }
 

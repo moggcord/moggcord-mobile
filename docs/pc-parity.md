@@ -10,7 +10,7 @@
 
 ## What the apps share
 
-- **Names.** Both apps call a plugin the same, so backups and configs match plugins by name, without case or spaces. The one plugin the apps spell differently, PC's FavouriteAnything and the phone's FavoriteAnything, is matched too.
+- **Names.** Both apps call a plugin the same, so backups match plugins by name, without case or spaces. The one plugin the apps spell differently, PC's FavouriteAnything and the phone's FavoriteAnything, is matched too.
 - **Backups.** A Moggcord PC settings backup restores on the phone: the switches of the plugins both apps have, and those of their settings that the phone's plugin has too, with the same kind of value. Secrets such as API keys stay out.
 - **Descriptions.** About half of the shared plugins describe themselves differently on the phone, on purpose: they work by long-press or with slash commands there, not with right-click menus or keyboard shortcuts.
 

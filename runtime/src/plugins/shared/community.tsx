@@ -1,7 +1,7 @@
 /* Copyright (c) 2026 Moggcord contributors. SPDX-License-Identifier: GPL-3.0-or-later */
 /*
- * Posting community shares: finds the Moggcord server's #profiles or #configs channel, shows exactly what will be
- * posted, and sends it as a message from the user's own account only once they tap Share.
+ * Sharing a config in #configs on the Moggcord server. Nothing goes out before the user has seen it: the question shows
+ * the post and all of the file that comes with it, and only its Share button posts them, from the user's own account.
  */
 
 import { t } from "@core/i18n";
@@ -15,55 +15,40 @@ import { ScrollView } from "react-native";
 
 import { openInvite } from "../../moggcord/invite";
 import { getStore } from "../common";
-import { getGuild, send, toastError } from "../hooks";
-import { formatShare, MAX_MESSAGE_LENGTH, SHARE_CHANNELS, type ShareKind } from "./shareFormat";
+import { utf8 } from "../crypto";
+import { postWithAttachments, uploadToDiscord } from "../fileUpload/transfer";
+import { api, getChannel, getGuild, toastError } from "../hooks";
+import { CONFIG_FILE, type ConfigDraft, configFile, configPost, configText, MAX_MESSAGE_LENGTH } from "./shareFormat";
 
-/** The Moggcord server, discord.gg/moggcord */
+/** The Moggcord server, discord.gg/moggcord, and its #configs */
 export const MOGGCORD_GUILD_ID = "1508856416138694686";
+export const CONFIGS_CHANNEL_ID = "1582505250156445747";
 const MOGGCORD_INVITE = "https://discord.gg/moggcord";
 
-const GUILD_TEXT = 0;
-const SEND_MESSAGES = 1 << 11;
+/** Discord's channel types where every message is a post of its own: forums and media channels */
+const POST_CHANNELS = [15, 16];
+/** The flag of one that wants a tag on every post */
+const REQUIRES_TAG = 1 << 4;
+const THREE_DAYS = 3 * 24 * 60;
+
+const Permission = { VIEW_CHANNEL: 1 << 10, SEND_MESSAGES: 1 << 11, ATTACH_FILES: 1 << 15 };
 let alertCount = 0;
 
-/** Whether Discord lets the user post in a channel; true when that can't be checked, since Discord refuses anyway */
-function canSend(channel: any) {
+/** Whether the user has a permission in a channel; true when that can't be checked, since Discord refuses anyway */
+function can(permission: number, channel: any) {
     try {
         const permissions = getStore("PermissionStore");
         if (typeof permissions?.can !== "function") return true;
-        return permissions.can(typeof BigInt === "function" ? BigInt(SEND_MESSAGES) : SEND_MESSAGES, channel) !== false;
+        return permissions.can(typeof BigInt === "function" ? BigInt(permission) : permission, channel) !== false;
     } catch {
         return true;
     }
 }
 
-type Target = { channel: any; } | { problem: "not-member" | "no-channel" | "no-permission"; };
-
-/** The channel a kind of share goes to, or why there's none */
-export function shareChannel(kind: ShareKind): Target {
-    if (!getGuild(MOGGCORD_GUILD_ID)) return { problem: "not-member" };
-    const channels = Object.values(getStore("ChannelStore")?.getMutableGuildChannelsForGuild?.(MOGGCORD_GUILD_ID) ?? {}) as any[];
-    const text = channels.filter(channel => channel?.type === GUILD_TEXT && typeof channel.name === "string");
-    const names = SHARE_CHANNELS[kind];
-    const channel = names.map(name => text.find(c => c.name.toLowerCase() === name)).find(Boolean)
-        ?? text.find(c => names.some(name => c.name.toLowerCase().includes(name)));
-    if (!channel) return { problem: "no-channel" };
-    if (!canSend(channel)) return { problem: "no-permission" };
-    return { channel };
-}
-
-function openChannel(channel: any) {
-    try {
-        findByProps("transitionToGuild")?.transitionToGuild?.(channel.guild_id, channel.id);
-    } catch (e) {
-        console.warn("[Moggcord] couldn't open the channel", e);
-    }
-}
-
-function JoinAlert({ id }: { id: string; }) {
+function JoinAlert({ id, text }: { id: string; text: string; }) {
     return <AlertModal
         title={t("Join the Moggcord server first")}
-        content={t("Shares are posted in the Moggcord server. Join it, then share again.")}
+        content={text}
         actions={<Stack>
             <Button text={t("Join server")} variant="primary" onPress={() => {
                 dismissAlert(id);
@@ -74,11 +59,99 @@ function JoinAlert({ id }: { id: string; }) {
     />;
 }
 
-function ShareAlert({ id, channel, content, notes }: { id: string; channel: any; content: string; notes: string[]; }) {
+/** Offers to join the Moggcord server, where profiles and configs are shared */
+export function askToJoin(text = t("Shares are posted in the Moggcord server. Join it, then share again.")) {
+    const id = `moggcord-share-${++alertCount}`;
+    openAlert(id, <JoinAlert id={id} text={text} />);
+}
+
+/** #configs, or undefined once the user was told why they can't use it */
+export function findConfigs(toPost: boolean): any {
+    if (!getGuild(MOGGCORD_GUILD_ID)) {
+        return void askToJoin(toPost ? undefined : t("Configs are shared in the Moggcord server. Join it, then try again."));
+    }
+    const channel = getChannel(CONFIGS_CHANNEL_ID);
+    const problem = !channel || !can(Permission.VIEW_CHANNEL, channel)
+        ? t("You can't open #configs yet. The Moggcord server may want you to finish joining first.")
+        : toPost && !can(Permission.SEND_MESSAGES, channel) ? t("You can't post in #{channel}", { channel: channel.name }) : undefined;
+    return problem ? void showToast(problem, findAssetId("CircleXIcon-primary")) : channel;
+}
+
+function openChannel(channel: any) {
+    try {
+        findByProps("transitionToGuild")?.transitionToGuild?.(channel.guild_id ?? MOGGCORD_GUILD_ID, channel.id);
+    } catch (e) {
+        console.warn("[Moggcord] couldn't open the channel", e);
+    }
+}
+
+/** Opens #configs, with everyone's configs in it */
+export function openConfigs() {
+    const channel = findConfigs(false);
+    if (channel) openChannel(channel);
+}
+
+/** What goes to #configs: a post and its file, or one text with everything where files aren't allowed */
+export interface ConfigMessage {
+    title: string;
+    content: string;
+    file?: string;
+    settingsLeftOut: boolean;
+}
+
+export function configMessage(draft: ConfigDraft, channel: any): ConfigMessage {
+    if (can(Permission.ATTACH_FILES, channel)) return { title: draft.title, content: configPost(draft), file: configFile(draft), settingsLeftOut: false };
+    const { text, settingsLeftOut } = configText(draft);
+    return { title: draft.title, content: text, settingsLeftOut };
+}
+
+/** The tags a config gets where posts have tags: the one for phones, or any if the channel insists on one */
+function tagsFor(channel: any): string[] {
+    const tags = (Array.isArray(channel.availableTags) ? channel.availableTags : []).filter((tag: any) => tag?.id && !tag.moderated);
+    const tag = tags.find((tag: any) => /mobile|phone|handy/i.test(String(tag.name))) ?? (channel.flags & REQUIRES_TAG ? tags[0] : undefined);
+    return tag ? [tag.id] : [];
+}
+
+/** Posts it from the user's account */
+export async function postConfig(channel: any, { title, content, file }: ConfigMessage) {
+    const body = file === undefined ? undefined : utf8(file);
+    const attachments = body ? await uploadToDiscord(channel.id, [{ name: CONFIG_FILE, size: body.length, mime: "application/json", body }]) : [];
+    if (!POST_CHANNELS.includes(channel.type)) return postWithAttachments(channel.id, content, attachments);
+    return api("post", `/channels/${channel.id}/threads?use_nested_fields=true`, {
+        name: title,
+        auto_archive_duration: channel.defaultAutoArchiveDuration ?? THREE_DAYS,
+        applied_tags: tagsFor(channel),
+        message: { content, attachments, allowed_mentions: { parse: [] } },
+    });
+}
+
+/** Why Discord didn't take the post; in a channel with slow mode, when it will */
+function postError(e: any, channel: any) {
+    const seconds = Math.ceil(Number(e?.body?.retry_after));
+    if (e?.status !== 429 || !(seconds > 0)) return e;
+    return new Error(seconds > 90
+        ? t("You can post in #{channel} again in {count} minutes.", { channel: channel.name, count: Math.ceil(seconds / 60) })
+        : t("You can post in #{channel} again in {count} seconds.", { channel: channel.name, count: seconds }));
+}
+
+/** A text in pieces of a screen or so: iPhones leave a very long one blank */
+function pieces(text: string, lines = 40) {
+    const all = text.split("\n");
+    return Array.from({ length: Math.ceil(all.length / lines) }, (_, i) => all.slice(i * lines, (i + 1) * lines).join("\n"));
+}
+
+/** A line of the post, close to how Discord shows it */
+function PostLine({ line }: { line: string; }) {
+    if (line.startsWith("### ")) return <Text variant="text-md/bold" color="text-strong">{line.slice(4)}</Text>;
+    if (line.startsWith("-# ")) return <Text variant="text-xs/medium" color="text-muted">{line.slice(3)}</Text>;
+    return <Text variant="text-sm/medium" color="text-default">{line}</Text>;
+}
+
+function ShareAlert({ id, channel, message }: { id: string; channel: any; message: ConfigMessage; }) {
     const [busy, setBusy] = useState(false);
     const share = () => {
         setBusy(true);
-        Promise.resolve(send(channel.id, content))
+        postConfig(channel, message)
             .then(() => {
                 dismissAlert(id);
                 showToast(t("Shared in #{channel}", { channel: channel.name }), findAssetId("CheckmarkLargeIcon"));
@@ -86,18 +159,20 @@ function ShareAlert({ id, channel, content, notes }: { id: string; channel: any;
             })
             .catch((e: unknown) => {
                 setBusy(false);
-                toastError(e);
+                toastError(postError(e, channel));
             });
     };
     return <AlertModal
         title={t("Share in #{channel}?", { channel: channel.name })}
-        content={t("This posts the message below from your account in the Moggcord server. Everyone there can see it.")}
-        extraContent={<Stack spacing={8}>
-            {notes.map(note => <Text key={note} variant="text-xs/medium" color="text-muted">{note}</Text>)}
-            <ScrollView style={{ maxHeight: 260 }}>
-                <Text variant="text-xs/medium" color="text-default" selectable={true}>{content}</Text>
-            </ScrollView>
-        </Stack>}
+        content={t("This is posted from your account, and everyone in the Moggcord server can see it. Lists, keys and private text, like blocked words, stay on your phone.")}
+        extraContent={<ScrollView style={{ maxHeight: 280 }}>
+            <Stack spacing={6}>
+                {message.content.split("\n").map((line, i) => <PostLine key={i} line={line} />)}
+                {message.settingsLeftOut ? <Text variant="text-xs/medium" color="text-muted">{t("Settings are left out because the message would be too long.")}</Text> : null}
+                {message.file ? <Text variant="text-xs/bold" color="text-muted">{CONFIG_FILE}</Text> : null}
+            </Stack>
+            {message.file ? pieces(message.file).map((piece, i) => <Text key={i} variant="text-xs/medium" color="text-muted">{piece}</Text>) : null}
+        </ScrollView>}
         actions={<Stack>
             <Button loading={busy} text={t("Share")} variant="primary" icon={findAssetId("ShareIcon")} onPress={share} />
             <AlertActionButton disabled={busy} text={t("Cancel")} variant="secondary" />
@@ -105,28 +180,14 @@ function ShareAlert({ id, channel, content, notes }: { id: string; channel: any;
     />;
 }
 
-/** Offers to join the Moggcord server, where profiles and configs are shared */
-export function askToJoin() {
-    const id = `moggcord-share-${++alertCount}`;
-    openAlert(id, <JoinAlert id={id} />);
-}
-
-/**
- * Asks before posting a share in the Moggcord server, showing the message as it will be posted. `notes` say what
- * was left out. Throws, with a message to show, when the share is too long for a message.
- */
-export function shareInCommunity(kind: ShareKind, title: string, payload: unknown, notes: string[] = []) {
-    const content = formatShare(kind, title, payload);
-    if (content.length > MAX_MESSAGE_LENGTH) {
-        throw new Error(t("This is too long for one message ({size} of {max} characters). Copy it and send it as a file instead.",
-            { size: content.length, max: MAX_MESSAGE_LENGTH }));
+/** Shows a config as #configs will get it, and posts it when the user taps Share */
+export function shareInConfigs(draft: ConfigDraft) {
+    const channel = findConfigs(true);
+    if (!channel) return;
+    const message = configMessage(draft, channel);
+    if (!message.file && message.content.length > MAX_MESSAGE_LENGTH) {
+        throw new Error(t("Your config is too long for one message, and #{channel} doesn't take files", { channel: channel.name }));
     }
     const id = `moggcord-share-${++alertCount}`;
-    const target = shareChannel(kind);
-    if ("channel" in target) return openAlert(id, <ShareAlert id={id} channel={target.channel} content={content} notes={notes} />);
-    if (target.problem === "not-member") return askToJoin();
-    const channel = SHARE_CHANNELS[kind][0];
-    showToast(target.problem === "no-channel"
-        ? t("The Moggcord server has no #{channel} channel yet", { channel })
-        : t("You can't post in #{channel}", { channel }), findAssetId("CircleXIcon-primary"));
+    openAlert(id, <ShareAlert id={id} channel={channel} message={message} />);
 }

@@ -12,7 +12,7 @@
 //     headline  one or two short lines, the second one in color
 //     text      a sentence or two under it
 //     facts     up to two of { label, text }
-//     screen    what the phone shows: "plugins", "home", "themes" or the name of a plugin to open
+//     screen    what the phone shows: "plugins", "home", "themes", "share" for sharing configs, or the name of a plugin to open
 //     first     names of the plugins at the top of its list
 //
 // Only the version and the headline are required.
@@ -42,6 +42,7 @@ async function phoneScreen({ version, screen = "plugins", first, image }) {
     const unknown = list(first).find(name => !plugins.some(plugin => plugin.title === name));
     if (unknown) throw new Error("There is no plugin named " + unknown + ".");
     if (screen === "home") return renderPanel({ version, first: list(first) });
+    if (screen === "share") return renderPanel({ version, can: ["shareConfig", "saveBackupFile"], prepare: (app, byTestID) => app.press(byTestID("nav-settings")) });
     const opened = plugins.find(plugin => plugin.title === screen);
     if (!opened && screen !== "plugins") throw new Error("The phone can't show " + screen + ".");
     return renderPanel({ version, first: list(first), prepare: openPlugins(opened?.id) });
@@ -102,6 +103,9 @@ document.fonts.load("800 96px Geist").then(() => {
   title.style.whiteSpace = "";
   fit(84, 40);
 });
+// The settings page starts at the section the picture is about
+const section = document.querySelector("[data-id=settings-share]"), page = section?.closest(".scroll");
+if (page) page.scrollTop = (section.getBoundingClientRect().top - page.getBoundingClientRect().top) * page.offsetHeight / page.getBoundingClientRect().height;
 </script>
 </body></html>
 `;

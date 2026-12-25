@@ -108,7 +108,7 @@ function html(node, inText = false) {
         }
         case "ScrollView": {
             const content = css(props.contentContainerStyle).text;
-            return `<div style="overflow:hidden;${style}"><div style="${props.horizontal ? "flex-direction:row;" : ""}${content}">${inner(children)}</div></div>`;
+            return `<div class="scroll" style="overflow:hidden;${style}"><div style="${props.horizontal ? "flex-direction:row;" : ""}${content}">${inner(children)}</div></div>`;
         }
         case "TextInput":
             return `<div style="${style}justify-content:center;color:${props.value ? "inherit" : "#666f87"}">${escape(props.value || props.placeholder || "")}</div>`;
@@ -117,21 +117,23 @@ function html(node, inText = false) {
         case "Modal":
             return props.visible === false ? "" : `<div style="position:absolute;top:0;left:0;right:0;bottom:0;z-index:50">${inner(children)}</div>`;
         default:
-            return `<div style="${style}">${inner(children)}</div>`;
+            return `<div${props.testID ? ` data-id="${escape(props.testID)}"` : ""} style="${style}">${inner(children)}</div>`;
     }
 }
 
 /**
  * A screen of the panel at the given version. The plugins named in `first` lead the plugin list and are on; `prepare`
- * gets the mounted panel to open what the picture should show.
+ * gets the mounted panel to open what the picture should show. The panel hides what its runtime can't do, so `can` names
+ * what it should be able to do besides.
  */
-export async function renderPanel({ version, first = [], prepare } = {}) {
+export async function renderPanel({ version, first = [], prepare, can = [] } = {}) {
     // The test host reads the panel's sources relative to the repository
     process.chdir(root);
     host ??= await import("../tests/screen-host.mjs");
     const shown = plugins.map(plugin => first.includes(plugin.title) ? { ...plugin, priority: first.indexOf(plugin.title) - first.length } : plugin);
     const enabled = shown.filter(plugin => popular.has(plugin.title) || first.includes(plugin.title)).map(plugin => plugin.id);
-    const app = await host.mountScreen(host.createRuntime(shown, enabled), { version });
+    const runtime = Object.assign(host.createRuntime(shown, enabled), Object.fromEntries(can.map(name => [name, () => {}])));
+    const app = await host.mountScreen(runtime, { version });
     await app.layout(node => node.type === "View" && node.props?.accessibilityRole === "tablist" && node.props.onLayout, 360, 68);
     await prepare?.(app, host.byTestID);
     return `<div class="bar">‹&nbsp; Moggcord Mobile</div><div class="root">${app.tree.map(node => html(node)).join("")}</div>`;

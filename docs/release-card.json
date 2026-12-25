@@ -1,11 +1,11 @@
 {
-  "version": "0.6.1",
-  "kind": "fix",
-  "headline": ["Platform Spoofer", "had to go."],
-  "text": "It told Discord you were on another device. That most likely got people signed out.",
+  "version": "0.6.2",
+  "kind": "new",
+  "headline": ["Share your", "setup."],
+  "text": "Show your plugins and settings in #configs. Others can use them with a button in the chat.",
   "facts": [
-    { "label": "Keep getting signed out?", "text": "Update, then sign in again" },
-    { "label": "Import won't finish?", "text": "It now tells you why" }
+    { "label": "No surprises", "text": "You see every change first" },
+    { "label": "Changed your mind?", "text": "Your old setup is saved" }
   ],
-  "screen": "home"
+  "screen": "share"
 }

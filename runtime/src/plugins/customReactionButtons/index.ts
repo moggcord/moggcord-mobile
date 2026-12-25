@@ -18,7 +18,7 @@ export default definePlugin({
     icon: "ReactionIcon",
     tags: ["Emotes", "Chat"],
     settings: {
-        emojis: { type: "string", label: tx("Emojis"), description: tx("Separated by spaces; custom emojis are written as <:name:id>"), default: "👍 😂 ❤️" },
+        emojis: { type: "string", label: tx("Emojis"), description: tx("Separated by spaces; custom emojis are written as <:name:id>"), default: "👍 😂 ❤️", shareable: true },
     },
     start({ store, cleanup }) {
         let removers: Array<() => void> = [];

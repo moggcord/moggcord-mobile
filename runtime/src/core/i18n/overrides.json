@@ -9757,37 +9757,6 @@
         "zh-CN": "邮箱和电话始终保密。编辑你的真实个人资料前,请先清除 Custom Profile,以免混入其中。",
         "zh-TW": "電子郵件和電話會保持私密。編輯你真正的個人檔案前,請先清除 Custom Profile,以免混入其中。"
     },
-    "Saving shares it in #profiles. Email and phone stay private.": {
-        "bg": "При запазване се споделя в #profiles. Имейлът и телефонът остават лични.",
-        "cs": "Uložením se sdílí v #profiles. E-mail a telefon zůstávají soukromé.",
-        "da": "Når du gemmer, deles den i #profiles. E-mail og telefon forbliver private.",
-        "de": "Beim Speichern wird es in #profiles geteilt. E-Mail und Telefonnummer bleiben privat.",
-        "el": "Με την αποθήκευση κοινοποιείται στο #profiles. Το email και το τηλέφωνο παραμένουν ιδιωτικά.",
-        "es": "Al guardarlo se comparte en #profiles. El correo y el teléfono siguen siendo privados.",
-        "fi": "Tallentaminen jakaa sen kanavalla #profiles. Sähköposti ja puhelinnumero pysyvät yksityisinä.",
-        "fr": "L'enregistrer le partage dans #profiles. L'e-mail et le téléphone restent privés.",
-        "hi": "सेव करने पर यह #profiles में शेयर हो जाती है। ईमेल और फ़ोन निजी रहते हैं।",
-        "hr": "Spremanjem se dijeli u #profiles. E-pošta i telefon ostaju privatni.",
-        "hu": "Mentéskor megosztjuk a #profiles csatornán. Az e-mail-cím és a telefonszám privát marad.",
-        "id": "Menyimpan akan membagikannya di #profiles. Email dan nomor telepon tetap pribadi.",
-        "it": "Salvandolo lo condividi in #profiles. Email e telefono restano privati.",
-        "ja": "保存すると#profilesで共有されます。メールアドレスと電話番号は非公開のままです。",
-        "ko": "저장하면 #profiles에 공유돼요. 이메일과 전화번호는 비공개로 유지돼요.",
-        "lt": "Išsaugojus juo dalijamasi #profiles. El. paštas ir telefonas lieka privatūs.",
-        "nl": "Opslaan deelt het in #profiles. E-mail en telefoon blijven privé.",
-        "no": "Når du lagrer, deles den i #profiles. E-post og telefon forblir private.",
-        "pl": "Zapisanie udostępnia go na #profiles. E-mail i telefon pozostają prywatne.",
-        "pt-BR": "Salvar compartilha no #profiles. E-mail e telefone continuam privados.",
-        "ro": "Salvarea îl partajează în #profiles. E-mailul și telefonul rămân private.",
-        "ru": "При сохранении он публикуется в #profiles. Почта и телефон остаются скрытыми.",
-        "sv-SE": "När du sparar delas den i #profiles. E-post och telefon förblir privata.",
-        "th": "การบันทึกจะแชร์ไปที่ #profiles อีเมลและเบอร์โทรจะเป็นข้อมูลส่วนตัวเสมอ",
-        "tr": "Kaydetmek onu #profiles kanalında paylaşır. E-posta ve telefon gizli kalır.",
-        "uk": "Під час збереження він публікується в #profiles. Пошта й телефон залишаються приватними.",
-        "vi": "Khi lưu, hồ sơ sẽ được chia sẻ trong #profiles. Email và số điện thoại vẫn được giữ riêng tư.",
-        "zh-CN": "保存后会分享到 #profiles。邮箱和电话始终保密。",
-        "zh-TW": "儲存後會分享到 #profiles。電子郵件和電話會保持私密。"
-    },
     "Share with Moggcord users on phone and PC. Long-pressing a shared post previews a profile or imports a config.": {
         "bg": "Споделяйте с потребители на Moggcord на телефон и компютър. Задържането на споделена публикация показва профил или внася конфигурация.",
         "cs": "Sdílej s uživateli Moggcordu na telefonu i PC. Podržením sdíleného příspěvku zobrazíš náhled profilu nebo importuješ konfiguraci.",
@@ -10043,15 +10012,12 @@
         "ru": "Скрыть текстовые варианты",
         "tr": "Metin seçeneklerini gizle"
     },
-    "Share your config or profile with other Moggcord users, or import a config.": {
-        "de": "Teile deine Config oder dein Profil mit anderen Moggcord-Nutzern oder importiere eine Config.",
-        "fr": "Partagez votre config ou votre profil avec d'autres utilisateurs de Moggcord, ou importez une config.",
-        "es": "Comparte tu config o tu perfil con otros usuarios de Moggcord, o importa una config.",
-        "ru": "Поделитесь своим конфигом или профилем с другими пользователями Moggcord или импортируйте конфиг.",
-        "tr": "Yapılandırmanı veya profilini diğer Moggcord kullanıcılarıyla paylaş ya da bir yapılandırma içe aktar."
-    },
     "Share & import": {
-        "de": "Teilen & Importieren"
+        "de": "Teilen & Importieren",
+        "es": "Compartir e importar",
+        "fr": "Partager et importer",
+        "ru": "Обмен и импорт",
+        "tr": "Paylaş ve içe aktar"
     },
     "Long-press to copy or preview it.": {
         "bg": "Задръжте, за да го копирате или прегледате.",
@@ -11895,5 +11861,573 @@
         "ru": "Телефон не успел сохранить настройки. Перезапустите Discord и попробуйте ещё раз.",
         "es": "Tu teléfono no guardó los ajustes a tiempo. Reinicia Discord e inténtalo de nuevo.",
         "fr": "Votre téléphone n'a pas enregistré les paramètres à temps. Redémarrez Discord, puis réessayez."
+    },
+    "Show others your setup in #configs on the Moggcord server, or pick one up there.": {
+        "de": "Zeig anderen dein Setup in #configs auf dem Moggcord-Server oder hol dir dort eins.",
+        "es": "Muestra tu config en #configs del servidor de Moggcord o llévate una de allí.",
+        "fr": "Montrez votre config dans #configs sur le serveur Moggcord, ou prenez-en une là-bas.",
+        "ru": "Покажите свой конфиг в #configs на сервере Moggcord или возьмите там чужой.",
+        "tr": "Yapılandırmanı Moggcord sunucusundaki #configs kanalında göster ya da oradan birini al."
+    },
+    "Share my config": {
+        "es": "Compartir mi config",
+        "fr": "Partager ma config",
+        "ru": "Поделиться конфигом",
+        "tr": "Yapılandırmamı paylaş"
+    },
+    "Browse configs": {
+        "de": "Configs ansehen",
+        "es": "Ver configs",
+        "fr": "Voir les configs",
+        "ru": "Смотреть конфиги",
+        "tr": "Yapılandırmalara bak"
+    },
+    "Import a config": {
+        "es": "Importar una config",
+        "fr": "Importer une config",
+        "ru": "Импортировать конфиг",
+        "tr": "Yapılandırma içe aktar"
+    },
+    "From copied text or a file": {
+        "de": "Aus kopiertem Text oder einer Datei",
+        "es": "De texto copiado o un archivo",
+        "fr": "Depuis un texte copié ou un fichier",
+        "ru": "Из скопированного текста или файла",
+        "tr": "Kopyalanan metinden veya dosyadan"
+    },
+    "Copy or save my config": {
+        "de": "Config kopieren oder speichern",
+        "es": "Copiar o guardar mi config",
+        "fr": "Copier ou enregistrer ma config",
+        "ru": "Скопировать или сохранить конфиг",
+        "tr": "Yapılandırmamı kopyala veya kaydet"
+    },
+    "To send it to a friend or keep it": {
+        "es": "Para enviarla a un amigo o guardarla",
+        "fr": "Pour l'envoyer à un ami ou la garder",
+        "ru": "Чтобы отправить другу или сохранить",
+        "tr": "Arkadaşına göndermek veya saklamak için"
+    },
+    "Share my Custom Profile": {
+        "es": "Compartir mi Custom Profile",
+        "fr": "Partager mon Custom Profile",
+        "ru": "Поделиться Custom Profile",
+        "tr": "Custom Profile'ımı paylaş"
+    },
+    "In #profiles, without email and phone": {
+        "de": "In #profiles, ohne E-Mail und Telefonnummer",
+        "es": "En #profiles, sin correo ni teléfono",
+        "fr": "Dans #profiles, sans e-mail ni téléphone",
+        "ru": "В #profiles, без почты и телефона",
+        "tr": "#profiles kanalında, e-posta ve telefon olmadan"
+    },
+    "Join the Moggcord server first": {
+        "de": "Tritt zuerst dem Moggcord-Server bei",
+        "es": "Únete primero al servidor de Moggcord",
+        "fr": "Rejoignez d'abord le serveur Moggcord",
+        "ru": "Сначала вступите на сервер Moggcord",
+        "tr": "Önce Moggcord sunucusuna katıl"
+    },
+    "Join server": {
+        "es": "Unirse al servidor",
+        "fr": "Rejoindre le serveur",
+        "ru": "Вступить",
+        "tr": "Sunucuya katıl"
+    },
+    "Shares are posted in the Moggcord server. Join it, then share again.": {
+        "de": "Geteilt wird auf dem Moggcord-Server. Tritt ihm bei und teile dann noch einmal.",
+        "es": "Lo que compartes se publica en el servidor de Moggcord. Únete y vuelve a compartir.",
+        "fr": "Les partages sont publiés sur le serveur Moggcord. Rejoignez-le, puis partagez de nouveau.",
+        "ru": "Всё, чем делятся, публикуется на сервере Moggcord. Вступите и поделитесь ещё раз.",
+        "tr": "Paylaşımlar Moggcord sunucusunda yayımlanır. Katıl, sonra yeniden paylaş."
+    },
+    "Configs are shared in the Moggcord server. Join it, then try again.": {
+        "de": "Configs werden auf dem Moggcord-Server geteilt. Tritt ihm bei und versuch es dann noch einmal.",
+        "es": "Las configs se comparten en el servidor de Moggcord. Únete y vuelve a intentarlo.",
+        "fr": "Les configs sont partagées sur le serveur Moggcord. Rejoignez-le, puis réessayez.",
+        "ru": "Конфигами делятся на сервере Moggcord. Вступите и попробуйте ещё раз.",
+        "tr": "Yapılandırmalar Moggcord sunucusunda paylaşılır. Katıl, sonra yeniden dene."
+    },
+    "You can't open #configs yet. The Moggcord server may want you to finish joining first.": {
+        "de": "Du kannst #configs noch nicht öffnen. Vielleicht musst du den Beitritt zum Moggcord-Server erst abschließen.",
+        "es": "Aún no puedes abrir #configs. Puede que antes tengas que terminar de unirte al servidor de Moggcord.",
+        "fr": "Vous ne pouvez pas encore ouvrir #configs. Il faut peut-être d'abord finir de rejoindre le serveur Moggcord.",
+        "ru": "Пока нельзя открыть #configs. Возможно, сначала нужно завершить вступление на сервер Moggcord.",
+        "tr": "#configs kanalını henüz açamıyorsun. Önce Moggcord sunucusuna katılmayı tamamlaman gerekebilir."
+    },
+    "You can't post in #{channel}": {
+        "de": "Du kannst in #{channel} nichts posten",
+        "es": "No puedes publicar en #{channel}",
+        "fr": "Vous ne pouvez pas publier dans #{channel}",
+        "ru": "Вы не можете писать в #{channel}",
+        "tr": "#{channel} kanalında paylaşım yapamazsın"
+    },
+    "You can post in #{channel} again in {count} minutes.": {
+        "de": "In #{channel} kannst du in {count} Minuten wieder posten.",
+        "es": "Podrás publicar de nuevo en #{channel} en {count} minutos.",
+        "fr": "Vous pourrez de nouveau publier dans #{channel} dans {count} minutes.",
+        "ru": "Снова написать в #{channel} можно через {count} мин.",
+        "tr": "#{channel} kanalında {count} dakika sonra yeniden paylaşabilirsin."
+    },
+    "You can post in #{channel} again in {count} seconds.": {
+        "de": "In #{channel} kannst du in {count} Sekunden wieder posten.",
+        "es": "Podrás publicar de nuevo en #{channel} en {count} segundos.",
+        "fr": "Vous pourrez de nouveau publier dans #{channel} dans {count} secondes.",
+        "ru": "Снова написать в #{channel} можно через {count} с.",
+        "tr": "#{channel} kanalında {count} saniye sonra yeniden paylaşabilirsin."
+    },
+    "Shared in #{channel}": {
+        "de": "In #{channel} geteilt",
+        "es": "Compartido en #{channel}",
+        "fr": "Partagé dans #{channel}",
+        "ru": "Опубликовано в #{channel}",
+        "tr": "#{channel} kanalında paylaşıldı"
+    },
+    "Share in #{channel}?": {
+        "de": "In #{channel} teilen?",
+        "es": "¿Compartir en #{channel}?",
+        "fr": "Partager dans #{channel} ?",
+        "ru": "Опубликовать в #{channel}?",
+        "tr": "#{channel} kanalında paylaşılsın mı?"
+    },
+    "Settings are left out because the message would be too long.": {
+        "es": "Los ajustes no se incluyen porque el mensaje sería demasiado largo.",
+        "fr": "Les paramètres sont laissés de côté, car le message serait trop long.",
+        "ru": "Настройки не включены, иначе сообщение было бы слишком длинным.",
+        "tr": "Mesaj çok uzun olacağı için ayarlar eklenmedi."
+    },
+    "Turn on some plugins first": {
+        "es": "Activa primero algunos plugins",
+        "fr": "Activez d'abord quelques plugins",
+        "ru": "Сначала включите несколько плагинов",
+        "tr": "Önce birkaç eklenti aç"
+    },
+    "Name your config": {
+        "es": "Ponle nombre a tu config",
+        "fr": "Donnez un nom à votre config",
+        "ru": "Назовите свой конфиг",
+        "tr": "Yapılandırmana ad ver"
+    },
+    "Everyone in #configs sees this name.": {
+        "es": "Todos en #configs ven este nombre.",
+        "fr": "Tout le monde voit ce nom dans #configs.",
+        "ru": "Это название видят все в #configs.",
+        "tr": "Bu adı #configs kanalındaki herkes görür."
+    },
+    "My daily setup": {
+        "es": "Mi config de diario",
+        "fr": "Ma config de tous les jours",
+        "ru": "Мой конфиг на каждый день",
+        "tr": "Günlük kurulumum"
+    },
+    "Next": {
+        "es": "Siguiente",
+        "fr": "Suivant",
+        "ru": "Далее",
+        "tr": "İleri"
+    },
+    "Save a file": {
+        "de": "Als Datei speichern",
+        "es": "Guardar un archivo",
+        "fr": "Enregistrer un fichier",
+        "ru": "Сохранить файл",
+        "tr": "Dosya olarak kaydet"
+    },
+    "With the settings of every plugin": {
+        "de": "Mit den Einstellungen aller Plugins",
+        "es": "Con los ajustes de todos los plugins",
+        "fr": "Avec les paramètres de tous les plugins",
+        "ru": "С настройками всех плагинов",
+        "tr": "Tüm eklentilerin ayarlarıyla"
+    },
+    "Copy the text": {
+        "de": "Text kopieren",
+        "es": "Copiar el texto",
+        "fr": "Copier le texte",
+        "ru": "Скопировать текст",
+        "tr": "Metni kopyala"
+    },
+    "To paste in any chat": {
+        "de": "Zum Einfügen in jeden Chat",
+        "es": "Para pegarla en cualquier chat",
+        "fr": "À coller dans n'importe quelle discussion",
+        "ru": "Чтобы вставить в любой чат",
+        "tr": "Herhangi bir sohbete yapıştırmak için"
+    },
+    "My config": {
+        "es": "Mi config",
+        "fr": "Ma config",
+        "ru": "Мой конфиг",
+        "tr": "Yapılandırmam"
+    },
+    "Config saved": {
+        "de": "Config gespeichert",
+        "es": "Config guardada",
+        "fr": "Config enregistrée",
+        "ru": "Конфиг сохранён",
+        "tr": "Yapılandırma kaydedildi"
+    },
+    "Copied without settings, which don't fit in one message. Save a file to keep them.": {
+        "de": "Ohne Einstellungen kopiert, sie passen nicht in eine Nachricht. Als Datei bleiben sie dabei.",
+        "es": "Copiada sin los ajustes, que no caben en un mensaje. Guarda un archivo para conservarlos.",
+        "fr": "Copiée sans les paramètres, qui ne tiennent pas dans un message. Enregistrez un fichier pour les garder.",
+        "ru": "Скопировано без настроек: они не помещаются в одно сообщение. С ними конфиг можно сохранить в файл.",
+        "tr": "Ayarlar tek mesaja sığmadığı için onlarsız kopyalandı. Ayarlarla birlikte saklamak için dosya olarak kaydet."
+    },
+    "Config copied. Paste it in any chat or send it to a friend.": {
+        "es": "Config copiada. Pégala en cualquier chat o envíasela a un amigo.",
+        "fr": "Config copiée. Collez-la dans une discussion ou envoyez-la à un ami.",
+        "ru": "Конфиг скопирован. Вставьте его в любой чат или отправьте другу.",
+        "tr": "Yapılandırma kopyalandı. Herhangi bir sohbete yapıştır veya arkadaşına gönder."
+    },
+    "This config doesn't turn on any plugins this app has": {
+        "es": "Esta config no activa ningún plugin que tenga esta app",
+        "fr": "Cette config n'active aucun plugin présent dans cette app",
+        "ru": "Этот конфиг не включает ни одного плагина, который есть в этом приложении",
+        "tr": "Bu yapılandırma, bu uygulamadaki hiçbir eklentiyi açmıyor"
+    },
+    "Config applied": {
+        "de": "Config übernommen",
+        "es": "Config aplicada",
+        "fr": "Config appliquée",
+        "ru": "Конфиг применён",
+        "tr": "Yapılandırma uygulandı"
+    },
+    "Restart Discord to use the new plugins and settings.": {
+        "es": "Reinicia Discord para usar los nuevos plugins y ajustes.",
+        "fr": "Redémarrez Discord pour utiliser les nouveaux plugins et paramètres.",
+        "ru": "Перезапустите Discord, чтобы новые плагины и настройки заработали.",
+        "tr": "Yeni eklentileri ve ayarları kullanmak için Discord'u yeniden başlat."
+    },
+    "Some plugins couldn't be turned on. Restart Discord to use the rest.": {
+        "es": "No se pudieron activar algunos plugins. Reinicia Discord para usar el resto.",
+        "fr": "Certains plugins n'ont pas pu être activés. Redémarrez Discord pour utiliser les autres.",
+        "ru": "Некоторые плагины не удалось включить. Перезапустите Discord, чтобы остальные заработали.",
+        "tr": "Bazı eklentiler açılamadı. Diğerlerini kullanmak için Discord'u yeniden başlat."
+    },
+    "Use {name}?": {
+        "de": "{name} nutzen?",
+        "es": "¿Usar {name}?",
+        "fr": "Utiliser {name} ?",
+        "ru": "Использовать {name}?",
+        "tr": "{name} kullanılsın mı?"
+    },
+    "Use this config?": {
+        "de": "Diese Config nutzen?",
+        "es": "¿Usar esta config?",
+        "fr": "Utiliser cette config ?",
+        "ru": "Использовать этот конфиг?",
+        "tr": "Bu yapılandırma kullanılsın mı?"
+    },
+    "Your current setup is saved first. You can go back to it with Earlier settings in Moggcord's settings.": {
+        "de": "Dein jetziges Setup wird vorher gesichert. Zurück kommst du mit „Frühere Einstellungen“ in den Moggcord-Einstellungen.",
+        "es": "Antes se guarda tu config actual. Puedes volver a ella con «Ajustes anteriores» en los ajustes de Moggcord.",
+        "fr": "Votre config actuelle est d'abord enregistrée. Vous pouvez y revenir avec « Paramètres précédents » dans les paramètres de Moggcord.",
+        "ru": "Сначала сохраняется ваш текущий конфиг. Вернуться к нему можно через «Прежние настройки» в настройках Moggcord.",
+        "tr": "Önce şu anki kurulumun kaydedilir. Moggcord ayarlarındaki \"Önceki ayarlar\" ile geri dönebilirsin."
+    },
+    "Turns on": {
+        "de": "Schaltet ein",
+        "es": "Activa",
+        "fr": "Active",
+        "ru": "Включает",
+        "tr": "Açılacaklar"
+    },
+    "Discord can suspend accounts for these": {
+        "de": "Dafür kann Discord Accounts sperren",
+        "es": "Discord puede suspender cuentas por estos",
+        "fr": "Discord peut suspendre des comptes pour ceux-ci",
+        "ru": "За эти Discord может заблокировать аккаунт",
+        "tr": "Discord bunlar için hesapları askıya alabilir"
+    },
+    "Changes settings of": {
+        "de": "Ändert Einstellungen von",
+        "es": "Cambia los ajustes de",
+        "fr": "Modifie les paramètres de",
+        "ru": "Меняет настройки плагинов",
+        "tr": "Ayarları değişecekler"
+    },
+    "On now, but not in it": {
+        "de": "Bei dir an, aber nicht dabei",
+        "es": "Activos ahora, pero no incluidos",
+        "fr": "Actifs maintenant, mais pas inclus",
+        "ru": "Сейчас включены, но в конфиге их нет",
+        "tr": "Şu an açık ama içinde yok"
+    },
+    "Not in your Moggcord": {
+        "de": "Gibt es in deinem Moggcord nicht",
+        "es": "No están en tu Moggcord",
+        "fr": "Absents de votre Moggcord",
+        "ru": "Нет в вашем Moggcord",
+        "tr": "Senin Moggcord'unda yok"
+    },
+    "Only in a newer Moggcord": {
+        "de": "Gibt es erst in einem neueren Moggcord",
+        "es": "Solo en un Moggcord más nuevo",
+        "fr": "Seulement dans un Moggcord plus récent",
+        "ru": "Только в более новом Moggcord",
+        "tr": "Yalnızca daha yeni bir Moggcord'da"
+    },
+    "Add to my setup": {
+        "de": "Zu meinem Setup dazunehmen",
+        "es": "Añadir a mi config",
+        "fr": "Ajouter à ma config",
+        "ru": "Добавить к моему конфигу",
+        "tr": "Kurulumuma ekle"
+    },
+    "Use this config": {
+        "de": "Diese Config nutzen",
+        "es": "Usar esta config",
+        "fr": "Utiliser cette config",
+        "ru": "Использовать этот конфиг",
+        "tr": "Bu yapılandırmayı kullan"
+    },
+    "Use only this (turns off {count})": {
+        "de": "Nur diese nutzen (schaltet {count} aus)",
+        "es": "Usar solo esta (desactiva {count})",
+        "fr": "N'utiliser que celle-ci (en désactive {count})",
+        "ru": "Только этот (выключит {count})",
+        "tr": "Yalnızca bunu kullan ({count} eklenti kapanır)"
+    },
+    "You already use this setup": {
+        "de": "Du nutzt dieses Setup schon",
+        "es": "Ya usas esta config",
+        "fr": "Vous utilisez déjà cette config",
+        "ru": "Вы уже используете этот конфиг",
+        "tr": "Bu kurulumu zaten kullanıyorsun"
+    },
+    "This isn't a Moggcord config": {
+        "es": "Esto no es una config de Moggcord",
+        "fr": "Ce n'est pas une config Moggcord",
+        "ru": "Это не конфиг Moggcord",
+        "tr": "Bu bir Moggcord yapılandırması değil"
+    },
+    "The config couldn't be loaded. Check your connection, then try again.": {
+        "de": "Die Config konnte nicht geladen werden. Prüf deine Verbindung und versuch es dann noch einmal.",
+        "es": "No se pudo cargar la config. Comprueba tu conexión e inténtalo de nuevo.",
+        "fr": "Impossible de charger la config. Vérifiez votre connexion, puis réessayez.",
+        "ru": "Не удалось загрузить конфиг. Проверьте подключение и попробуйте ещё раз.",
+        "tr": "Yapılandırma yüklenemedi. Bağlantını kontrol et, sonra yeniden dene."
+    },
+    "Paste a config someone shared. You see what it changes before anything happens.": {
+        "es": "Pega una config que alguien compartió. Verás qué cambia antes de que pase nada.",
+        "fr": "Collez une config partagée. Vous voyez ce qu'elle change avant que quoi que ce soit ne se passe.",
+        "ru": "Вставьте чужой конфиг. Вы увидите, что он изменит, прежде чем что-либо произойдёт.",
+        "tr": "Birinin paylaştığı yapılandırmayı yapıştır. Bir şey olmadan önce neyi değiştirdiğini görürsün."
+    },
+    "This config is for Moggcord on PC, so it can't be used on a phone.": {
+        "de": "Diese Config ist für Moggcord am PC und geht auf dem Handy nicht.",
+        "es": "Esta config es para Moggcord en PC, así que no sirve en el teléfono.",
+        "fr": "Cette config est pour Moggcord sur PC et ne fonctionne pas sur téléphone.",
+        "ru": "Этот конфиг для Moggcord на ПК, на телефоне он не подходит.",
+        "tr": "Bu yapılandırma PC'deki Moggcord için, telefonda kullanılamaz."
+    },
+    "This config is from a newer Moggcord. Update Moggcord, then try again.": {
+        "de": "Diese Config ist aus einem neueren Moggcord. Aktualisiere Moggcord und versuch es dann noch einmal.",
+        "es": "Esta config es de un Moggcord más nuevo. Actualiza Moggcord e inténtalo de nuevo.",
+        "fr": "Cette config vient d'un Moggcord plus récent. Mettez Moggcord à jour, puis réessayez.",
+        "ru": "Этот конфиг из более новой версии Moggcord. Обновите Moggcord и попробуйте ещё раз.",
+        "tr": "Bu yapılandırma daha yeni bir Moggcord'dan. Moggcord'u güncelle, sonra yeniden dene."
+    },
+    "Before using a config": {
+        "de": "Vor dem Nutzen einer Config",
+        "es": "Antes de usar una config",
+        "fr": "Avant d'utiliser une config",
+        "ru": "Перед применением конфига",
+        "tr": "Yapılandırma kullanılmadan önce"
+    },
+    "Custom Last.fm API key. Not required but highly recommended to avoid rate limiting with our shared key": {
+        "bg": "Персонализиран Last.fm API ключ. Не е задължителен, но е силно препоръчителен, за да се избегне ограничаването на заявките при споделения ни ключ",
+        "cs": "Vlastní klíč API Last.fm. Není povinný, ale důrazně doporučený, aby se předešlo omezení rychlosti u našeho sdíleného klíče",
+        "da": "Brugerdefineret Last.fm API-nøgle. Ikke påkrævet, men stærkt anbefalet for at undgå ratebegrænsning med vores delte nøgle",
+        "de": "Eigener Last.fm-API-Schlüssel. Nicht erforderlich, aber sehr empfohlen, um Rate Limits mit unserem gemeinsamen Schlüssel zu vermeiden",
+        "el": "Προσαρμοσμένο κλειδί API Last.fm. Δεν είναι απαραίτητο αλλά συνιστάται ιδιαίτερα για αποφυγή ορίου ρυθμού με το κοινό μας κλειδί",
+        "fi": "Mukautettu Last.fm API -avain. Ei pakollinen, mutta erittäin suositeltava, jotta vältetään nopeusrajoitukset jaetulla avaimellamme",
+        "hi": "कस्टम Last.fm API key। ज़रूरी नहीं, लेकिन हमारी साझा key के साथ रेट लिमिट से बचने के लिए बहुत सुझाया जाता है",
+        "hr": "Prilagođeni Last.fm API ključ. Nije obavezan, ali se jako preporučuje radi izbjegavanja ograničenja brzine s našim zajedničkim ključem",
+        "hu": "Egyéni Last.fm API-kulcs. Nem kötelező, de erősen ajánlott, hogy elkerüld a sebességkorlátozást a megosztott kulcsunkkal",
+        "id": "Kunci API Last.fm kustom. Tidak wajib tetapi sangat disarankan untuk menghindari pembatasan laju dengan kunci bersama kami",
+        "it": "Chiave API Last.fm personalizzata. Non obbligatoria ma consigliata per evitare i limiti di frequenza con la nostra chiave condivisa",
+        "ja": "カスタムのLast.fm APIキー。必須ではありませんが、共有キーによるレート制限を避けるために強く推奨します",
+        "ko": "사용자 지정 Last.fm API 키입니다. 필수는 아니지만 공유 키의 속도 제한을 피하려면 사용을 강력히 권장합니다.",
+        "lt": "Pasirinktinis Last.fm API raktas. Nebūtinas, bet labai rekomenduojamas, kad išvengtum užklausų ribojimo su mūsų bendru raktu",
+        "nl": "Eigen Last.fm API-sleutel. Niet vereist, maar sterk aanbevolen om ratelimiting met onze gedeelde sleutel te voorkomen",
+        "no": "Egendefinert Last.fm API-nøkkel. Ikke påkrevd, men sterkt anbefalt for å unngå ratebegrensning med vår delte nøkkel",
+        "pl": "Własny klucz API Last.fm. Niewymagany, ale zdecydowanie zalecany, aby uniknąć limitów przy naszym wspólnym kluczu",
+        "pt-BR": "Chave de API personalizada do Last.fm. Não é obrigatória, mas é altamente recomendada para evitar limites de requisições com nossa chave compartilhada",
+        "ro": "Cheie API Last.fm personalizată. Nu este obligatorie, dar este foarte recomandată pentru a evita limitarea ratei cu cheia noastră comună",
+        "sv-SE": "Egen Last.fm API-nyckel. Behövs inte men rekommenderas starkt för att undvika hastighetsbegränsning med vår delade nyckel",
+        "th": "คีย์ Last.fm API ที่กำหนดเอง ไม่จำเป็นแต่แนะนำอย่างยิ่งเพื่อหลีกเลี่ยงการจำกัดอัตราจากคีย์ที่ใช้ร่วมกัน",
+        "uk": "Власний ключ API Last.fm. Не обов'язковий, але дуже рекомендований, щоб уникнути обмежень частоти запитів зі спільним ключем",
+        "vi": "Khóa API Last.fm tùy chỉnh. Không bắt buộc nhưng rất khuyến nghị để tránh giới hạn tốc độ với khóa dùng chung của chúng tôi",
+        "zh-CN": "自定义 Last.fm API 密钥。非必填，但强烈建议填写，以避免共用密钥导致的速率限制",
+        "zh-TW": "自訂 Last.fm API 金鑰。非必要，但強烈建議使用，以避免共用金鑰遭到速率限制"
+    },
+    "Desktop": {
+        "bg": "Десктоп",
+        "cs": "Počítač",
+        "el": "Υπολογιστής",
+        "fi": "Työpöytä",
+        "hi": "डेस्कटॉप",
+        "hr": "Računalo",
+        "hu": "Asztali",
+        "ja": "デスクトップ",
+        "ko": "데스크톱",
+        "lt": "Kompiuteris",
+        "no": "Skrivebord",
+        "pl": "Komputer",
+        "sv-SE": "Dator",
+        "th": "เดสก์ท็อป",
+        "uk": "Комп'ютер",
+        "zh-CN": "桌面端",
+        "zh-TW": "桌面版"
+    },
+    "Hide Last.fm presence if spotify is running": {
+        "bg": "Скривай присъствието от Last.fm, ако Spotify работи",
+        "cs": "Skrýt presence Last.fm, pokud běží Spotify",
+        "da": "Skjul Last.fm-presence, hvis Spotify kører",
+        "de": "Last.fm-Präsenz ausblenden, wenn Spotify läuft",
+        "el": "Απόκρυψη της παρουσίας Last.fm αν τρέχει το Spotify",
+        "fi": "Piilota Last.fm-läsnäolo, jos Spotify on käynnissä",
+        "hi": "Spotify चल रहा हो तो Last.fm प्रेज़ेंस छिपाएं",
+        "hr": "Sakrij Last.fm prisutnost ako je Spotify pokrenut",
+        "hu": "A Last.fm jelenlét elrejtése, ha fut a Spotify",
+        "id": "Sembunyikan presence Last.fm jika Spotify berjalan",
+        "it": "Nascondi la presenza di Last.fm se Spotify è in esecuzione",
+        "ja": "Spotifyが起動しているときはLast.fmのプレゼンスを非表示にする",
+        "ko": "Spotify가 실행 중이면 Last.fm 활동 상태 숨기기",
+        "lt": "Slėpti Last.fm presence, jei veikia Spotify",
+        "nl": "Verberg Last.fm-presence als Spotify actief is",
+        "no": "Skjul Last.fm-presence hvis Spotify kjører",
+        "pl": "Ukryj status Last.fm, jeśli działa Spotify",
+        "pt-BR": "Ocultar a presença do Last.fm se o Spotify estiver aberto",
+        "ro": "Ascunde prezența Last.fm dacă Spotify rulează",
+        "sv-SE": "Dölj Last.fm-närvaro om Spotify körs",
+        "th": "ซ่อนการแสดงตน Last.fm หาก Spotify กำลังทำงานอยู่",
+        "uk": "Приховувати присутність Last.fm, якщо запущено Spotify",
+        "vi": "Ẩn hiện diện Last.fm nếu spotify đang chạy",
+        "zh-CN": "如果 Spotify 正在运行，则隐藏 Last.fm 状态",
+        "zh-TW": "Spotify 執行中時隱藏 Last.fm 狀態顯示"
+    },
+    "Ignore all listening activities (These are usually spotify activities)": {
+        "bg": "Игнорирай всички активности на слушане (обикновено активности от Spotify)",
+        "cs": "Ignorovat všechny aktivity poslechu (obvykle aktivity Spotify)",
+        "da": "Ignorer alle lytteaktiviteter (det er normalt Spotify-aktiviteter)",
+        "de": "Alle Hör-Aktivitäten ignorieren (das sind meist Spotify-Aktivitäten)",
+        "el": "Αγνόηση όλων των δραστηριοτήτων ακρόασης (συνήθως είναι δραστηριότητες spotify)",
+        "es": "Ignorar todas las actividades de escucha (normalmente son actividades de Spotify)",
+        "fi": "Ohita kaikki kuunteluaktiviteetit (yleensä Spotify-toimintoja)",
+        "fr": "Ignorer toutes les activités d'écoute (ce sont généralement des activités Spotify)",
+        "hi": "सभी सुनने वाली एक्टिविटी अनदेखी करें (ये आम तौर पर spotify एक्टिविटी होती हैं)",
+        "hr": "Ignoriraj sve aktivnosti slušanja (to su obično Spotify aktivnosti)",
+        "hu": "Az összes hallgatási tevékenység figyelmen kívül hagyása (ezek általában Spotify-tevékenységek)",
+        "id": "Abaikan semua aktivitas mendengarkan (biasanya aktivitas Spotify)",
+        "it": "Ignora tutte le attività di ascolto (di solito sono attività di Spotify)",
+        "ja": "聴いているアクティビティをすべて無視する(通常はSpotifyのアクティビティ)",
+        "ko": "모든 듣는 중 활동 무시(보통 Spotify 활동입니다)",
+        "lt": "Ignoruoti visas klausymo veiklas (paprastai tai Spotify veiklos)",
+        "nl": "Alle luisteractiviteiten negeren (dit zijn meestal Spotify-activiteiten)",
+        "no": "Ignorer alle lytteaktiviteter (vanligvis Spotify-aktiviteter)",
+        "pl": "Ignoruj wszystkie aktywności słuchania (zwykle są to aktywności Spotify)",
+        "pt-BR": "Ignorar todas as atividades de escuta (normalmente são atividades do Spotify)",
+        "ro": "Ignoră toate activitățile de ascultare (de obicei sunt activități Spotify)",
+        "ru": "Игнорировать все активности прослушивания (обычно это активности Spotify)",
+        "sv-SE": "Ignorera alla lyssnaraktiviteter (det här är oftast Spotify-aktiviteter)",
+        "th": "เพิกเฉยกิจกรรมกำลังฟังทั้งหมด (ปกติเป็นกิจกรรม Spotify)",
+        "tr": "Tüm dinleme etkinliklerini yok say (bunlar genelde Spotify etkinlikleridir)",
+        "uk": "Ігнорувати всі активності прослуховування (зазвичай це активності Spotify)",
+        "vi": "Bỏ qua tất cả hoạt động nghe (thường là hoạt động spotify)",
+        "zh-CN": "忽略所有正在听的活动（通常是 Spotify 活动）",
+        "zh-TW": "忽略所有聆聽活動（通常是 Spotify 活動）"
+    },
+    "Last.fm username": {
+        "bg": "Потребителско име в Last.fm",
+        "cs": "Uživatelské jméno na Last.fm",
+        "da": "Last.fm-brugernavn",
+        "de": "Last.fm-Nutzername",
+        "el": "Όνομα χρήστη Last.fm",
+        "fi": "Last.fm-käyttäjänimi",
+        "hi": "Last.fm यूज़रनेम",
+        "hr": "Last.fm korisničko ime",
+        "hu": "Last.fm felhasználónév",
+        "id": "Nama pengguna Last.fm",
+        "it": "Nome utente di Last.fm",
+        "ja": "Last.fmのユーザー名",
+        "ko": "Last.fm 유저 이름",
+        "lt": "Last.fm naudotojo vardas",
+        "nl": "Last.fm-gebruikersnaam",
+        "no": "Last.fm-brukernavn",
+        "pl": "Nazwa użytkownika Last.fm",
+        "pt-BR": "Nome de usuário do Last.fm",
+        "ro": "Nume de utilizator Last.fm",
+        "sv-SE": "Last.fm-användarnamn",
+        "th": "ชื่อผู้ใช้ Last.fm",
+        "uk": "Ім'я користувача Last.fm",
+        "vi": "Tên người dùng Last.fm",
+        "zh-CN": "Last.fm 用户名",
+        "zh-TW": "Last.fm 使用者名稱"
+    },
+    "Show the Last.fm logo by the album cover": {
+        "bg": "Показвай логото на Last.fm до обложката на албума",
+        "cs": "Zobrazit logo Last.fm u obalu alba",
+        "da": "Vis Last.fm-logoet ved albumcoveret",
+        "de": "Das Last.fm-Logo am Albumcover anzeigen",
+        "el": "Εμφάνιση του λογότυπου Last.fm δίπλα στο εξώφυλλο του άλμπουμ",
+        "fi": "Näytä Last.fm-logo albumin kannen vieressä",
+        "hi": "एल्बम कवर के पास Last.fm लोगो दिखाएं",
+        "hr": "Prikaži Last.fm logotip uz naslovnicu albuma",
+        "hu": "A Last.fm logó megjelenítése az albumborító mellett",
+        "id": "Tampilkan logo Last.fm di samping sampul album",
+        "it": "Mostra il logo di Last.fm vicino alla copertina dell'album",
+        "ja": "アルバムカバーの横にLast.fmのロゴを表示する",
+        "ko": "앨범 커버 옆에 Last.fm 로고 표시",
+        "lt": "Rodyti Last.fm logotipą prie albumo viršelio",
+        "nl": "Toon het Last.fm-logo bij de albumcover",
+        "no": "Vis Last.fm-logoen ved albumomslaget",
+        "pl": "Pokaż logo Last.fm przy okładce albumu",
+        "pt-BR": "Mostrar o logo do Last.fm junto à capa do álbum",
+        "ro": "Afișează logoul Last.fm lângă coperta albumului",
+        "sv-SE": "Visa Last.fm-logotypen vid albumomslaget",
+        "th": "แสดงโลโก้ Last.fm ข้างภาพปกอัลบั้ม",
+        "uk": "Показувати логотип Last.fm біля обкладинки альбому",
+        "vi": "Hiện logo Last.fm cạnh ảnh bìa album",
+        "zh-CN": "在专辑封面旁显示 Last.fm 标志",
+        "zh-TW": "在專輯封面旁顯示 Last.fm 標誌"
+    },
+    "Web": {
+        "bg": "Уеб",
+        "hi": "वेब",
+        "ko": "웹",
+        "lt": "Žiniatinklis",
+        "pl": "Przeglądarka",
+        "sv-SE": "Webb",
+        "th": "เว็บ",
+        "uk": "Веб",
+        "zh-CN": "网页端",
+        "zh-TW": "網頁版"
+    },
+    "VR": {
+        "pt-BR": "RV"
+    },
+    "Copied, but it's too long for one message. Save a file to send it.": {
+        "de": "Kopiert, aber zu lang für eine Nachricht. Speichere eine Datei, um sie zu verschicken.",
+        "es": "Copiada, pero es demasiado larga para un mensaje. Guarda un archivo para enviarla.",
+        "fr": "Copiée, mais trop longue pour un message. Enregistrez un fichier pour l'envoyer.",
+        "ru": "Скопировано, но для одного сообщения слишком длинно. Сохраните файл, чтобы отправить.",
+        "tr": "Kopyalandı ama tek mesaj için çok uzun. Göndermek için dosya olarak kaydet."
+    },
+    "Your config is too long for one message, and #{channel} doesn't take files": {
+        "de": "Deine Config ist zu lang für eine Nachricht, und #{channel} nimmt keine Dateien an",
+        "es": "Tu config es demasiado larga para un mensaje y #{channel} no admite archivos",
+        "fr": "Votre config est trop longue pour un message, et #{channel} n'accepte pas les fichiers",
+        "ru": "Конфиг слишком длинный для одного сообщения, а в #{channel} нельзя отправлять файлы",
+        "tr": "Yapılandırman tek mesaj için çok uzun ve #{channel} dosya kabul etmiyor"
+    },
+    "This is posted from your account, and everyone in the Moggcord server can see it. Lists, keys and private text, like blocked words, stay on your phone.": {
+        "de": "Das wird von deinem Account gepostet und ist für alle auf dem Moggcord-Server sichtbar. Listen, Schlüssel und private Texte wie gesperrte Wörter bleiben auf deinem Handy.",
+        "es": "Se publica desde tu cuenta y lo ve todo el servidor de Moggcord. Las listas, las claves y los textos privados, como las palabras bloqueadas, se quedan en tu teléfono.",
+        "fr": "C'est publié depuis votre compte et visible par tout le serveur Moggcord. Les listes, les clés et les textes privés, comme les mots bloqués, restent sur votre téléphone.",
+        "ru": "Это публикуется от вашего аккаунта, и это видят все на сервере Moggcord. Списки, ключи и личные тексты, например заблокированные слова, остаются на телефоне.",
+        "tr": "Bu, senin hesabından paylaşılır ve Moggcord sunucusundaki herkes görebilir. Listeler, anahtarlar ve engellenen kelimeler gibi özel metinler telefonunda kalır."
     }
 }

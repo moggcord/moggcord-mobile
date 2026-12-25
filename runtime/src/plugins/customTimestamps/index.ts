@@ -24,6 +24,7 @@ export default definePlugin({
             description: tx("Moment.js format, like HH:mm:ss, DD/MM/YYYY HH:mm or [Today at] LT"),
             placeholder: "DD/MM/YYYY HH:mm",
             default: "DD/MM/YYYY HH:mm",
+            shareable: true,
         },
     },
     start({ store, cleanup }) {

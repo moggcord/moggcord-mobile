@@ -122,6 +122,8 @@ async function restore(backup: ParsedBackup) {
 }
 
 const SNAPSHOT_ALERT = "moggcord-restore-snapshot";
+const snapshotReason = ({ reason }: SettingsSnapshot) =>
+    reason === "daily" ? t("Daily copy") : reason === "before-config" ? t("Before using a config") : t("Before a restore");
 const snapshotDate = (at: number) => formatDate(at, { year: "numeric", month: "long", day: "numeric", hour: "2-digit", minute: "2-digit" });
 
 /** Goes back to the settings of an earlier day, from the copies kept on this phone */
@@ -132,7 +134,7 @@ export async function restoreEarlierSettings() {
     }
     choose(t("Earlier settings"), snapshots.map(snapshot => ({
         label: snapshotDate(snapshot.at),
-        subLabel: `${snapshot.reason === "daily" ? t("Daily copy") : t("Before a restore")} · Moggcord ${snapshot.moggcord}`,
+        subLabel: `${snapshotReason(snapshot)} · Moggcord ${snapshot.moggcord}`,
         value: snapshot,
     })), confirmSnapshot);
 }

@@ -182,7 +182,7 @@ export async function mountScreen(runtime, { palette = "midnight", uploads = [],
     "../runtime/src/lib/utils/constants": { DISCORD_SERVER: "https://discord.gg/moggcord" },
     "./icons.js": {
       uiIcons: Object.fromEntries(["home", "plugins", "community", "appearance", "backup", "update", "settings", "arrow", "external",
-        "chevron", "clock", "status"].map(name => [name, "ui:" + name])),
+        "chevron", "clock", "status", "import", "copy"].map(name => [name, "ui:" + name])),
       uiImages: { ramp: "ui:ramp", glow: "ui:glow" }
     },
     "./community.js": community,

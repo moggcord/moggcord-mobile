@@ -47,7 +47,7 @@ export default definePlugin({
     tags: ["Chat"],
     settings: {
         patterns: { type: "string", label: tx("Patterns"), description: tx("One per line, like *github.com* or *.example.org/*"), multiline: true, default: "" },
-        color: { type: "string", label: tx("Color"), description: tx("Like #f0b232"), default: "#f0b232" },
+        color: { type: "string", label: tx("Color"), description: tx("Like #f0b232"), default: "#f0b232", shareable: true },
     },
     start({ store, cleanup }) {
         // Compiled again only when the setting changes

@@ -65,7 +65,7 @@ export default definePlugin({
     icon: "MusicIcon",
     tags: ["Fun", "Media"],
     settings: {
-        emoji: { type: "string", label: tx("Emoji in front of each line. Leave empty for none"), default: "🎵" },
+        emoji: { type: "string", label: tx("Emoji in front of each line. Leave empty for none"), default: "🎵", shareable: true },
         songBetweenLines: { type: "boolean", label: tx("Show the song's name between lines, and for songs without lyrics"), default: true },
         minGap: { type: "number", label: tx("Least time between two status changes, in seconds. Too low and Discord starts refusing them"), default: 3, min: 2, max: 8 },
     },

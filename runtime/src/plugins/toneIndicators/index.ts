@@ -45,7 +45,7 @@ export default definePlugin({
     description: tx("Explains tone indicators like /srs and /gen next to them in messages"),
     tags: ["Chat"],
     settings: {
-        prefix: { type: "string", label: tx("Prefix"), description: tx("Prefix character(s) for tone indicators."), default: "/" },
+        prefix: { type: "string", label: tx("Prefix"), description: tx("Prefix character(s) for tone indicators."), default: "/", shareable: true },
         customIndicators: { type: "string", label: tx("Custom indicators"), description: tx("Custom tone indicators (format: jk=Joking; srs=Serious)"), default: "" },
     },
     start({ store, cleanup }) {

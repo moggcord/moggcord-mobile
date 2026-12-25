@@ -18,6 +18,7 @@ import { definePlugin } from "../api";
 import { addChatButton, addToolboxAction, getChatInputActionButton, getStore, moduleAt, subscribe } from "../common";
 import { generatedIcon, onMessageRow, redrawChannel, RowOrder, textNode, toastError } from "../hooks";
 import { extendProfileBadges, isPluginBadge, linkedBadge } from "../profileBadges";
+import { copyRecord, recordWith } from "../shared/records";
 import { openPage } from "../ui/pages";
 import { addUserAction } from "../userActions";
 import { applyLayout, PROFILE_ID_PREFIX, profileBadgeId, setBadgeLayout, setManagedBadges, startBadgeManagement } from "./badges";
@@ -66,12 +67,7 @@ const mergeCache = new WeakMap<object, { key: string; out: any; }>();
 function mergeRecord(source: any, merged: Record<string, unknown>, key: string) {
     const hit = mergeCache.get(source);
     if (hit?.key === key) return hit.out;
-    const out = Object.create(Object.getPrototypeOf(source));
-    for (const k of Reflect.ownKeys(source)) {
-        const desc = Object.getOwnPropertyDescriptor(source, k);
-        if (desc) Object.defineProperty(out, k, { ...desc, configurable: true });
-    }
-    for (const [k, v] of Object.entries(merged)) Object.defineProperty(out, k, { value: v, writable: true, configurable: true, enumerable: true });
+    const out = copyRecord(source, merged);
     mergeCache.set(source, { key, out });
     return out;
 }
@@ -495,11 +491,7 @@ const plugin = definePlugin({
                 const hit = cards.get(message);
                 if (hit?.key === key) return hit.card;
                 // Discord's own record of the embed, so the chat draws it like any other
-                const { embeds } = createMessageRecord({
-                    id: message.id, channel_id: message.channel_id, type: 0, flags: 0, content: "", author: message.author,
-                    timestamp: new Date().toISOString(), edited_timestamp: null, attachments: [], embeds: [embed], mentions: [],
-                    mention_roles: [], mention_everyone: false, pinned: false, tts: false, components: [], reactions: [],
-                });
+                const { embeds } = recordWith(createMessageRecord, message, { embeds: [embed] });
                 // Profile messages are sent with their embeds suppressed
                 const card = mergeRecord(message, { content: "", attachments: [], embeds, flags: (message.flags ?? 0) & ~SUPPRESS_EMBEDS }, key);
                 cards.set(message, { key, card });

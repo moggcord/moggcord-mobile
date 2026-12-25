@@ -96,10 +96,10 @@ export default definePlugin({
     tags: ["Utility"],
     settings: {
         showForeverOnTop: { type: "boolean", label: tx("\"Don't clear\" on top"), description: tx("Show the Forever option at the top of the list instead of the bottom."), default: true },
-        extraSeconds: { type: "string", label: tx("Seconds"), description: tx("Extra seconds to add, separated by a comma (e.g. 5, 10, 30)"), default: "15, 30, 45" },
-        extraMinutes: { type: "string", label: tx("Minutes"), description: tx("Extra minutes to add, separated by a comma (e.g. 5, 10, 30)"), default: "5, 10, 30" },
-        extraHours: { type: "string", label: tx("Hours"), description: tx("Extra hours to add, separated by a comma (e.g. 2, 4, 6, 12)"), default: "2, 4, 6, 12" },
-        extraDays: { type: "string", label: tx("Days"), description: tx("Extra days to add, separated by a comma (e.g. 1, 2)"), default: "1, 2" },
+        extraSeconds: { type: "string", label: tx("Seconds"), description: tx("Extra seconds to add, separated by a comma (e.g. 5, 10, 30)"), default: "15, 30, 45", shareable: true },
+        extraMinutes: { type: "string", label: tx("Minutes"), description: tx("Extra minutes to add, separated by a comma (e.g. 5, 10, 30)"), default: "5, 10, 30", shareable: true },
+        extraHours: { type: "string", label: tx("Hours"), description: tx("Extra hours to add, separated by a comma (e.g. 2, 4, 6, 12)"), default: "2, 4, 6, 12", shareable: true },
+        extraDays: { type: "string", label: tx("Days"), description: tx("Extra days to add, separated by a comma (e.g. 1, 2)"), default: "1, 2", shareable: true },
     },
     start({ store, cleanup }) {
         const constants = moduleAt("modules/custom_status/Constants.tsx");

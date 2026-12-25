@@ -982,15 +982,19 @@ export function createMobileScreen(React, RN, store, runtime) {
                 : h(View, { style: [s.badgeDot, { backgroundColor: color.accent, marginRight: 0 }] }) : null));
           }))),
         h(View, { style: { height: 20 } }),
-        // Like Moggcord PC: a line about each, then its buttons. Share asks what to share; a config is only posted after
-        // the user confirms it, and imports and restores show what changes first
+        // Like Moggcord PC: a line about each, then its buttons. A config is only posted after the user has seen the post
+        // and confirms it, and imports and restores show what changes first
         runtime.shareConfig ? h(View, { onLayout: sectionLayout("share"), testID: "settings-share" },
           sectionHead(t("Share & import"), null),
-          h(View, { style: [s.panel, s.padded, { marginBottom: 20 }] },
-            h(Text, { style: [s.caption, { marginBottom: 12 }] }, t("Share your config or profile with other Moggcord users, or import a config.")),
-            h(View, { style: [s.filters, { marginBottom: -8 }] },
-              button(t("Share"), () => runtime.share ? runtime.share() : runtime.shareConfig(), { primary: true, filter: true, testID: "share-config" }),
-              button(t("Import"), () => runtime.importConfig(), { filter: true, testID: "import-config" })))) : null,
+          h(View, { style: [s.panel, { marginBottom: 20 }] },
+            h(View, { style: s.padded },
+              h(Text, { style: [s.caption, { marginBottom: 12 }] }, t("Show others your setup in #configs on the Moggcord server, or pick one up there.")),
+              h(View, { style: [s.filters, { marginBottom: -8 }] },
+                button(t("Share my config"), () => runtime.shareConfig(), { primary: true, filter: true, testID: "share-config" }),
+                button(t("Browse configs"), () => runtime.browseConfigs(), { filter: true, testID: "browse-configs" }))),
+            actionRow("import", t("Import a config"), t("From copied text or a file"), () => runtime.importConfig(), { divider: true, testID: "import-config" }),
+            actionRow("copy", t("Copy or save my config"), t("To send it to a friend or keep it"), () => runtime.keepConfig(), { divider: true, testID: "keep-config" }),
+            actionRow("community", t("Share my Custom Profile"), t("In #profiles, without email and phone"), () => runtime.shareProfile(), { divider: true, testID: "share-profile" }))) : null,
         // A backup is one .json file with everything. Text is one tap away, for when files aren't an option
         runtime.saveBackupFile ? h(View, { onLayout: sectionLayout("backup"), testID: "settings-backup" },
           sectionHead(t("Backup & Restore"), null),

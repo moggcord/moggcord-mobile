@@ -127,21 +127,6 @@ async function writeStore(name: string, data: JsonObject) {
     await writeDocument(`${storePath(name)}.bak`, text).catch(e => console.warn(`[Moggcord] The copy of ${name} couldn't be saved`, e));
 }
 
-/** A plugin's saved settings without its secrets, as a shared config starts from them; undefined when it has none */
-export async function readPluginSettings(id: string): Promise<JsonObject | undefined> {
-    const store = await readStore(`MOGGCORD_PLUGIN_${id}`);
-    return store && withoutPrivate(id, store);
-}
-
-/**
- * Writes settings from a shared config over a plugin's own. Settings the config doesn't have, like lists and secrets,
- * stay as they are. Discord should reload after: a running plugin holds its settings in memory until then.
- */
-export async function mergePluginSettings(id: string, shared: JsonObject) {
-    const name = `MOGGCORD_PLUGIN_${id}`;
-    await writeStore(name, { ...await readStore(name) ?? {}, ...withoutPrivate(id, shared) });
-}
-
 function isPlainObject(value: unknown): value is JsonObject {
     return typeof value === "object" && value !== null && !Array.isArray(value);
 }
@@ -206,7 +191,7 @@ export async function createBackup(panel?: JsonObject, { withData = true }: { wi
 }
 
 /** Whether version `a`, like 0.5.42, is newer than `b`; false for anything that isn't a version */
-function isNewer(a: string, b: string): boolean {
+export function isNewer(a: string, b: string): boolean {
     const [left, right] = [a, b].map(v => /^\d{1,6}\.\d{1,6}\.\d{1,6}$/.test(v) ? v.split(".").map(Number) : undefined);
     if (!left || !right) return false;
     const i = left.findIndex((part, at) => part !== right[at]);

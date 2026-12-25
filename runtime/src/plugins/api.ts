@@ -29,6 +29,11 @@ export type SettingDef =
          * What the backups read is the manifest's own list, which a test keeps the same as these
          */
         sensitive?: boolean;
+        /**
+         * Harmless text that a config posted for everyone may carry, like a time format. All other text stays on the
+         * phone: blocked words, account names and automatic replies say something about whoever typed them
+         */
+        shareable?: boolean;
     };
 
 export type SettingsSchema = Record<string, SettingDef>;

@@ -4,7 +4,7 @@
  * SPDX-License-Identifier: GPL-3.0-or-later
  *
  * Moggcord PC's settings snapshots (src/api/SettingsSnapshots.ts there): copies of the settings to go back to, one a
- * day while Discord comes up fine and one before anything that replaces them, like restoring a backup. They stay on
+ * day while Discord comes up fine and one before anything that replaces them: a backup or someone's config. They stay on
  * this phone, without the keys and passwords a backup file leaves out too, and without what people made with plugins.
  */
 
@@ -12,7 +12,7 @@ import { createBackup, parseBackup, restoreBackup, savedWithin } from "@core/bac
 import { createMMKVBackend, type StorageBackend } from "@core/vendetta/storage";
 import { version } from "bunny-build-info";
 
-export type SnapshotReason = "daily" | "before-restore";
+export type SnapshotReason = "daily" | "before-restore" | "before-config";
 
 export interface SettingsSnapshot {
     at: number;
@@ -28,7 +28,7 @@ export const MAX_SNAPSHOTS = 10;
 const DAY = 24 * 60 * 60 * 1000;
 /** Larger than the settings ever are; one bigger isn't kept */
 const MAX_SNAPSHOT_SIZE = 2 * 1024 * 1024;
-const REASONS: SnapshotReason[] = ["daily", "before-restore"];
+const REASONS: SnapshotReason[] = ["daily", "before-restore", "before-config"];
 /** The most taking one may take: a restore waits for its own, and each waits for the one before */
 const SNAPSHOT_TIME = 5_000;
 

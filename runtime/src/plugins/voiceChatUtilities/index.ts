@@ -39,6 +39,17 @@ const ICONS: Record<VoiceAction, string> = {
 // Voice and stage channels
 const VOICE = new Set([2, 13]);
 
+/** Tries again when Discord says it was too fast, so nobody is skipped */
+async function patchMember(url: string, body: unknown, attempt = 1): Promise<void> {
+    try {
+        await api("patch", url, body);
+    } catch (e: any) {
+        if (e?.status !== 429 || attempt === 3) throw e;
+        await sleep((Number(e.body?.retry_after) || 5) * 1000);
+        await patchMember(url, body, attempt + 1);
+    }
+}
+
 const others = (channelId: string) => Object.keys(statesIn(channelId)).filter(id => id !== currentUserId());
 
 /** The server's other voice channels, to move everyone to */
@@ -71,7 +82,7 @@ export default definePlugin({
             let done = 0;
             try {
                 for (const [i, userId] of users.entries()) {
-                    await api("patch", `/guilds/${channel.guild_id}/members/${userId}`, body).then(() => done++).catch(() => { });
+                    await patchMember(`/guilds/${channel.guild_id}/members/${userId}`, body).then(() => done++).catch(() => { });
                     if ((i + 1) % store.waitAfter === 0) await sleep(store.waitSeconds * 1000);
                 }
             } finally {

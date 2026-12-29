@@ -110,6 +110,7 @@
     "moggcord.permission-free-will": "Lets you deny channel permissions and delete channels without Discord's onboarding check (\"Making this change will make your server incompatible [...]\").",
     "moggcord.prevent-afk-voice-disconnect": "Keep your voice call connected instead of automatically disconnecting after prolonged idle or bandwidth timeouts.",
     "moggcord.disable-cameras": "Disables cameras in a call by default",
+    "moggcord.disconnect-all-voice": "Long-press a server and choose Disconnect All Voice to remove everyone from its voice channels at once. You need the permission to move members.",
     "moggcord.display-name-styles": "Shows the color of Discord's display name styles in chat, where no role color is shown",
     "moggcord.discord-dev-banner": "Enables Discord's developer banner, which shows the build ID",
     "moggcord.discord-status": "Check whether Discord itself is having problems with /discordstatus",

@@ -1,11 +1,11 @@
 {
-  "version": "0.6.2",
+  "version": "0.6.3",
   "kind": "new",
-  "headline": ["Share your", "setup."],
-  "text": "Show your plugins and settings in #configs. Others can use them with a button in the chat.",
+  "headline": ["Disconnect", "All Voice."],
+  "text": "Raid accounts in your voice channels? Long-press your server and get everyone out in one go.",
   "facts": [
-    { "label": "No surprises", "text": "You see every change first" },
-    { "label": "Changed your mind?", "text": "Your old setup is saved" }
+    { "label": "It asks first", "text": "You stay, the rest goes" },
+    { "label": "Fast", "text": "Up to ten people at a time" }
   ],
-  "screen": "share"
+  "screen": "server"
 }

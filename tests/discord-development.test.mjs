@@ -292,6 +292,7 @@ test("the phone on the picture shows what the update is about", t => {
     assert(draw(t, { ...card, screen: "home" }).includes("v9.8.7"));
     assert(draw(t, { ...card, screen: "themes" }).includes("Themes for Discord"));
     assert(draw(t, { ...card, screen: "MessageLogger" }).includes("Turn off"));
+    assert(draw(t, { ...card, screen: "server" }).includes("Disconnect All Voice"));
     assert(draw(t, { ...card, image: "launcher.png" }).includes('<img class="shot" src="data:image/png;base64,iVBORw0KGgoA"'));
     assert.match(draw(t, { ...card, screen: "NoSuchPlugin" }, true), /The phone can't show NoSuchPlugin/);
     assert.match(draw(t, { ...card, first: ["NoSuchPlugin"] }, true), /no plugin named NoSuchPlugin/);

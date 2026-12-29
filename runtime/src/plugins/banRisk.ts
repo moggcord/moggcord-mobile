@@ -42,6 +42,7 @@ export const BAN_RISK: Readonly<Record<string, string>> = {
     ClanSwitcher: tx("It changes your server tag by itself, again and again."),
     SilentDelete: tx("It edits and deletes many of your messages in a row."),
     VoiceChatUtilities: tx("It moves, mutes or disconnects a whole voice channel at once."),
+    DisconnectAllVoice: tx("It disconnects many people in a row."),
 };
 
 export const BAN_RISK_LEAD = tx("Discord can suspend accounts for this.");

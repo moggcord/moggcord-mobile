@@ -1,12 +1,12 @@
 # Moggcord Mobile and Moggcord PC
 
-`node scripts/pc-parity.mjs ../desktop` lists which plugins both apps have, with a Moggcord PC checkout next to this one. On 24 December 2026:
+`node scripts/pc-parity.mjs ../desktop` lists which plugins both apps have, with a Moggcord PC checkout next to this one. On 29 December 2026:
 
 | | Plugins |
 |---|---|
-| On both | 342 |
-| Only on the phone | 54, mostly slash commands such as `/weather` and `/define`, and phone fixes such as NoCamera |
-| Only on PC | 222, of which many are PC's internal APIs or only make sense on a computer |
+| On both | 344 |
+| Only on the phone | 52, mostly slash commands such as `/weather` and `/define`, and phone fixes such as NoCamera |
+| Only on PC | 230, of which many are PC's internal APIs or only make sense on a computer |
 
 ## What the apps share
 

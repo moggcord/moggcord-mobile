@@ -12,7 +12,8 @@
 //     headline  one or two short lines, the second one in color
 //     text      a sentence or two under it
 //     facts     up to two of { label, text }
-//     screen    what the phone shows: "plugins", "home", "themes", "share" for sharing configs, or the name of a plugin to open
+//     screen    what the phone shows: "plugins", "home", "themes", "share" for sharing configs, "server" for the sheet of a
+//               long-pressed server, or the name of a plugin to open
 //     first     names of the plugins at the top of its list
 //
 // Only the version and the headline are required.
@@ -23,6 +24,7 @@ import path from "node:path";
 import { pathToFileURL } from "node:url";
 
 import { escape, openPlugins, panelStyles, plugins, renderPanel, root } from "./panel-frame.mjs";
+import { serverSheet, sheetStyles } from "./server-sheet.mjs";
 import { galleryStyles, themesScreen } from "./theme-gallery.mjs";
 
 const [input, output] = process.argv.slice(2).map(file => path.resolve(file));
@@ -39,6 +41,7 @@ const png = file => "data:image/png;base64," + readFileSync(file).toString("base
 async function phoneScreen({ version, screen = "plugins", first, image }) {
     if (image) return `<img class="shot" src="${png(path.resolve(path.dirname(input), image))}" alt="">`;
     if (screen === "themes") return themesScreen(root, escape);
+    if (screen === "server") return serverSheet();
     const unknown = list(first).find(name => !plugins.some(plugin => plugin.title === name));
     if (unknown) throw new Error("There is no plugin named " + unknown + ".");
     if (screen === "home") return renderPanel({ version, first: list(first) });
@@ -77,8 +80,8 @@ h1 span+span{color:transparent;background:var(--shine);background-clip:text}
 .sheet .phone{height:705px;border-radius:53px 53px 0 0}
 .status{height:44px;flex:none;display:flex;align-items:center;justify-content:space-between;padding:6px 24px 0 30px;color:#fff;font-size:15px;font-weight:650}
 .status svg{height:12px}
-.shot{width:100%;display:block}${galleryStyles}
-</style></head><body class="${card.kind === "fix" ? "fix" : "new"}${plugins.some(plugin => plugin.title === card.screen) ? " sheet" : ""}">
+.shot{width:100%;display:block}${galleryStyles}${sheetStyles}
+</style></head><body class="${card.kind === "fix" ? "fix" : "new"}${card.screen === "server" || plugins.some(plugin => plugin.title === card.screen) ? " sheet" : ""}">
 <div class="ground"></div><div class="raster"></div>
 <div class="brand"><img src="${png(path.join(root, "docs/assets/moggcord-logo.png"))}" alt=""><span>Moggcord <b>${card.version}</b> · Mobile</span></div>
 <div class="copy">

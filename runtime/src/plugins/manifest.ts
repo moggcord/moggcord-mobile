@@ -23,6 +23,7 @@ export interface PluginInfo {
 /** Every built-in plugin, without its code; their descriptions are in descriptions.json, loaded for the plugin list */
 export const manifest: PluginInfo[] = [
     { id: "moggcord.abbreviation", name: "Abbreviation", icon: "TextIcon", tags: ["Chat", "Utility"], hasSettings: true },
+    { id: "moggcord.account-switcher", name: "AccountSwitcher", icon: "UserPlusIcon", tags: ["Utility", "Customisation"], enabledByDefault: true, hasSettings: true },
     { id: "moggcord.add-attachments", name: "AddAttachments", icon: "AttachmentIcon", tags: ["Chat", "Media"] },
     { id: "moggcord.advice", name: "Advice", icon: "ChatIcon", tags: ["Fun"] },
     { id: "moggcord.always-animate", name: "AlwaysAnimate", icon: "GifIcon", tags: ["Appearance", "Media"] },
@@ -423,6 +424,7 @@ export const manifest: PluginInfo[] = [
 /** Loads a plugin's code, by ID; esbuild only runs a module the first time it's required */
 export const loaders: Record<string, () => { default: MoggcordPlugin; }> = {
     "moggcord.abbreviation": () => require("./abbreviation"),
+    "moggcord.account-switcher": () => require("./accountSwitcher"),
     "moggcord.add-attachments": () => require("./addAttachments"),
     "moggcord.advice": () => require("./advice"),
     "moggcord.always-animate": () => require("./alwaysAnimate"),

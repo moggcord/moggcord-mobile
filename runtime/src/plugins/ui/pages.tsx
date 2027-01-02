@@ -13,9 +13,10 @@ export type PageComponent = ComponentType<{ close: () => void; }>;
 
 /**
  * Opens a page: inside Discord's settings, as the settings' next page; anywhere else (the chat, MoggcordToolbox), as a
- * full-screen window with a close button, since the settings' pages can't be reached from outside them.
+ * full-screen window with a close button, since the settings' pages can't be reached from outside them. With a key, that
+ * window can be closed by it from elsewhere.
  */
-export function openPage(title: string, Page: PageComponent, navigation?: any) {
+export function openPage(title: string, Page: PageComponent, navigation?: any, key?: string) {
     if (navigation) {
         navigation.push("BUNNY_CUSTOM_PAGE", { title, render: () => <Page close={() => navigation.goBack()} /> });
         return;
@@ -23,7 +24,7 @@ export function openPage(title: string, Page: PageComponent, navigation?: any) {
     const modals = findByProps("pushLazy");
     const { Navigator, getHeaderCloseButton } = findByProps("Navigator", "getHeaderCloseButton") ?? {};
     if (typeof modals?.push !== "function" || !Navigator || typeof getHeaderCloseButton !== "function") throw new Error("Discord's screens weren't found");
-    const close = () => modals.pop();
+    const close = () => key ? modals.popWithKey(key) : modals.pop();
     modals.push(() => <Navigator
         initialRouteName="MOGGCORD_PAGE"
         screens={{
@@ -33,5 +34,5 @@ export function openPage(title: string, Page: PageComponent, navigation?: any) {
                 render: () => <Page close={close} />,
             },
         }}
-    />);
+    />, undefined, key);
 }

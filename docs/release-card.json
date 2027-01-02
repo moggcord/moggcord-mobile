@@ -1,11 +1,11 @@
 {
-  "version": "0.6.3",
+  "version": "0.6.4",
   "kind": "new",
-  "headline": ["Disconnect", "All Voice."],
-  "text": "Raid accounts in your voice channels? Long-press your server and get everyone out in one go.",
+  "headline": ["All your", "accounts."],
+  "text": "The new Account Switcher takes you from one account to the next with a tap, without logging in again.",
   "facts": [
-    { "label": "It asks first", "text": "You stay, the rest goes" },
-    { "label": "Fast", "text": "Up to ten people at a time" }
+    { "label": "Add one", "text": "Discord's login or a token" },
+    { "label": "Your logins", "text": "Stay with Discord" }
   ],
-  "screen": "server"
+  "screen": "accounts"
 }

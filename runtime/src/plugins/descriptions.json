@@ -1,5 +1,6 @@
 {
     "moggcord.abbreviation": "Automatically replaces abbreviations with full sentences before sending the message.",
+    "moggcord.account-switcher": "Switch between your accounts without logging in again. You find it in Discord's settings, under Moggcord.",
     "moggcord.add-attachments": "Allows you to add new attachments while editing messages",
     "moggcord.advice": "Send a random piece of advice with /advice",
     "moggcord.always-animate": "Animates anything that can be animated",

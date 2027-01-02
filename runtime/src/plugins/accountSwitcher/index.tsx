@@ -18,7 +18,7 @@ import { AlertActionButton, AlertActions, AlertModal, TextInput } from "@metro/c
 import { semanticColorOf } from "@ui/color";
 import { bottomBarPadding, useEdgeInsets } from "@ui/insets";
 import { createStyles, TextStyleSheet } from "@ui/styles";
-import { useEffect, useState } from "react";
+import { type ComponentType, useEffect, useState } from "react";
 import { Image, Pressable, ScrollView, Text, View } from "react-native";
 
 import { definePlugin } from "../api";
@@ -192,6 +192,9 @@ const useStyles = createStyles({
     dimmed: { opacity: 0.7 },
     login: { alignItems: "center", marginTop: 12, paddingVertical: 12, paddingHorizontal: 20, borderRadius: 8, backgroundColor: BLURPLE },
     loginText: { ...TextStyleSheet["text-md/bold"], color: WHITE },
+    window: { flex: 1 },
+    close: { position: "absolute", width: 40, height: 40, alignItems: "center", justifyContent: "center", borderRadius: 20, backgroundColor: semanticColorOf("BACKGROUND_MOD_NORMAL", "BACKGROUND_TERTIARY") },
+    closeIcon: { width: 24, height: 24, tintColor: TEXT },
 });
 
 function CardButton({ text, style, onPress }: { text: string; style: object; onPress(): void; }) {
@@ -319,6 +322,31 @@ function TokenLogin() {
     </View>;
 }
 
+/** Discord's login has no way back unless it was opened from Discord's own list. Its page for a code has a button on the left */
+function withCloseButton(Window: ComponentType<any>) {
+    return function LoginWindow(props: any) {
+        const styles = useStyles();
+        const { top, right } = useEdgeInsets();
+        return <View style={styles.window}>
+            <Window {...props} />
+            <Pressable
+                accessibilityRole="button"
+                accessibilityLabel={t("Close")}
+                hitSlop={8}
+                style={({ pressed }) => [styles.close, { top: top + 12, right: right + 12 }, pressed && styles.dimmed]}
+                onPress={() => findByProps("pushLazy").popWithKey(DISCORDS_WINDOW)}
+            >
+                <Image source={findAssetId("XSmallIcon")} style={styles.closeIcon} />
+            </Pressable>
+        </View>;
+    };
+}
+
+/** Discord takes a window as a module that is loading, or as a function that loads the component */
+const loadWithCloseButton = (window: any) => typeof window === "function"
+    ? () => window().then(withCloseButton)
+    : window.then((module: any) => ({ ...module, default: withCloseButton(module.default) }));
+
 const SettingsPage = () => <SwitcherPage navigation={NavigationNative.useNavigation()} />;
 const openSwitcher = () => openPage(t("Account Switcher"), () => <SwitcherPage />, undefined, OUR_WINDOW);
 
@@ -358,15 +386,17 @@ const plugin = definePlugin({
             () => void delete store.canUseMultiAccountNotifications,
             after("getCanUseMultiAccountMobile", store, (_, allowed) => asDiscordHasIt ? allowed : true),
             instead("pushLazy", windows, function (this: any, args: any[], original: Function) {
-                const [, props, key] = args;
-                if (key === DISCORDS_WINDOW && !props?.initialRouteName) {
+                const [window, props, key, ...rest] = args;
+                if (key !== DISCORDS_WINDOW) return original.apply(this, args);
+                if (!props?.initialRouteName) {
                     try {
                         return void openSwitcher();
                     } catch (e) {
                         logger.error("Couldn't open the account switcher, so Discord's own opens", e);
+                        return original.apply(this, args);
                     }
                 }
-                return original.apply(this, args);
+                return original.call(this, loadWithCloseButton(window), props, key, ...rest);
             }),
             subscribe("CONNECTION_OPEN", rememberDetails),
             // Also sent as Discord switches accounts

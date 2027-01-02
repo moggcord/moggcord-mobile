@@ -13,7 +13,7 @@
 //     text      a sentence or two under it
 //     facts     up to two of { label, text }
 //     screen    what the phone shows: "plugins", "home", "themes", "share" for sharing configs, "server" for the sheet of a
-//               long-pressed server, "accounts" for the account switcher, or the name of a plugin to open
+//               long-pressed server, "accounts" for the account switcher, "login" for its login, or the name of a plugin to open
 //     first     names of the plugins at the top of its list
 //
 // Only the version and the headline are required.
@@ -23,7 +23,7 @@ import { tmpdir } from "node:os";
 import path from "node:path";
 import { pathToFileURL } from "node:url";
 
-import { accountPage, accountStyles } from "./account-page.mjs";
+import { accountPage, accountStyles, loginPage } from "./account-page.mjs";
 import { escape, openPlugins, panelStyles, plugins, renderPanel, root } from "./panel-frame.mjs";
 import { serverSheet, sheetStyles } from "./server-sheet.mjs";
 import { galleryStyles, themesScreen } from "./theme-gallery.mjs";
@@ -44,6 +44,7 @@ async function phoneScreen({ version, screen = "plugins", first, image }) {
     if (screen === "themes") return themesScreen(root, escape);
     if (screen === "server") return serverSheet();
     if (screen === "accounts") return accountPage();
+    if (screen === "login") return loginPage();
     const unknown = list(first).find(name => !plugins.some(plugin => plugin.title === name));
     if (unknown) throw new Error("There is no plugin named " + unknown + ".");
     if (screen === "home") return renderPanel({ version, first: list(first) });
@@ -83,7 +84,7 @@ h1 span+span{color:transparent;background:var(--shine);background-clip:text}
 .status{height:44px;flex:none;display:flex;align-items:center;justify-content:space-between;padding:6px 24px 0 30px;color:#fff;font-size:15px;font-weight:650}
 .status svg{height:12px}
 .shot{width:100%;display:block}${galleryStyles}${sheetStyles}${accountStyles}
-</style></head><body class="${card.kind === "fix" ? "fix" : "new"}${["server", "accounts"].includes(card.screen) || plugins.some(plugin => plugin.title === card.screen) ? " sheet" : ""}">
+</style></head><body class="${card.kind === "fix" ? "fix" : "new"}${["server", "accounts", "login"].includes(card.screen) || plugins.some(plugin => plugin.title === card.screen) ? " sheet" : ""}">
 <div class="ground"></div><div class="raster"></div>
 <div class="brand"><img src="${png(path.join(root, "docs/assets/moggcord-logo.png"))}" alt=""><span>Moggcord <b>${card.version}</b> · Mobile</span></div>
 <div class="copy">

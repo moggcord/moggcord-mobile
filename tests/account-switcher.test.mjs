@@ -55,6 +55,28 @@ test("it opens where Discord's own list would, and Discord's login still opens",
   assert.equal(broken.logs.length, 1);
 });
 
+test("Discord's login has a way out, however Discord loads it", async () => {
+  const app = await startSwitcher({ users: three });
+  app.openManageAccounts("login-screen");
+  app.windows.pushLazy(async () => "DiscordsLogin", { initialRouteName: "login-screen" }, "switch-accounts-modal");
+  const loaded = [(await app.loaders[0]).default, await app.loaders[1]()];
+
+  for (const Login of loaded) {
+    const nodes = app.show(props => ({ type: Login, props: { ...props, initialRouteName: "login-screen" } }));
+    assert.equal(all(nodes, node => node.type === "DiscordsLogin")[0].props.initialRouteName, "login-screen", "the login itself stays as it is");
+    const [close] = app.buttons();
+    assert.equal(close.props.accessibilityLabel, "Close");
+    const { position, top, right, width, height } = styleOf(close);
+    assert.deepEqual([position, top > 24, right > 0, width >= 40, height >= 40], ["absolute", true, true, true, true], "below the status bar and big enough to hit");
+    await app.press("Close");
+    assert.deepEqual(app.calls.at(-1), ["close", "switch-accounts-modal"]);
+  }
+  assert(!app.calls.some(([call]) => call === "logout"), "leaving it logs nobody out");
+
+  app.windows.pushLazy("loader", undefined, "some-other-window");
+  assert.equal(app.loaders.at(-1), "loader", "Discord's other windows stay as they are");
+});
+
 test("everyone may switch, and Discord's push messages stay as they were", async () => {
   const app = await startSwitcher({ users: three });
   const store = app.stores.MultiAccountStore;

@@ -1,11 +1,11 @@
 {
-  "version": "0.6.4",
-  "kind": "new",
-  "headline": ["All your", "accounts."],
-  "text": "The new Account Switcher takes you from one account to the next with a tap, without logging in again.",
+  "version": "0.6.5",
+  "kind": "fix",
+  "headline": ["A way out of", "the login."],
+  "text": "Tapped Add Account and got stuck on Discord's login? An X now takes you back.",
   "facts": [
-    { "label": "Add one", "text": "Discord's login or a token" },
-    { "label": "Your logins", "text": "Stay with Discord" }
+    { "label": "Your account", "text": "Stays logged in" },
+    { "label": "Logging in with a code?", "text": "The X is there too" }
   ],
-  "screen": "accounts"
+  "screen": "login"
 }

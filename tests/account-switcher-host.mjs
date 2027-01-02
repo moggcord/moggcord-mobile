@@ -47,7 +47,7 @@ export async function startSwitcher({
   users = [], current = users[0]?.id, logins = Object.fromEntries(users.map(({ id }) => [id, `login-of-${id}`])), settings = {},
   known = {}, now = Date.UTC(2026, 7, 11, 12), translate = (text, vars) => fill(text, vars), locale = "en-US", tokens = {}, broken = false, missing = []
 } = {}) {
-  const calls = [], toasts = [], alerts = [], copied = [], logs = [], pages = [], listeners = new Map(), settingsPages = new Map(), toolbox = new Map(), watchers = new Set();
+  const calls = [], loaders = [], toasts = [], alerts = [], copied = [], logs = [], pages = [], listeners = new Map(), settingsPages = new Map(), toolbox = new Map(), watchers = new Set();
   const ui = createReact();
   let clock = now, accounts = users.map(user => ({ tokenStatus: 2, ...user })), me = current;
   const profile = id => { const user = users.find(one => one.id === id); return user && { ...user, globalName: user.globalName }; };
@@ -66,7 +66,7 @@ export async function startSwitcher({
     UserStore: { getCurrentUser: () => profile(me), addChangeListener: watch => watchers.add(watch), removeChangeListener: watch => watchers.delete(watch) }
   };
   const windows = {
-    pushLazy(...args) { calls.push(["pushLazy", this === windows, ...args.slice(1)]); return Promise.resolve(); },
+    pushLazy(...args) { calls.push(["pushLazy", this === windows, ...args.slice(1)]); loaders.push(args[0]); return Promise.resolve(); },
     popWithKey: key => calls.push(["close", key])
   };
   const actions = {
@@ -81,7 +81,7 @@ export async function startSwitcher({
     { ManageAccountsScreens: { MANAGE_ACCOUNTS: "MANAGE_ACCOUNTS", LOGIN: "login-screen" } },
     { getUserAvatarURL() { }, getUserAvatarSource: (user, animate, size) => ({ uri: user.picture ?? `avatar:${user.id}:${size}` }) }
   ];
-  const openManageAccounts = initialRouteName => windows.pushLazy("loader", { initialRouteName }, "switch-accounts-modal");
+  const openManageAccounts = initialRouteName => windows.pushLazy(Promise.resolve({ default: "DiscordsLogin" }), { initialRouteName }, "switch-accounts-modal");
 
   const storage = new Map();
   const patch = (method, object, make) => {
@@ -110,7 +110,7 @@ export async function startSwitcher({
     "@metro/common": { NavigationNative: { useNavigation: () => "settings-navigation" } },
     "@metro/common/components": new Proxy({}, { get: (_, name) => name }),
     "@ui/color": { semanticColorOf: (...names) => names[0] },
-    "@ui/insets": { useEdgeInsets: () => ({ bottom: 0 }), bottomBarPadding: (insets, gap) => gap },
+    "@ui/insets": { useEdgeInsets: () => ({ top: 24, right: 0, bottom: 0 }), bottomBarPadding: (insets, gap) => gap },
     "@ui/styles": { createStyles: sheet => () => sheet, TextStyleSheet: new Proxy({}, { get: (_, name) => ({ variant: name }) }) },
     "../api": { definePlugin: definition => Object.assign(definition, { store: { ...Object.fromEntries(Object.entries(definition.settings).map(([key, { default: value }]) => [key, value])), ...settings } }) },
     "../common": {
@@ -134,7 +134,7 @@ export async function startSwitcher({
   const nodes = () => ui.draw(shown);
   const buttons = () => all(nodes(), node => node.type === "Pressable");
   return {
-    plugin, start, calls, toasts, alerts, copied, logs, pages, settingsPages, toolbox, windows, watchers, storage, stores, settle, openManageAccounts, send,
+    plugin, start, calls, loaders, toasts, alerts, copied, logs, pages, settingsPages, toolbox, windows, watchers, storage, stores, settle, openManageAccounts, send,
     redraws: ui.redraws, unmount: ui.unmount, nodes, buttons,
     stop: () => cleanups.splice(0).forEach(cleanup => cleanup()),
     later: ms => { clock += ms; },
